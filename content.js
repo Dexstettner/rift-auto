@@ -1,0 +1,1386 @@
+(() => {
+  const STAT_ORDER = ["str", "vit", "def", "agi", "luk"];
+  const DEFAULT_STATS = {
+    str: false,
+    vit: false,
+    def: false,
+    agi: false,
+    luk: false
+  };
+
+  const EQUIPMENT_SLOTS = ["armor", "helmet", "weapon", "ring"];
+  const DEFAULT_SLOTS = {
+    armor: false,
+    helmet: false,
+    weapon: false,
+    ring: false
+  };
+
+  const GEM_ORDER = ["topaz", "sapphire", "ruby", "emerald", "amethyst"];
+  const DEFAULT_GEMS = {
+    topaz: false,
+    sapphire: false,
+    ruby: false,
+    emerald: false,
+    amethyst: false
+  };
+
+  const GEM_PT_NAMES = {
+    topaz: "Topázio",
+    sapphire: "Safira",
+    ruby: "Rubi",
+    emerald: "Esmeralda",
+    amethyst: "Ametista"
+  };
+
+  const GEM_TIER_LABELS = {
+    1: "Lasca de/da {pedra}",
+    2: "{pedra}",
+    3: "{pedra} lapidada(o)",
+    4: "{pedra} perfeita(o)",
+    5: "{pedra} prismatica(o)"
+  };
+
+  const RARITY_LABELS = {
+    0: "Comum",
+    1: "Incomum",
+    2: "Raro",
+    3: "Épico",
+    4: "Lendário",
+    5: "Evento",
+    6: "Imortal",
+    7: "Arcano"
+  };
+
+  const UPGRADE_AMOUNT = 10;
+  const MAX_CONSUMED_PER_BATCH = 3;
+  const REQUIRED_LOW_GEM_COUNT = 3;
+  const MAX_LOW_GEM_TIER = 3;
+  const DEFAULT_MAX_FUSE_RARITY = 3;
+  const REQUIRED_HIGH_GEM_COUNT = 4;
+  const BACKGROUND_POLL_INTERVAL_MS = 20000;
+  const MISSIONS_BACKGROUND_POLL_INTERVAL_MS = 10 * 60 * 1000;
+  const FOCUS_DEBOUNCE_MS = 300;
+  const INFLIGHT_TTL_MS = 8000;
+
+  let debug = false;
+  let autoFuse = false;
+  let maxFuseRarity = DEFAULT_MAX_FUSE_RARITY;
+  let useLuckScroll = false;
+  let minScrollRarity = 3;
+  let autoGemCombine = false;
+  let autoHighTierGems = false;
+  let highGemsEnabled = { ...DEFAULT_GEMS };
+  let autoEnhance = false;
+  let enhanceSlotsEnabled = { ...DEFAULT_SLOTS };
+  let maxConsumedRarity = 1;
+  let autoStatLevelUp = false;
+  let statsEnabled = { ...DEFAULT_STATS };
+  let autoMissions = false;
+
+  let statRoundRobinIndex = 0;
+  let enhanceRoundRobinIndex = 0;
+  let highGemRoundRobinIndex = 0;
+
+  let isUpgradingStats = false;
+  let isCombiningGems = false;
+  let isCombiningHighGems = false;
+  let isEnhancingItems = false;
+  let isClaimingMissions = false;
+  let lastCharacterSnapshot = null;
+  let backgroundPollTimer = null;
+  let missionsBackgroundPollTimer = null;
+  let focusDebounceTimer = null;
+  let pageHookInjected = false;
+
+  const TARGET_URL = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character";
+  const FUSE_ENDPOINT = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/fuse";
+  const STAT_UPGRADE_BASE_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character/stats";
+  const GEM_COMBINE_ALL_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/gems/combine-all";
+  const GEM_SUPREME_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/gems/supreme";
+  const ENHANCE_PREVIEW_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/enhance/preview";
+  const ENHANCE_EXECUTE_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/enhance";
+  const MISSIONS_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/missions";
+  const MISSIONS_CLAIM_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/missions/claim";
+
+  const inflightItemIds = new Set();
+  const consumedItemIds = new Set();
+  const inflightTimers = new Map();
+  const pendingMessageResolvers = new Map();
+
+  function logInfo(...args) {
+    if (debug) console.log("[RiftStream Bot]", ...args);
+  }
+
+  function logError(...args) {
+    if (debug) console.error("[RiftStream Bot]", ...args);
+  }
+
+  function isItemUnavailable(itemId) {
+    if (!itemId) return true;
+    return inflightItemIds.has(itemId) || consumedItemIds.has(itemId);
+  }
+
+  function markItemsInflight(ids, ttlMs = INFLIGHT_TTL_MS) {
+    for (const id of ids) {
+      if (!id) continue;
+      inflightItemIds.add(id);
+      if (inflightTimers.has(id)) {
+        clearTimeout(inflightTimers.get(id));
+      }
+      const timer = setTimeout(() => {
+        inflightItemIds.delete(id);
+        inflightTimers.delete(id);
+      }, ttlMs);
+      inflightTimers.set(id, timer);
+    }
+  }
+
+  function releaseItemsInflight(ids) {
+    for (const id of ids) {
+      if (!id) continue;
+      inflightItemIds.delete(id);
+      if (inflightTimers.has(id)) {
+        clearTimeout(inflightTimers.get(id));
+        inflightTimers.delete(id);
+      }
+    }
+  }
+
+  function markItemsConsumed(ids) {
+    for (const id of ids) {
+      if (!id) continue;
+      releaseItemsInflight([id]);
+      consumedItemIds.add(id);
+    }
+  }
+
+  function syncConsumedIdsWithFreshItems(items) {
+    if (!Array.isArray(items)) return;
+    consumedItemIds.clear();
+    const presentIds = new Set(items.filter((i) => i && i.id).map((i) => i.id));
+    for (const id of Array.from(inflightItemIds)) {
+      if (!presentIds.has(id)) {
+        releaseItemsInflight([id]);
+      }
+    }
+  }
+
+  function syncDebugToPage(enabled) {
+    window.postMessage({ type: "RIFTSTREAM_SET_DEBUG", debug: Boolean(enabled) }, "*");
+  }
+
+  function getRarityName(rarity) {
+    if (typeof rarity !== "number" || !(rarity in RARITY_LABELS)) {
+      return "Desconhecida";
+    }
+    return RARITY_LABELS[rarity];
+  }
+
+  function formatGemTierLabel(gemType, tier) {
+    const stone = GEM_PT_NAMES[gemType] || gemType;
+    const template = GEM_TIER_LABELS[tier];
+    if (!template) return stone;
+    return template.replace("{pedra}", stone);
+  }
+
+  function normalizeFusionRarity(rarity) {
+    if (typeof rarity !== "number" || Number.isNaN(rarity)) return null;
+    if (rarity === 5) return 3;
+    return rarity;
+  }
+
+  function getRequiredCountByFusionBucket(fusionRarity) {
+    if (typeof fusionRarity !== "number" || Number.isNaN(fusionRarity)) return null;
+    if (fusionRarity >= 0 && fusionRarity <= 1) return 3;
+    if (fusionRarity >= 2) return 4;
+    return null;
+  }
+
+  function formatFusionLabel(slot, fusionRarity) {
+    const slotLabel = slot || "?";
+    if (fusionRarity === 3) {
+      return `${slotLabel} | ${getRarityName(3)} / ${getRarityName(5)}`;
+    }
+    return `${slotLabel} | ${getRarityName(fusionRarity)}`;
+  }
+
+  function extractCharacterSnapshot(data) {
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.gold === "number" && data.statCosts && typeof data.statCosts === "object") {
+      return data;
+    }
+    if (
+      data.character &&
+      typeof data.character === "object" &&
+      typeof data.character.gold === "number" &&
+      data.character.statCosts &&
+      typeof data.character.statCosts === "object"
+    ) {
+      return data.character;
+    }
+    return null;
+  }
+
+  function extractGoldOnly(data) {
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.gold === "number" && !Number.isNaN(data.gold)) return data.gold;
+    if (data.character && typeof data.character.gold === "number") return data.character.gold;
+    return null;
+  }
+
+  function postAndWait(requestType, resultType, extraPayload = {}, timeoutMs = 10000) {
+    return new Promise((resolve) => {
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      pendingMessageResolvers.set(requestId, { expectedType: resultType, resolve });
+
+      window.postMessage(
+        {
+          type: requestType,
+          requestId,
+          ...extraPayload
+        },
+        "*"
+      );
+
+      setTimeout(() => {
+        if (pendingMessageResolvers.has(requestId)) {
+          pendingMessageResolvers.delete(requestId);
+          resolve({
+            status: 0,
+            ok: false,
+            body: null,
+            error: `Timeout aguardando resposta de ${resultType}`
+          });
+        }
+      }, timeoutMs);
+    });
+  }
+
+  function isPageUnfocusedOrHidden() {
+    if (Boolean(document.hidden)) return true;
+    if (typeof document.hasFocus === "function" && !document.hasFocus()) return true;
+    return false;
+  }
+
+  function triggerBackgroundCharacterPoll() {
+    window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, "*");
+  }
+
+  function triggerBackgroundMissionsPoll() {
+    window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, "*");
+  }
+
+  function applyBackgroundPollingState() {
+    const shouldPoll = isPageUnfocusedOrHidden();
+    if (shouldPoll) {
+      if (!backgroundPollTimer) {
+        logInfo("Página inativa/minimizada/sem foco: iniciando poll de 20s em /api/me/character.");
+        triggerBackgroundCharacterPoll();
+        backgroundPollTimer = setInterval(() => {
+          if (isPageUnfocusedOrHidden()) {
+            logInfo("Poll em segundo plano (20s): disparando GET /api/me/character.");
+            triggerBackgroundCharacterPoll();
+          } else {
+            stopBackgroundPolling();
+          }
+        }, BACKGROUND_POLL_INTERVAL_MS);
+      }
+
+      if (autoMissions && !missionsBackgroundPollTimer) {
+        logInfo("Página inativa/sem foco com missões ativas: iniciando poll de 10m em /api/missions.");
+        triggerBackgroundMissionsPoll();
+        missionsBackgroundPollTimer = setInterval(() => {
+          if (isPageUnfocusedOrHidden() && autoMissions) {
+            logInfo("Poll em segundo plano (10m): disparando GET /api/missions.");
+            triggerBackgroundMissionsPoll();
+          } else {
+            stopMissionsBackgroundPolling();
+          }
+        }, MISSIONS_BACKGROUND_POLL_INTERVAL_MS);
+      }
+    } else {
+      stopBackgroundPolling();
+      stopMissionsBackgroundPolling();
+    }
+  }
+
+  function evaluateBackgroundPolling() {
+    if (focusDebounceTimer) {
+      clearTimeout(focusDebounceTimer);
+    }
+    focusDebounceTimer = setTimeout(() => {
+      focusDebounceTimer = null;
+      applyBackgroundPollingState();
+    }, FOCUS_DEBOUNCE_MS);
+  }
+
+  function stopBackgroundPolling() {
+    if (backgroundPollTimer) {
+      clearInterval(backgroundPollTimer);
+      backgroundPollTimer = null;
+      logInfo("Página ativa/focada novamente: encerrando poll de character em segundo plano.");
+    }
+  }
+
+  function stopMissionsBackgroundPolling() {
+    if (missionsBackgroundPollTimer) {
+      clearInterval(missionsBackgroundPollTimer);
+      missionsBackgroundPollTimer = null;
+      logInfo("Encerrando poll de missões (10m) em segundo plano.");
+    }
+  }
+
+  document.addEventListener("visibilitychange", evaluateBackgroundPolling);
+  window.addEventListener("blur", evaluateBackgroundPolling);
+  window.addEventListener("focus", evaluateBackgroundPolling);
+  setTimeout(applyBackgroundPollingState, 1500);
+
+  function isStatSelectedForRoundRobin(stat) {
+    const anyExplicitlySelected = STAT_ORDER.some((k) => Boolean(statsEnabled[k]));
+    if (!anyExplicitlySelected) return true;
+    return Boolean(statsEnabled[stat]);
+  }
+
+  function pickNextAffordableStat(character) {
+    const gold = character?.gold;
+    const costs = character?.statCosts;
+    if (typeof gold !== "number" || Number.isNaN(gold) || !costs || typeof costs !== "object") {
+      return null;
+    }
+
+    const total = STAT_ORDER.length;
+    for (let offset = 0; offset < total; offset++) {
+      const idx = (statRoundRobinIndex + offset) % total;
+      const stat = STAT_ORDER[idx];
+
+      if (!isStatSelectedForRoundRobin(stat)) continue;
+
+      const cost = costs[stat];
+      if (typeof cost !== "number" || Number.isNaN(cost) || cost <= 0) continue;
+
+      if (gold >= cost) {
+        statRoundRobinIndex = (idx + 1) % total;
+        return { stat, cost, gold };
+      }
+    }
+
+    return null;
+  }
+
+  async function requestStatUpgrade(stat) {
+    return postAndWait(
+      "RIFTSTREAM_TRIGGER_STAT_UPGRADE",
+      "RIFTSTREAM_STAT_UPGRADE_RESULT",
+      {
+        stat,
+        payload: { amount: UPGRADE_AMOUNT }
+      }
+    );
+  }
+
+  async function runStatUpgradeLoop(initialCharacter) {
+    if (!autoStatLevelUp) return;
+    if (isUpgradingStats) return;
+
+    let currentCharacter = extractCharacterSnapshot(initialCharacter) || lastCharacterSnapshot;
+    if (!currentCharacter) return;
+
+    isUpgradingStats = true;
+    try {
+      while (autoStatLevelUp) {
+        const candidate = pickNextAffordableStat(currentCharacter);
+        if (!candidate) {
+          logInfo("Level up de stats encerrado: sem gold suficiente ou nenhum atributo elegível.", {
+            gold: currentCharacter.gold,
+            statCosts: currentCharacter.statCosts,
+            statsEnabled
+          });
+          break;
+        }
+
+        const result = await requestStatUpgrade(candidate.stat);
+        const label = `stat ${candidate.stat} (custo ${candidate.cost}, gold ${candidate.gold})`;
+
+        if (result.error) {
+          logError(`Falha de rede no upgrade (${label}):`, {
+            payload: result.payload,
+            error: result.error
+          });
+          break;
+        }
+
+        if (!result.ok) {
+          logError(`Upgrade (${label}) retornou erro (HTTP ${result.status}):`, {
+            payload: result.payload,
+            response: result.body
+          });
+          break;
+        }
+
+        logInfo(`Upgrade (${label}) enviado (HTTP ${result.status}):`, {
+          payload: result.payload,
+          response: result.body
+        });
+
+        const updatedCharacter = extractCharacterSnapshot(result.body);
+        if (!updatedCharacter) {
+          logInfo(
+            "Resposta do upgrade não trouxe snapshot atualizado de gold/statCosts; aguardando próximo GET."
+          );
+          break;
+        }
+
+        currentCharacter = updatedCharacter;
+        lastCharacterSnapshot = updatedCharacter;
+      }
+    } finally {
+      isUpgradingStats = false;
+    }
+  }
+
+  function resolveGemTypeFromEntry(entry, fallbackKey = null) {
+    if (fallbackKey && GEM_ORDER.includes(String(fallbackKey).toLowerCase())) {
+      return String(fallbackKey).toLowerCase();
+    }
+    if (!entry || typeof entry !== "object") return null;
+
+    const candidates = [
+      entry.gemType,
+      entry.type,
+      entry.kind,
+      entry.subType,
+      entry.stone,
+      entry.name
+    ]
+      .filter((v) => typeof v === "string")
+      .map((v) => v.toLowerCase());
+
+    const directMatch = candidates.find((v) => GEM_ORDER.includes(v));
+    if (directMatch) return directMatch;
+
+    for (const gemKey of GEM_ORDER) {
+      if (candidates.some((c) => c.includes(gemKey))) {
+        return gemKey;
+      }
+    }
+
+    return null;
+  }
+
+  function hasLowTierTripleMatch(character) {
+    const counts = new Map();
+    let hasInspectableEntries = false;
+
+    const recordGem = (gemType, tier, qty) => {
+      if (!gemType || !GEM_ORDER.includes(gemType)) return;
+      const parsedTier = Number(tier);
+      if (Number.isNaN(parsedTier)) return;
+      const amount = typeof qty === "number" && !Number.isNaN(qty) ? qty : 1;
+      hasInspectableEntries = true;
+
+      if (parsedTier > MAX_LOW_GEM_TIER) return;
+      const key = `${gemType}::${parsedTier}`;
+      counts.set(key, (counts.get(key) || 0) + amount);
+    };
+
+    const rawGems = character?.gems ?? character?.character?.gems;
+    if (Array.isArray(rawGems)) {
+      for (const g of rawGems) {
+        if (!g || typeof g !== "object") continue;
+        if (g.equipped === true) continue;
+        const gType = resolveGemTypeFromEntry(g);
+        const gTier = g.tier ?? g.level ?? g.rarity;
+        const gQty = Number(g.count ?? g.quantity ?? g.amount ?? 1);
+        recordGem(gType, gTier, gQty);
+      }
+    } else if (rawGems && typeof rawGems === "object") {
+      for (const [key, val] of Object.entries(rawGems)) {
+        const gType = resolveGemTypeFromEntry(val, key);
+        if (!gType) continue;
+
+        if (Array.isArray(val)) {
+          val.forEach((entry, idx) => {
+            if (typeof entry === "number") {
+              recordGem(gType, idx + 1, entry);
+            } else if (entry && typeof entry === "object") {
+              recordGem(
+                gType,
+                entry.tier ?? entry.level ?? idx + 1,
+                Number(entry.count ?? entry.quantity ?? entry.amount ?? 1)
+              );
+            }
+          });
+        } else if (val && typeof val === "object") {
+          for (const [tierKey, qtyVal] of Object.entries(val)) {
+            const parsedQty = Number(
+              typeof qtyVal === "object" && qtyVal !== null
+                ? (qtyVal.count ?? qtyVal.quantity ?? qtyVal.amount ?? 0)
+                : qtyVal
+            );
+            recordGem(gType, tierKey, parsedQty);
+          }
+        }
+      }
+    }
+
+    const items = Array.isArray(character?.items)
+      ? character.items
+      : Array.isArray(character?.character?.items)
+        ? character.character.items
+        : [];
+
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+      if (item.equipped === true) continue;
+      if (isItemUnavailable(item.id)) continue;
+
+      const isGemSlotOrType =
+        item.slot === "gem" ||
+        item.type === "gem" ||
+        item.kind === "gem" ||
+        typeof item.gemType === "string";
+
+      const gType = resolveGemTypeFromEntry(item);
+      if (!isGemSlotOrType && !gType) continue;
+
+      const gTier = item.tier ?? item.level ?? item.rarity;
+      const gQty = Number(item.count ?? item.quantity ?? item.amount ?? 1);
+      recordGem(gType, gTier, gQty);
+    }
+
+    if (!hasInspectableEntries) {
+      return { shouldRun: true, inspected: false, matches: [] };
+    }
+
+    const matches = [];
+    for (const [key, qty] of counts.entries()) {
+      if (qty >= REQUIRED_LOW_GEM_COUNT) {
+        const [gemType, tierStr] = key.split("::");
+        matches.push({ gemType, tier: Number(tierStr), qty });
+      }
+    }
+
+    return {
+      shouldRun: matches.length > 0,
+      inspected: true,
+      matches
+    };
+  }
+
+  async function runGemCombineAll(character) {
+    if (!autoGemCombine) return;
+    if (isCombiningGems) return;
+
+    const check = hasLowTierTripleMatch(character || lastCharacterSnapshot);
+    if (!check.shouldRun) {
+      logInfo(
+        `Combine-all de gemas (baixo tier) ignorado: necessário ao menos ${REQUIRED_LOW_GEM_COUNT} gemas iguais de tier até ${MAX_LOW_GEM_TIER}.`
+      );
+      return;
+    }
+
+    if (check.inspected) {
+      logInfo("Gemas de baixo tier elegíveis para combine-all encontradas:", check.matches);
+    }
+
+    isCombiningGems = true;
+    try {
+      const preview = await postAndWait(
+        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW",
+        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT"
+      );
+
+      if (preview.error) {
+        logError("Falha de rede ao consultar combine-all de gemas:", preview.error);
+        return;
+      }
+
+      if (!preview.ok) {
+        logError(`GET combine-all de gemas retornou erro (HTTP ${preview.status}):`, preview.body);
+        return;
+      }
+
+      const info = preview.body && typeof preview.body === "object" ? preview.body : null;
+      const merges = typeof info?.merges === "number" ? info.merges : 0;
+      const cost = typeof info?.cost === "number" ? info.cost : 0;
+      const canAfford = Boolean(info?.canAfford);
+
+      logInfo("Preview combine-all de gemas:", { cost, merges, canAfford, raw: info });
+
+      if (!canAfford || merges <= 0) {
+        logInfo("Nenhuma fusão de gemas executada (canAfford ou merges insuficientes).");
+        return;
+      }
+
+      const snap = extractCharacterSnapshot(character) || lastCharacterSnapshot;
+      if (snap && typeof snap.gold === "number" && cost > 0 && snap.gold < cost) {
+        logInfo("Fusão de gemas ignorada: gold do personagem abaixo do custo informado.", {
+          gold: snap.gold,
+          cost
+        });
+        return;
+      }
+
+      const execResult = await postAndWait(
+        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE",
+        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT"
+      );
+
+      if (execResult.error) {
+        logError("Falha de rede ao executar POST combine-all de gemas:", execResult.error);
+        return;
+      }
+
+      if (execResult.ok) {
+        logInfo(`Fusão de gemas (combine-all) executada (HTTP ${execResult.status}):`, {
+          preview: info,
+          response: execResult.body
+        });
+      } else {
+        logError(`POST combine-all de gemas retornou erro (HTTP ${execResult.status}):`, {
+          preview: info,
+          response: execResult.body
+        });
+      }
+    } finally {
+      isCombiningGems = false;
+    }
+  }
+
+  function isHighGemSelectedForRoundRobin(gemType) {
+    const anyExplicitlySelected = GEM_ORDER.some((k) => Boolean(highGemsEnabled[k]));
+    if (!anyExplicitlySelected) return true;
+    return Boolean(highGemsEnabled[gemType]);
+  }
+
+  function collectGemCounts(character) {
+    const counts = new Map();
+    let hasInspectableGems = false;
+
+    const addCount = (type, tier, qty) => {
+      if (!type || typeof tier !== "number" || Number.isNaN(tier)) return;
+      const amount = typeof qty === "number" && !Number.isNaN(qty) ? qty : 1;
+      const key = `${String(type).toLowerCase()}::${tier}`;
+      counts.set(key, (counts.get(key) || 0) + amount);
+      hasInspectableGems = true;
+    };
+
+    const rawGems = character?.gems ?? character?.character?.gems;
+    if (Array.isArray(rawGems)) {
+      for (const g of rawGems) {
+        if (!g || typeof g !== "object") continue;
+        const gType = g.type || g.gemType || g.kind;
+        const gTier = Number(g.tier ?? g.level ?? g.rarity);
+        const gQty = Number(g.count ?? g.quantity ?? g.amount ?? 1);
+        addCount(gType, gTier, gQty);
+      }
+    } else if (rawGems && typeof rawGems === "object") {
+      for (const [key, val] of Object.entries(rawGems)) {
+        const lowerKey = key.toLowerCase();
+        if (GEM_ORDER.includes(lowerKey)) {
+          if (Array.isArray(val)) {
+            val.forEach((entry, idx) => {
+              if (typeof entry === "number") {
+                addCount(lowerKey, idx + 1, entry);
+              } else if (entry && typeof entry === "object") {
+                addCount(
+                  lowerKey,
+                  Number(entry.tier ?? entry.level ?? idx + 1),
+                  Number(entry.count ?? entry.quantity ?? entry.amount ?? 1)
+                );
+              }
+            });
+          } else if (val && typeof val === "object") {
+            for (const [tierKey, qtyVal] of Object.entries(val)) {
+              const parsedTier = Number(tierKey);
+              const parsedQty = Number(
+                typeof qtyVal === "object" && qtyVal !== null
+                  ? (qtyVal.count ?? qtyVal.quantity ?? qtyVal.amount ?? 0)
+                  : qtyVal
+              );
+              addCount(lowerKey, parsedTier, parsedQty);
+            }
+          }
+        }
+      }
+    }
+
+    return { hasInspectableGems, counts };
+  }
+
+  function getRequiredInventoryTierForSupremeFromTier(fromTier) {
+    if (fromTier === 0) return 4;
+    if (fromTier === 5) return 5;
+    return null;
+  }
+
+  async function runHighTierGemsLoop(character) {
+    if (!autoHighTierGems) return;
+    if (isCombiningHighGems) return;
+
+    isCombiningHighGems = true;
+    try {
+      const tiersToAttempt = [0, 5];
+      const totalGems = GEM_ORDER.length;
+      const { hasInspectableGems, counts } = collectGemCounts(character || lastCharacterSnapshot);
+
+      for (let offset = 0; offset < totalGems; offset++) {
+        if (!autoHighTierGems) break;
+
+        const idx = (highGemRoundRobinIndex + offset) % totalGems;
+        const gemType = GEM_ORDER[idx];
+
+        if (!isHighGemSelectedForRoundRobin(gemType)) continue;
+
+        for (const fromTier of tiersToAttempt) {
+          if (!autoHighTierGems) break;
+
+          const invTier = getRequiredInventoryTierForSupremeFromTier(fromTier);
+          if (hasInspectableGems && typeof invTier === "number") {
+            const available = counts.get(`${gemType}::${invTier}`) || 0;
+            if (available < REQUIRED_HIGH_GEM_COUNT) {
+              logInfo(
+                `Gema [${formatGemTierLabel(gemType, invTier)}] pulada: disponíveis=${available}, necessárias=${REQUIRED_HIGH_GEM_COUNT} gemas iguais.`
+              );
+              continue;
+            }
+          }
+
+          const payload = {
+            type: gemType,
+            scrollItemId: null,
+            fromTier
+          };
+
+          const tierDesc =
+            fromTier === 0
+              ? `${REQUIRED_HIGH_GEM_COUNT}x ${formatGemTierLabel(gemType, 4)} -> Suprema`
+              : `${REQUIRED_HIGH_GEM_COUNT}x Suprema -> ${formatGemTierLabel(gemType, 5)}`;
+
+          const res = await postAndWait(
+            "RIFTSTREAM_GEM_SUPREME_EXECUTE",
+            "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
+            { payload }
+          );
+
+          if (res.error) {
+            logError(`Falha de rede na fusão de gema [${tierDesc}]:`, res.error);
+          } else if (res.ok) {
+            logInfo(`Fusão de gema [${tierDesc}] enviada (HTTP ${res.status}):`, {
+              payload,
+              response: res.body
+            });
+          } else {
+            logInfo(`Gema [${tierDesc}] não fundida/falhou (HTTP ${res.status}):`, res.body);
+          }
+        }
+
+        highGemRoundRobinIndex = (idx + 1) % totalGems;
+      }
+    } finally {
+      isCombiningHighGems = false;
+    }
+  }
+
+  function isSlotSelectedForEnhance(slot) {
+    const anyExplicitlySelected = EQUIPMENT_SLOTS.some((k) => Boolean(enhanceSlotsEnabled[k]));
+    if (!anyExplicitlySelected) return true;
+    return Boolean(enhanceSlotsEnabled[slot]);
+  }
+
+  function getEquippedTargets(items) {
+    if (!Array.isArray(items)) return [];
+    const bySlot = new Map();
+    for (const item of items) {
+      if (!item || !item.id || item.equipped !== true) continue;
+      if (consumedItemIds.has(item.id)) continue;
+      if (!EQUIPMENT_SLOTS.includes(item.slot)) continue;
+      if (!isSlotSelectedForEnhance(item.slot)) continue;
+      if (!bySlot.has(item.slot)) {
+        bySlot.set(item.slot, item);
+      }
+    }
+    return EQUIPMENT_SLOTS.map((slot) => bySlot.get(slot)).filter(Boolean);
+  }
+
+  function pickAvailableConsumedItems(items, targetItem, usedConsumedIds) {
+    if (!Array.isArray(items) || !targetItem || !targetItem.id || !targetItem.slot) return [];
+    const consumedItems = [];
+
+    for (const item of items) {
+      if (!item || !item.id) continue;
+      if (item.id === targetItem.id) continue;
+      if (item.equipped === true) continue;
+      if (item.favorite === true) continue;
+      if (item.slot !== targetItem.slot) continue;
+      if (isItemUnavailable(item.id) || usedConsumedIds.has(item.id)) continue;
+
+      const rarity = Number(item.rarity);
+      if (Number.isNaN(rarity) || rarity > maxConsumedRarity) continue;
+
+      consumedItems.push(item);
+      if (consumedItems.length >= MAX_CONSUMED_PER_BATCH) break;
+    }
+
+    return consumedItems;
+  }
+
+  async function runEquipmentEnhanceLoop(character) {
+    if (!autoEnhance) return;
+    if (isEnhancingItems) return;
+
+    const items = Array.isArray(character?.items) ? character.items : null;
+    let currentGold = extractGoldOnly(character) ?? extractGoldOnly(lastCharacterSnapshot);
+    if (!items || typeof currentGold !== "number" || Number.isNaN(currentGold)) return;
+
+    const targets = getEquippedTargets(items);
+    if (targets.length === 0) return;
+
+    isEnhancingItems = true;
+    const usedConsumedIds = new Set();
+
+    try {
+      while (autoEnhance) {
+        let executedInPass = false;
+
+        for (let offset = 0; offset < targets.length; offset++) {
+          if (!autoEnhance) break;
+
+          const idx = (enhanceRoundRobinIndex + offset) % targets.length;
+          const target = targets[idx];
+          const consumedItems = pickAvailableConsumedItems(items, target, usedConsumedIds);
+
+          if (consumedItems.length === 0) continue;
+
+          const payload = {
+            targetId: target.id,
+            donorIds: consumedItems.map((d) => d.id)
+          };
+
+          const previewRes = await postAndWait(
+            "RIFTSTREAM_ENHANCE_PREVIEW",
+            "RIFTSTREAM_ENHANCE_PREVIEW_RESULT",
+            { payload }
+          );
+
+          if (previewRes.error || !previewRes.ok || !previewRes.body) {
+            logError(
+              `Falha no preview de enhance (${target.slot} - ${target.name || target.id}):`,
+              previewRes.error || previewRes.body
+            );
+            continue;
+          }
+
+          const preview = previewRes.body;
+          const cost = typeof preview.gold === "number" ? preview.gold : 0;
+
+          logInfo(
+            `Preview enhance [${target.slot}] ${target.name || target.id}: custo=${cost}, gold=${currentGold}, consumidos=${consumedItems.length} (slot=${target.slot})`,
+            preview
+          );
+
+          if (currentGold < cost) {
+            logInfo(
+              `Gold insuficiente para enhance em [${target.slot}] (necessário ${cost}, disponível ${currentGold}).`
+            );
+            continue;
+          }
+
+          markItemsInflight(payload.donorIds);
+          const execRes = await postAndWait(
+            "RIFTSTREAM_ENHANCE_EXECUTE",
+            "RIFTSTREAM_ENHANCE_EXECUTE_RESULT",
+            { payload }
+          );
+
+          if (execRes.error || !execRes.ok) {
+            releaseItemsInflight(payload.donorIds);
+            logError(
+              `Falha ao executar enhance (${target.slot} - ${target.name || target.id}):`,
+              execRes.error || execRes.body
+            );
+            continue;
+          }
+
+          markItemsConsumed(payload.donorIds);
+          payload.donorIds.forEach((id) => usedConsumedIds.add(id));
+          currentGold = Math.max(0, currentGold - cost);
+          enhanceRoundRobinIndex = (idx + 1) % targets.length;
+          executedInPass = true;
+
+          if (lastCharacterSnapshot && typeof lastCharacterSnapshot.gold === "number") {
+            lastCharacterSnapshot = {
+              ...lastCharacterSnapshot,
+              gold: currentGold
+            };
+          }
+
+          logInfo(
+            `Enhance executado [${target.slot}] ${target.name || target.id} (custo ${cost}, gold restante ~${currentGold}):`,
+            execRes.body
+          );
+        }
+
+        if (!executedInPass) {
+          logInfo(
+            `Ciclo de enhance encerrado (gold=${currentGold}, raridade máx consumidos=${getRarityName(maxConsumedRarity)}).`
+          );
+          break;
+        }
+      }
+    } finally {
+      isEnhancingItems = false;
+    }
+  }
+
+  function extractClaimableMissionsFromData(data) {
+    if (!data || typeof data !== "object") return [];
+    const daily = Array.isArray(data?.daily) ? data.daily : [];
+    const weekly = Array.isArray(data?.weekly) ? data.weekly : [];
+    const allMissions = [...daily, ...weekly];
+
+    return allMissions.filter(
+      (m) => m && m.done === true && m.claimed === false && m.period && typeof m.slot === "number"
+    );
+  }
+
+  async function claimMissionList(claimable) {
+    if (!Array.isArray(claimable) || claimable.length === 0) {
+      logInfo("Nenhuma missão pronta para resgate (done=true e claimed=false).");
+      return;
+    }
+
+    for (const mission of claimable) {
+      const payload = {
+        period: mission.period,
+        slot: mission.slot
+      };
+
+      const claimRes = await postAndWait(
+        "RIFTSTREAM_MISSIONS_CLAIM",
+        "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
+        { payload }
+      );
+
+      if (claimRes.error || !claimRes.ok) {
+        logError(
+          `Falha ao resgatar missão [${mission.period}:${mission.slot}] ${mission.title || ""}:`,
+          claimRes.error || claimRes.body
+        );
+      } else {
+        logInfo(
+          `Missão resgatada [${mission.period}:${mission.slot}] ${mission.title || ""}:`,
+          claimRes.body
+        );
+      }
+    }
+  }
+
+  async function runAutoMissions(preFetchedMissionsData = null) {
+    if (!autoMissions) return;
+    if (isClaimingMissions) return;
+
+    isClaimingMissions = true;
+    try {
+      let data = preFetchedMissionsData;
+      if (!data) {
+        const fetchRes = await postAndWait(
+          "RIFTSTREAM_MISSIONS_FETCH",
+          "RIFTSTREAM_MISSIONS_FETCH_RESULT"
+        );
+
+        if (fetchRes.error || !fetchRes.ok || !fetchRes.body) {
+          logError("Falha ao buscar missões (GET /api/missions):", fetchRes.error || fetchRes.body);
+          return;
+        }
+        data = fetchRes.body;
+      }
+
+      const claimable = extractClaimableMissionsFromData(data);
+      await claimMissionList(claimable);
+    } finally {
+      isClaimingMissions = false;
+    }
+  }
+
+  function getAvailableLuckScrolls(items) {
+    if (!Array.isArray(items)) return [];
+    return items.filter(
+      (item) =>
+        item &&
+        item.id &&
+        item.kind === "luckscroll" &&
+        item.slot === "consumable" &&
+        !isItemUnavailable(item.id)
+    );
+  }
+
+  function canUseScrollOnBatch(batchRarity) {
+    if (!useLuckScroll) return false;
+    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
+    const normalizedMinRarity = normalizeFusionRarity(minScrollRarity);
+    if (typeof normalizedBatchRarity !== "number" || typeof normalizedMinRarity !== "number") {
+      return false;
+    }
+    return normalizedBatchRarity >= normalizedMinRarity;
+  }
+
+  function buildFusionBatches(items) {
+    const groupedBySlotAndRarity = new Map();
+    const normalizedMaxFuse = normalizeFusionRarity(maxFuseRarity) ?? DEFAULT_MAX_FUSE_RARITY;
+
+    for (const item of items) {
+      if (!item || !item.id || !item.slot) continue;
+      if (item.equipped === true) continue;
+      if (isItemUnavailable(item.id)) continue;
+
+      const fusionRarity = normalizeFusionRarity(item.rarity);
+      if (typeof fusionRarity !== "number" || fusionRarity > normalizedMaxFuse) continue;
+
+      const requiredCount = getRequiredCountByFusionBucket(fusionRarity);
+      if (!requiredCount) continue;
+
+      const groupKey = `${item.slot}::${fusionRarity}`;
+      if (!groupedBySlotAndRarity.has(groupKey)) {
+        groupedBySlotAndRarity.set(groupKey, {
+          slot: item.slot,
+          rarity: fusionRarity,
+          requiredCount,
+          items: []
+        });
+      }
+
+      groupedBySlotAndRarity.get(groupKey).items.push(item);
+    }
+
+    const availableScrolls = useLuckScroll ? getAvailableLuckScrolls(items) : [];
+    const reservedScrollIds = new Set();
+    const batches = [];
+
+    for (const group of groupedBySlotAndRarity.values()) {
+      const availableGroupItems = group.items.filter((i) => !isItemUnavailable(i.id));
+      if (availableGroupItems.length >= group.requiredCount) {
+        const selected = availableGroupItems.slice(0, group.requiredCount);
+        const selectedIds = selected.map((i) => i.id);
+
+        // Reserva imediatamente os itens deste lote para que outros lotes ou processos não os reutilizem
+        markItemsInflight(selectedIds);
+
+        let scrollItemId = null;
+        if (canUseScrollOnBatch(group.rarity)) {
+          const nextScroll = availableScrolls.find(
+            (s) => !reservedScrollIds.has(s.id) && !isItemUnavailable(s.id)
+          );
+          if (nextScroll) {
+            scrollItemId = nextScroll.id;
+            reservedScrollIds.add(scrollItemId);
+            markItemsInflight([scrollItemId]);
+          }
+        }
+
+        batches.push({
+          slot: group.slot,
+          rarity: group.rarity,
+          itemIds: selectedIds,
+          scrollItemId
+        });
+      }
+    }
+
+    return batches;
+  }
+
+  function injectPageHook(initialDebug) {
+    if (pageHookInjected || window.__RIFTSTREAM_HOOK_INSTALLED__) return;
+    pageHookInjected = true;
+    window.__RIFTSTREAM_HOOK_INSTALLED__ = true;
+
+    const script = document.createElement("script");
+    script.src = chrome.runtime.getURL("page-hook.js");
+    script.dataset.targetUrl = TARGET_URL;
+    script.dataset.fuseUrl = FUSE_ENDPOINT;
+    script.dataset.statBaseUrl = STAT_UPGRADE_BASE_URL;
+    script.dataset.gemCombineAllUrl = GEM_COMBINE_ALL_URL;
+    script.dataset.gemSupremeUrl = GEM_SUPREME_URL;
+    script.dataset.enhancePreviewUrl = ENHANCE_PREVIEW_URL;
+    script.dataset.enhanceExecuteUrl = ENHANCE_EXECUTE_URL;
+    script.dataset.missionsUrl = MISSIONS_URL;
+    script.dataset.missionsClaimUrl = MISSIONS_CLAIM_URL;
+    script.dataset.debug = String(initialDebug);
+    (document.documentElement || document.head).appendChild(script);
+    script.onload = () => script.remove();
+  }
+
+  chrome.storage.local.get(
+    {
+      autoFuse: false,
+      maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
+      useLuckScroll: false,
+      minScrollRarity: 3,
+      autoGemCombine: false,
+      autoHighTierGems: false,
+      highGemsEnabled: DEFAULT_GEMS,
+      autoEnhance: false,
+      enhanceSlotsEnabled: DEFAULT_SLOTS,
+      maxDonorRarity: 1,
+      autoStatLevelUp: false,
+      statsEnabled: DEFAULT_STATS,
+      autoMissions: false,
+      debug: false
+    },
+    (stored) => {
+      autoFuse = Boolean(stored.autoFuse);
+      const parsedFuseRarity = Number(stored.maxFuseRarity);
+      maxFuseRarity = Number.isNaN(parsedFuseRarity)
+        ? DEFAULT_MAX_FUSE_RARITY
+        : Math.min(7, Math.max(0, parsedFuseRarity));
+      useLuckScroll = Boolean(stored.useLuckScroll);
+      const parsedScrollRarity = Number(stored.minScrollRarity);
+      minScrollRarity = Number.isNaN(parsedScrollRarity) ? 3 : parsedScrollRarity;
+      autoGemCombine = Boolean(stored.autoGemCombine);
+      autoHighTierGems = Boolean(stored.autoHighTierGems);
+      highGemsEnabled = { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) };
+      autoEnhance = Boolean(stored.autoEnhance);
+      enhanceSlotsEnabled = { ...DEFAULT_SLOTS, ...(stored.enhanceSlotsEnabled || {}) };
+      const parsedConsumedRarity = Number(stored.maxDonorRarity);
+      maxConsumedRarity = Number.isNaN(parsedConsumedRarity) ? 1 : parsedConsumedRarity;
+      autoStatLevelUp = Boolean(stored.autoStatLevelUp);
+      statsEnabled = { ...DEFAULT_STATS, ...(stored.statsEnabled || {}) };
+      autoMissions = Boolean(stored.autoMissions);
+      debug = Boolean(stored.debug);
+      injectPageHook(debug);
+      applyBackgroundPollingState();
+    }
+  );
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") return;
+
+    if (changes.debug) {
+      debug = Boolean(changes.debug.newValue);
+      syncDebugToPage(debug);
+      logInfo(`DEBUG alterado pelo popup para: ${debug}`);
+    }
+
+    if (changes.autoFuse) {
+      autoFuse = Boolean(changes.autoFuse.newValue);
+      logInfo(`Fusão automática de itens alterada para: ${autoFuse}`);
+    }
+
+    if (changes.maxFuseRarity) {
+      const parsed = Number(changes.maxFuseRarity.newValue);
+      if (!Number.isNaN(parsed)) {
+        maxFuseRarity = Math.min(7, Math.max(0, parsed));
+        logInfo(`Raridade máxima para fusão de itens alterada para: ${getRarityName(maxFuseRarity)}`);
+      }
+    }
+
+    if (changes.useLuckScroll) {
+      useLuckScroll = Boolean(changes.useLuckScroll.newValue);
+      logInfo(`Uso de Pergaminho de Sorte alterado para: ${useLuckScroll}`);
+    }
+
+    if (changes.minScrollRarity) {
+      const parsed = Number(changes.minScrollRarity.newValue);
+      if (!Number.isNaN(parsed)) {
+        minScrollRarity = parsed;
+        logInfo(`Raridade mínima para pergaminho alterada para: ${getRarityName(minScrollRarity)}`);
+      }
+    }
+
+    if (changes.autoGemCombine) {
+      autoGemCombine = Boolean(changes.autoGemCombine.newValue);
+      logInfo(`Fusão automática de gemas alterada para: ${autoGemCombine}`);
+      if (autoGemCombine && lastCharacterSnapshot) {
+        runGemCombineAll(lastCharacterSnapshot);
+      }
+    }
+
+    if (changes.autoHighTierGems) {
+      autoHighTierGems = Boolean(changes.autoHighTierGems.newValue);
+      logInfo(`Gemas de tier superior alteradas para: ${autoHighTierGems}`);
+      if (autoHighTierGems && lastCharacterSnapshot) {
+        runHighTierGemsLoop(lastCharacterSnapshot);
+      }
+    }
+
+    if (changes.highGemsEnabled) {
+      highGemsEnabled = { ...DEFAULT_GEMS, ...(changes.highGemsEnabled.newValue || {}) };
+      logInfo("Pedras para tier superior atualizadas:", highGemsEnabled);
+    }
+
+    if (changes.autoEnhance) {
+      autoEnhance = Boolean(changes.autoEnhance.newValue);
+      logInfo(`Upgrade automático de equipamentos alterado para: ${autoEnhance}`);
+    }
+
+    if (changes.enhanceSlotsEnabled) {
+      enhanceSlotsEnabled = { ...DEFAULT_SLOTS, ...(changes.enhanceSlotsEnabled.newValue || {}) };
+      logInfo("Slots habilitados para upgrade de equipamentos atualizados:", enhanceSlotsEnabled);
+    }
+
+    if (changes.maxDonorRarity) {
+      const parsedRarity = Number(changes.maxDonorRarity.newValue);
+      if (!Number.isNaN(parsedRarity)) {
+        maxConsumedRarity = parsedRarity;
+        logInfo(`Raridade máxima dos itens consumidos alterada para: ${getRarityName(maxConsumedRarity)}`);
+      }
+    }
+
+    if (changes.autoStatLevelUp) {
+      autoStatLevelUp = Boolean(changes.autoStatLevelUp.newValue);
+      logInfo(`Level up automático de stats alterado para: ${autoStatLevelUp}`);
+      if (autoStatLevelUp && lastCharacterSnapshot) {
+        runStatUpgradeLoop(lastCharacterSnapshot);
+      }
+    }
+
+    if (changes.statsEnabled) {
+      statsEnabled = { ...DEFAULT_STATS, ...(changes.statsEnabled.newValue || {}) };
+      logInfo("Atributos habilitados para level up atualizados:", statsEnabled);
+      if (autoStatLevelUp && lastCharacterSnapshot) {
+        runStatUpgradeLoop(lastCharacterSnapshot);
+      }
+    }
+
+    if (changes.autoMissions) {
+      autoMissions = Boolean(changes.autoMissions.newValue);
+      logInfo(`Resgate automático de missões alterado para: ${autoMissions}`);
+      applyBackgroundPollingState();
+    }
+  });
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window) return;
+    const msg = event.data;
+    if (!msg) return;
+
+    if (msg.requestId && pendingMessageResolvers.has(msg.requestId)) {
+      const pending = pendingMessageResolvers.get(msg.requestId);
+      if (msg.type === pending.expectedType) {
+        pendingMessageResolvers.delete(msg.requestId);
+        pending.resolve(msg);
+      }
+      return;
+    }
+
+    if (msg.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR") {
+      logError("Erro na requisição GET /api/me/character:", msg.error);
+      return;
+    }
+
+    if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED") {
+      logInfo(`GET /api/missions interceptado (${msg.source || "page"}):`, msg.payload);
+      if (autoMissions) {
+        runAutoMissions(msg.payload);
+      } else {
+        logInfo("Resgate automático de missões pausado.");
+      }
+      return;
+    }
+
+    if (msg.type === "RIFTSTREAM_FUSE_RESULT") {
+      const { slot, rarity, payload, status, ok, body, error } = msg;
+      const usedIds = [
+        ...(Array.isArray(payload?.itemIds) ? payload.itemIds : []),
+        ...(payload?.scrollItemId ? [payload.scrollItemId] : [])
+      ];
+      const label = formatFusionLabel(slot, rarity);
+      const scrollInfo = payload?.scrollItemId ? ` (scroll: ${payload.scrollItemId})` : "";
+
+      if (error) {
+        releaseItemsInflight(usedIds);
+        logError(`Falha de rede na fusão (${label})${scrollInfo}:`, { payload, error });
+      } else if (ok) {
+        markItemsConsumed(usedIds);
+        logInfo(`Fusão (${label})${scrollInfo} enviada (HTTP ${status}):`, {
+          payload,
+          response: body
+        });
+      } else {
+        releaseItemsInflight(usedIds);
+        logError(`Fusão (${label})${scrollInfo} retornou erro (HTTP ${status}):`, {
+          payload,
+          response: body
+        });
+      }
+      return;
+    }
+
+    if (msg.type !== "RIFTSTREAM_CHARACTER_FETCHED") return;
+
+    logInfo(
+      `GET /api/me/character interceptado (${msg.source || "page"}):`,
+      msg.payload
+    );
+
+    const character = msg.payload;
+    if (!character || typeof character !== "object") return;
+
+    if (Array.isArray(character.items)) {
+      syncConsumedIdsWithFreshItems(character.items);
+    }
+
+    const snapshot = extractCharacterSnapshot(character);
+    if (snapshot) {
+      lastCharacterSnapshot = snapshot;
+    }
+
+    if (autoGemCombine) {
+      runGemCombineAll(character);
+    } else {
+      logInfo("Fusão automática de gemas pausada.");
+    }
+
+    if (autoHighTierGems) {
+      runHighTierGemsLoop(character);
+    } else {
+      logInfo("Gemas de tier superior pausadas.");
+    }
+
+    if (autoEnhance) {
+      runEquipmentEnhanceLoop(character);
+    } else {
+      logInfo("Upgrade automático de equipamentos pausado.");
+    }
+
+    if (autoStatLevelUp) {
+      runStatUpgradeLoop(character);
+    } else {
+      logInfo("Level up automático de stats pausado.");
+    }
+
+    if (!Array.isArray(character.items)) return;
+
+    if (!autoFuse) {
+      logInfo("Fusão automática de itens pausada; nenhuma fusão disparada.");
+      return;
+    }
+
+    const batches = buildFusionBatches(character.items);
+    if (batches.length === 0) return;
+
+    for (const batch of batches) {
+      window.postMessage(
+        {
+          type: "RIFTSTREAM_TRIGGER_FUSE",
+          slot: batch.slot,
+          rarity: batch.rarity,
+          payload: {
+            itemIds: batch.itemIds,
+            scrollItemId: batch.scrollItemId
+          }
+        },
+        "*"
+      );
+    }
+  });
+})();

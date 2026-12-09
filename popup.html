@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      --bg: #0f131a;
+      --card: #171d28;
+      --card-hover: #1d2432;
+      --border: #283244;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+      --tooltip-bg: #0b0e14;
+      --tooltip-border: #3c4b66;
+      --popup-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      width: calc(340px * var(--popup-scale));
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .popup-scaler {
+      width: 340px;
+      transform: scale(var(--popup-scale));
+      transform-origin: top left;
+    }
+
+    .popup-container {
+      width: 100%;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .header-badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(79, 140, 255, 0.3);
+    }
+
+    .card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card:last-child {
+      margin-bottom: 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .label-with-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.3;
+      min-width: 0;
+    }
+
+    .info-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      font-style: normal;
+      line-height: 1;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      cursor: help;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .info-wrap:hover .info-icon,
+    .info-wrap:focus-within .info-icon {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 7px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 224px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--tooltip-bg);
+      border: 1px solid var(--tooltip-border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.4;
+      text-transform: none;
+      letter-spacing: normal;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 50;
+    }
+
+    .tooltip-box.align-left {
+      left: -6px;
+      transform: translateX(0);
+    }
+
+    .tooltip-box.align-right {
+      left: auto;
+      right: -6px;
+      transform: translateX(0);
+    }
+
+    .info-wrap:hover .tooltip-box,
+    .info-wrap:focus-within .tooltip-box {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sub-block {
+      width: 100%;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sub-label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .sub-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    .check-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .check-pill:hover {
+      background: var(--card-hover);
+      border-color: #38465e;
+    }
+
+    .check-pill.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .field-group {
+      width: 100%;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .field-group label.field-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .scale-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .scale-value {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="popup-scaler" id="popupScaler">
+    <div class="popup-container">
+      <div class="header">
+        <span class="header-title">RiftStream Watcher</span>
+        <span class="header-badge">Auto Bot</span>
+      </div>
+
+      <div class="card">
+        <div class="scale-header">
+          <span class="label-with-info">
+            <label class="sub-label" for="popupScaleRange" style="cursor: pointer;">Tamanho do popup</label>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Ajusta a escala da janela e de todos os controles do popup em tempo real.</span>
+            </span>
+          </span>
+          <span class="scale-value" id="popupScaleValue">100%</span>
+        </div>
+        <input type="range" id="popupScaleRange" min="90" max="130" step="5" value="100" />
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Fusão automática de itens</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Funde automaticamente itens repetidos não equipados do mesmo slot e raridade (3 para raridades iniciais e 4 para raridades superiores), respeitando a raridade máxima configurada.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="autoFuseToggle" />
+        </label>
+
+        <div class="field-group" style="margin-top: 10px; padding-top: 10px;">
+          <div class="field-label-row">
+            <label class="field-label" for="maxFuseRaritySelect">Fundir itens até a raridade</label>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Bloqueia a fusão automática de itens acima desta raridade (ex.: Épico funde até Épico/Evento e não funde Lendário+).</span>
+            </span>
+          </div>
+          <select id="maxFuseRaritySelect">
+            <option value="0">Comum</option>
+            <option value="1">Incomum</option>
+            <option value="2">Raro</option>
+            <option value="3" selected>Épico</option>
+            <option value="4">Lendário</option>
+            <option value="5">Evento</option>
+            <option value="6">Imortal</option>
+            <option value="7">Arcano</option>
+          </select>
+        </div>
+
+        <div class="sub-block">
+          <label class="toggle-row" style="font-weight: 500; font-size: 12.5px;">
+            <span class="label-with-info">
+              <span>Usar Pergaminho de Sorte</span>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Anexa um Pergaminho de Sorte disponível às fusões que atingirem a raridade mínima configurada (Épico e Evento compartilham o mesmo nível de fusão).</span>
+              </span>
+            </span>
+            <input type="checkbox" id="useLuckScrollToggle" />
+          </label>
+
+          <div class="field-group" style="margin-top: 10px; padding-top: 10px;">
+            <div class="field-label-row">
+              <label class="field-label" for="minScrollRaritySelect">Usar pergaminho a partir de</label>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Define a raridade mínima da fusão para gastar pergaminhos automaticamente.</span>
+              </span>
+            </div>
+            <select id="minScrollRaritySelect">
+              <option value="3">Épico</option>
+              <option value="4">Lendário</option>
+              <option value="5">Evento</option>
+              <option value="6">Imortal</option>
+              <option value="7">Arcano</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Fusão automática de gemas (baixo tier)</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Exige pelo menos 3 pedras iguais do mesmo tipo (tier 3 para baixo) antes de consultar e executar o combine-all.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="autoGemToggle" />
+        </label>
+
+        <div class="sub-block">
+          <label class="toggle-row" style="font-weight: 500; font-size: 12.5px;">
+            <span class="label-with-info">
+              <span>Gemas de tier superior (Suprema / Prismática)</span>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Tenta transformar 4 gemas iguais em Suprema e 4 Supremas em Prismática, alternando entre os tipos selecionados.</span>
+              </span>
+            </span>
+            <input type="checkbox" id="autoHighGemToggle" />
+          </label>
+
+          <div class="sub-label-row" style="margin-top: 10px;">
+            <span class="sub-label">Pedras (Round Robin)</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Se nenhuma pedra for marcada, todas participam da rotação. Se marcar uma ou mais, apenas as escolhidas serão tentadas.</span>
+            </span>
+          </div>
+          <div class="options-grid">
+            <label class="check-pill">
+              <span>Topázio</span>
+              <input type="checkbox" data-gem="topaz" />
+            </label>
+            <label class="check-pill">
+              <span>Safira</span>
+              <input type="checkbox" data-gem="sapphire" />
+            </label>
+            <label class="check-pill">
+              <span>Rubi</span>
+              <input type="checkbox" data-gem="ruby" />
+            </label>
+            <label class="check-pill">
+              <span>Esmeralda</span>
+              <input type="checkbox" data-gem="emerald" />
+            </label>
+            <label class="check-pill full-span">
+              <span>Ametista</span>
+              <input type="checkbox" data-gem="amethyst" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Upgrade automático de equip.</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Consome até 3 itens não equipados e não favoritados do mesmo slot para aprimorar o item equipado.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="autoEnhanceToggle" />
+        </label>
+
+        <div class="sub-block">
+          <div class="sub-label-row">
+            <span class="sub-label">Equipamentos (Round Robin • mesmo slot)</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Sem seleção, aprimora todos os slots equipados em rotação; com seleção, foca apenas nos slots marcados.</span>
+            </span>
+          </div>
+          <div class="options-grid">
+            <label class="check-pill">
+              <span>Weapon</span>
+              <input type="checkbox" data-slot="weapon" />
+            </label>
+            <label class="check-pill">
+              <span>Helmet</span>
+              <input type="checkbox" data-slot="helmet" />
+            </label>
+            <label class="check-pill">
+              <span>Armor</span>
+              <input type="checkbox" data-slot="armor" />
+            </label>
+            <label class="check-pill">
+              <span>Ring</span>
+              <input type="checkbox" data-slot="ring" />
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label class="field-label" for="maxConsumedRaritySelect">Raridade máxima dos itens consumidos</label>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Itens com raridade acima deste limite não serão consumidos no upgrade.</span>
+            </span>
+          </div>
+          <select id="maxConsumedRaritySelect">
+            <option value="0">Comum</option>
+            <option value="1">Incomum</option>
+            <option value="2">Raro</option>
+            <option value="3">Épico</option>
+            <option value="4">Lendário</option>
+            <option value="5">Evento</option>
+            <option value="6">Imortal</option>
+            <option value="7">Arcano</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Level up automático de stats</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Investe automaticamente o gold disponível em lotes de atributos em rotação enquanto houver saldo suficiente.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="autoStatToggle" />
+        </label>
+
+        <div class="sub-block">
+          <div class="sub-label-row">
+            <span class="sub-label">Atributos (Round Robin)</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Se nenhum atributo for marcado, alterna entre todos; se marcar algum, evolui apenas os selecionados.</span>
+            </span>
+          </div>
+          <div class="options-grid">
+            <label class="check-pill">
+              <span>STR (Força)</span>
+              <input type="checkbox" data-stat="str" />
+            </label>
+            <label class="check-pill">
+              <span>VIT (Vitalidade)</span>
+              <input type="checkbox" data-stat="vit" />
+            </label>
+            <label class="check-pill">
+              <span>DEF (Defesa)</span>
+              <input type="checkbox" data-stat="def" />
+            </label>
+            <label class="check-pill">
+              <span>AGI (Agilidade)</span>
+              <input type="checkbox" data-stat="agi" />
+            </label>
+            <label class="check-pill full-span">
+              <span>LUK (Sorte)</span>
+              <input type="checkbox" data-stat="luk" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Resgate automático de missões</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Verifica missões diárias e semanais concluídas e resgata automaticamente as que ainda não foram coletadas.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="autoMissionsToggle" />
+        </label>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span class="label-with-info">
+            <span>Modo DEBUG (logs no console)</span>
+            <span class="info-wrap" tabindex="0">
+              <i class="info-icon" aria-hidden="true">i</i>
+              <span class="tooltip-box align-left">Exibe no DevTools Console os eventos interceptados, decisões do bot e respostas das requisições.</span>
+            </span>
+          </span>
+          <input type="checkbox" id="debugToggle" />
+        </label>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
