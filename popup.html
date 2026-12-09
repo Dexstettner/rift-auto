@@ -374,7 +374,7 @@
               <span>Usar Pergaminho de Sorte</span>
               <span class="info-wrap" tabindex="0">
                 <i class="info-icon" aria-hidden="true">i</i>
-                <span class="tooltip-box align-left">Anexa um Pergaminho de Sorte disponível às fusões que atingirem a raridade mínima configurada (Épico e Evento compartilham o mesmo nível de fusão).</span>
+                <span class="tooltip-box align-left">Aplica pergaminho apenas em fusões de tier alto elegíveis (a partir de Épico/Evento em diante; não se aplica a Comum, Incomum ou Raro).</span>
               </span>
             </span>
             <input type="checkbox" id="useLuckScrollToggle" />
@@ -385,15 +385,79 @@
               <label class="field-label" for="minScrollRaritySelect">Usar pergaminho a partir de</label>
               <span class="info-wrap" tabindex="0">
                 <i class="info-icon" aria-hidden="true">i</i>
-                <span class="tooltip-box align-left">Define a raridade mínima da fusão para gastar pergaminhos automaticamente.</span>
+                <span class="tooltip-box align-left">Define a raridade mínima elegível de fusão (Épico/Evento ou superior) para gastar pergaminhos.</span>
               </span>
             </div>
             <select id="minScrollRaritySelect">
-              <option value="3">Épico</option>
-              <option value="4">Lendário</option>
-              <option value="5">Evento</option>
-              <option value="6">Imortal</option>
-              <option value="7">Arcano</option>
+              <option value="3" selected>Épico / Evento (3/5)</option>
+              <option value="4">Lendário (4)</option>
+              <option value="6">Imortal (6)</option>
+              <option value="7">Arcano (7)</option>
+            </select>
+          </div>
+
+          <label class="toggle-row" style="font-weight: 500; font-size: 12.5px; margin-top: 10px;">
+            <span class="label-with-info">
+              <span>Usar qualquer pergaminho em fusão compatível</span>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Permite usar qualquer pergaminho disponível (10%, 20% ou 25%) exclusivamente em fusões que já aceitam pergaminho (itens de tier alto elegíveis e gemas Suprema/Prismática).</span>
+              </span>
+            </span>
+            <input type="checkbox" id="allowAnyScrollEverywhereToggle" />
+          </label>
+
+          <div class="field-group" style="margin-top: 10px; padding-top: 10px;">
+            <div class="field-label-row">
+              <span class="field-label">Mapeamento por tier elegível (itens)</span>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Escolhe qual Pergaminho de Sorte usar em cada faixa de fusão de equipamento que aceita pergaminho.</span>
+              </span>
+            </div>
+
+            <div class="field-label-row" style="margin-top: 6px;">
+              <label class="field-label" for="itemScrollMap3">Épico / Evento (3/5)</label>
+            </div>
+            <select id="itemScrollMap3" data-item-scroll-rarity="3">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
+            </select>
+
+            <div class="field-label-row" style="margin-top: 8px;">
+              <label class="field-label" for="itemScrollMap4">Lendário (4)</label>
+            </div>
+            <select id="itemScrollMap4" data-item-scroll-rarity="4">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
+            </select>
+
+            <div class="field-label-row" style="margin-top: 8px;">
+              <label class="field-label" for="itemScrollMap6">Imortal (6)</label>
+            </div>
+            <select id="itemScrollMap6" data-item-scroll-rarity="6">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
+            </select>
+
+            <div class="field-label-row" style="margin-top: 8px;">
+              <label class="field-label" for="itemScrollMap7">Arcano (7)</label>
+            </div>
+            <select id="itemScrollMap7" data-item-scroll-rarity="7">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
             </select>
           </div>
         </div>
@@ -423,7 +487,50 @@
             <input type="checkbox" id="autoHighGemToggle" />
           </label>
 
-          <div class="sub-label-row" style="margin-top: 10px;">
+          <label class="toggle-row" style="font-weight: 500; font-size: 12.5px; margin-top: 10px;">
+            <span class="label-with-info">
+              <span>Usar pergaminho em gemas tier alto</span>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Anexa um Pergaminho de Sorte às forjas de Suprema e/ou Prismática conforme o mapeamento configurado.</span>
+              </span>
+            </span>
+            <input type="checkbox" id="useHighGemLuckScrollToggle" />
+          </label>
+
+          <div class="field-group" style="margin-top: 10px; padding-top: 10px;">
+            <div class="field-label-row">
+              <label class="field-label" for="gemScrollMapSupreme">4x Perfeita → Suprema</label>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Pergaminho utilizado ao combinar 4 gemas Perfeitas (tier 4) em Suprema (tier 5).</span>
+              </span>
+            </div>
+            <select id="gemScrollMapSupreme" data-gem-scroll-stage="supreme">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
+            </select>
+
+            <div class="field-label-row" style="margin-top: 8px;">
+              <label class="field-label" for="gemScrollMapPrismatic">4x Suprema → Prismática</label>
+              <span class="info-wrap" tabindex="0">
+                <i class="info-icon" aria-hidden="true">i</i>
+                <span class="tooltip-box align-left">Pergaminho utilizado ao combinar 4 gemas Supremas (tier 5) em Prismática (tier 6).</span>
+              </span>
+            </div>
+            <select id="gemScrollMapPrismatic" data-gem-scroll-stage="prismatic">
+              <option value="any">Qualquer disponível</option>
+              <option value="normal_10">Pergaminho de Sorte (+10%)</option>
+              <option value="great_20">Grande Pergaminho de Sorte (+20%)</option>
+              <option value="supreme_25">Pergaminho Supremo de Sorte (+25%)</option>
+              <option value="none">Não usar pergaminho</option>
+            </select>
+          </div>
+
+          <div class="sub-label-row" style="margin-top: 12px;">
             <span class="sub-label">Pedras (Round Robin)</span>
             <span class="info-wrap" tabindex="0">
               <i class="info-icon" aria-hidden="true">i</i>

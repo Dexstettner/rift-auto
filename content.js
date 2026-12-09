@@ -53,6 +53,48 @@
     7: "Arcano"
   };
 
+  const LUCK_SCROLL_CONFIGS = [
+    {
+      key: "supreme_25",
+      tier: 3,
+      rarity: 7,
+      bonus: 0.25,
+      label: "Pergaminho Supremo de Sorte (+25%)",
+      names: ["pergaminho supremo de sorte"]
+    },
+    {
+      key: "great_20",
+      tier: 2,
+      rarity: 6,
+      bonus: 0.2,
+      label: "Grande Pergaminho de Sorte (+20%)",
+      names: ["grande pergaminho de sorte"]
+    },
+    {
+      key: "normal_10",
+      tier: 1,
+      rarity: 4,
+      bonus: 0.1,
+      label: "Pergaminho de Sorte (+10%)",
+      names: ["pergaminho de sorte"]
+    }
+  ];
+
+  // Pergaminhos de itens só são permitidos em fusões de raridade normalizada >= 3 (Épico/Evento ou superior)
+  const MIN_ELIGIBLE_ITEM_SCROLL_RARITY = 3;
+
+  const DEFAULT_ITEM_SCROLL_MAP = {
+    3: "any",
+    4: "any",
+    6: "any",
+    7: "any"
+  };
+
+  const DEFAULT_GEM_SCROLL_MAP = {
+    supreme: "any",
+    prismatic: "any"
+  };
+
   const UPGRADE_AMOUNT = 10;
   const MAX_CONSUMED_PER_BATCH = 3;
   const REQUIRED_LOW_GEM_COUNT = 3;
@@ -68,7 +110,11 @@
   let autoFuse = false;
   let maxFuseRarity = DEFAULT_MAX_FUSE_RARITY;
   let useLuckScroll = false;
-  let minScrollRarity = 3;
+  let minScrollRarity = MIN_ELIGIBLE_ITEM_SCROLL_RARITY;
+  let useHighGemLuckScroll = false;
+  let allowAnyScrollEverywhere = false;
+  let itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP };
+  let gemScrollMap = { ...DEFAULT_GEM_SCROLL_MAP };
   let autoGemCombine = false;
   let autoHighTierGems = false;
   let highGemsEnabled = { ...DEFAULT_GEMS };
@@ -211,6 +257,155 @@
       return `${slotLabel} | ${getRarityName(3)} / ${getRarityName(5)}`;
     }
     return `${slotLabel} | ${getRarityName(fusionRarity)}`;
+  }
+
+  function resolveLuckScrollConfig(item) {
+    if (!item || typeof item !== "object") return null;
+
+    const lowerName = typeof item.name === "string" ? item.name.trim().toLowerCase() : "";
+    const isScrollKindOrSlot =
+      item.kind === "luckscroll" ||
+      item.slot === "consumable" ||
+      lowerName.includes("pergaminho") ||
+      lowerName.includes("scroll");
+
+    if (!isScrollKindOrSlot) return null;
+
+    for (const cfg of LUCK_SCROLL_CONFIGS) {
+      if (cfg.names.includes(lowerName)) return cfg;
+    }
+
+    const bonusNum = Number(item.bonus);
+    if (!Number.isNaN(bonusNum) && bonusNum > 0) {
+      const normalizedBonus = bonusNum > 1 ? bonusNum / 100 : bonusNum;
+      const byBonus = LUCK_SCROLL_CONFIGS.find(
+        (cfg) => Math.abs(cfg.bonus - normalizedBonus) < 0.001
+      );
+      if (byBonus) return byBonus;
+    }
+
+    const rarityNum = Number(item.rarity);
+    if (!Number.isNaN(rarityNum)) {
+      const byRarity = LUCK_SCROLL_CONFIGS.find((cfg) => cfg.rarity === rarityNum);
+      if (byRarity) return byRarity;
+    }
+
+    if (item.kind === "luckscroll" || lowerName.includes("pergaminho de sorte")) {
+      return {
+        key: "normal_10",
+        tier: 1,
+        rarity: rarityNum || 4,
+        bonus: 0.1,
+        label: item.name || "Pergaminho de Sorte",
+        names: lowerName ? [lowerName] : []
+      };
+    }
+
+    return null;
+  }
+
+  function extractAvailableScrollPool(characterOrItems) {
+    const items = Array.isArray(characterOrItems)
+      ? characterOrItems
+      : Array.isArray(characterOrItems?.items)
+        ? characterOrItems.items
+        : [];
+
+    const extraConsumables =
+      !Array.isArray(characterOrItems) && Array.isArray(characterOrItems?.consumables)
+        ? characterOrItems.consumables
+        : [];
+
+    const combined = [...items, ...extraConsumables];
+    const pool = [];
+
+    for (const item of combined) {
+      if (!item || !item.id || item.equipped === true) continue;
+      if (isItemUnavailable(item.id)) continue;
+
+      const cfg = resolveLuckScrollConfig(item);
+      if (!cfg) continue;
+
+      const count = Math.max(1, Number(item.count ?? item.quantity ?? 1) || 1);
+      pool.push({
+        id: item.id,
+        name: item.name || cfg.label,
+        rarity: Number(item.rarity ?? cfg.rarity),
+        bonus: Number(item.bonus ?? cfg.bonus),
+        config: cfg,
+        remainingCount: count
+      });
+    }
+
+    pool.sort((a, b) => b.bonus - a.bonus || b.rarity - a.rarity);
+    return pool;
+  }
+
+  function pickScrollFromPool(pool, allowedScrollKey, reservedCounts) {
+    if (!Array.isArray(pool) || pool.length === 0) return null;
+    if (!allowedScrollKey || allowedScrollKey === "none") return null;
+
+    const useAny = allowAnyScrollEverywhere || allowedScrollKey === "any";
+
+    for (const entry of pool) {
+      if (!entry || !entry.id) continue;
+      const alreadyUsed = reservedCounts.get(entry.id) || 0;
+      if (alreadyUsed >= entry.remainingCount) continue;
+
+      if (!useAny && entry.config.key !== allowedScrollKey) continue;
+
+      reservedCounts.set(entry.id, alreadyUsed + 1);
+      if (alreadyUsed + 1 >= entry.remainingCount) {
+        markItemsInflight([entry.id]);
+      }
+      return entry;
+    }
+
+    return null;
+  }
+
+  function releaseScrollReservation(scrollId, reservedCounts) {
+    if (!scrollId || !reservedCounts) return;
+    const prev = reservedCounts.get(scrollId) || 0;
+    if (prev <= 1) {
+      reservedCounts.delete(scrollId);
+      releaseItemsInflight([scrollId]);
+    } else {
+      reservedCounts.set(scrollId, prev - 1);
+    }
+  }
+
+  function isItemFusionEligibleForScroll(batchRarity) {
+    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
+    return (
+      typeof normalizedBatchRarity === "number" &&
+      normalizedBatchRarity >= MIN_ELIGIBLE_ITEM_SCROLL_RARITY
+    );
+  }
+
+  function getAllowedScrollForItemFusion(batchRarity) {
+    if (!useLuckScroll) return "none";
+    if (!isItemFusionEligibleForScroll(batchRarity)) return "none";
+
+    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
+    const effectiveMinRarity = Math.max(
+      MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+      normalizeFusionRarity(minScrollRarity) ?? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
+    );
+
+    if (normalizedBatchRarity < effectiveMinRarity) {
+      return "none";
+    }
+
+    if (allowAnyScrollEverywhere) return "any";
+    return itemScrollMap[normalizedBatchRarity] || "any";
+  }
+
+  function getAllowedScrollForHighGem(fromTier) {
+    if (!useHighGemLuckScroll) return "none";
+    if (allowAnyScrollEverywhere) return "any";
+    const stageKey = fromTier === 0 ? "supreme" : "prismatic";
+    return gemScrollMap[stageKey] || "any";
   }
 
   function extractCharacterSnapshot(data) {
@@ -739,8 +934,8 @@
   }
 
   function getRequiredInventoryTierForSupremeFromTier(fromTier) {
-    if (fromTier === 0) return 4; // 4x Perfeita (tier 4) -> Suprema (tier 5)
-    if (fromTier === 5) return 5; // 4x Suprema (tier 5) -> Prismática (tier 6)
+    if (fromTier === 0) return 4;
+    if (fromTier === 5) return 5;
     return null;
   }
 
@@ -757,6 +952,8 @@
       const { hasInspectableGems, entries } = collectGemInventoryMap(
         character || lastCharacterSnapshot
       );
+      const scrollPool = extractAvailableScrollPool(character || lastCharacterSnapshot);
+      const reservedScrollCounts = new Map();
       const explicitFilter = hasAnyExplicitHighGemSelected();
       const startIndex = highGemRoundRobinIndex;
       let nextRoundRobinIndex = (startIndex + 1) % totalGems;
@@ -812,12 +1009,21 @@
             continue;
           }
 
+          const allowedScrollKey = getAllowedScrollForHighGem(fromTier);
+          const pickedScroll = pickScrollFromPool(
+            scrollPool,
+            allowedScrollKey,
+            reservedScrollCounts
+          );
+          const scrollItemId = pickedScroll ? pickedScroll.id : null;
+
           const payload = {
             type: gemType,
-            scrollItemId: null,
+            scrollItemId,
             fromTier
           };
 
+          const scrollNote = pickedScroll ? ` [scroll: ${pickedScroll.name}]` : "";
           const res = await postAndWait(
             "RIFTSTREAM_GEM_SUPREME_EXECUTE",
             "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
@@ -825,19 +1031,22 @@
           );
 
           if (res.error) {
-            logError(`Falha de rede na fusão de gema [${stageLabel}]:`, res.error);
+            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
+            logError(`Falha de rede na fusão de gema [${stageLabel}]${scrollNote}:`, res.error);
           } else if (res.ok) {
+            if (scrollItemId) markItemsConsumed([scrollItemId]);
             if (currentGold !== null && combineCost !== null) {
               currentGold = Math.max(0, currentGold - combineCost);
             }
             nextRoundRobinIndex = (idx + 1) % totalGems;
-            logInfo(`Fusão de gema [${stageLabel}] enviada (HTTP ${res.status}):`, {
+            logInfo(`Fusão de gema [${stageLabel}]${scrollNote} enviada (HTTP ${res.status}):`, {
               payload,
               response: res.body
             });
           } else {
+            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
             logInfo(
-              `Gema [${stageLabel}] não fundida/falhou (HTTP ${res.status}${currentGold !== null ? `, gold=${currentGold}` : ""}):`,
+              `Gema [${stageLabel}]${scrollNote} não fundida/falhou (HTTP ${res.status}${currentGold !== null ? `, gold=${currentGold}` : ""}):`,
               res.body
             );
           }
@@ -881,6 +1090,7 @@
       if (item.equipped === true) continue;
       if (item.favorite === true) continue;
       if (item.slot !== targetItem.slot) continue;
+      if (resolveLuckScrollConfig(item)) continue;
       if (isItemUnavailable(item.id) || usedConsumedIds.has(item.id)) continue;
 
       const rarity = Number(item.rarity);
@@ -1071,35 +1281,20 @@
     }
   }
 
-  function getAvailableLuckScrolls(items) {
-    if (!Array.isArray(items)) return [];
-    return items.filter(
-      (item) =>
-        item &&
-        item.id &&
-        item.kind === "luckscroll" &&
-        item.slot === "consumable" &&
-        !isItemUnavailable(item.id)
-    );
-  }
+  function buildFusionBatches(characterOrItems) {
+    const items = Array.isArray(characterOrItems)
+      ? characterOrItems
+      : Array.isArray(characterOrItems?.items)
+        ? characterOrItems.items
+        : [];
 
-  function canUseScrollOnBatch(batchRarity) {
-    if (!useLuckScroll) return false;
-    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
-    const normalizedMinRarity = normalizeFusionRarity(minScrollRarity);
-    if (typeof normalizedBatchRarity !== "number" || typeof normalizedMinRarity !== "number") {
-      return false;
-    }
-    return normalizedBatchRarity >= normalizedMinRarity;
-  }
-
-  function buildFusionBatches(items) {
     const groupedBySlotAndRarity = new Map();
     const normalizedMaxFuse = normalizeFusionRarity(maxFuseRarity) ?? DEFAULT_MAX_FUSE_RARITY;
 
     for (const item of items) {
       if (!item || !item.id || !item.slot) continue;
       if (item.equipped === true) continue;
+      if (resolveLuckScrollConfig(item)) continue;
       if (isItemUnavailable(item.id)) continue;
 
       const fusionRarity = normalizeFusionRarity(item.rarity);
@@ -1121,8 +1316,8 @@
       groupedBySlotAndRarity.get(groupKey).items.push(item);
     }
 
-    const availableScrolls = useLuckScroll ? getAvailableLuckScrolls(items) : [];
-    const reservedScrollIds = new Set();
+    const scrollPool = extractAvailableScrollPool(characterOrItems);
+    const reservedScrollCounts = new Map();
     const batches = [];
 
     for (const group of groupedBySlotAndRarity.values()) {
@@ -1134,22 +1329,24 @@
         markItemsInflight(selectedIds);
 
         let scrollItemId = null;
-        if (canUseScrollOnBatch(group.rarity)) {
-          const nextScroll = availableScrolls.find(
-            (s) => !reservedScrollIds.has(s.id) && !isItemUnavailable(s.id)
-          );
-          if (nextScroll) {
-            scrollItemId = nextScroll.id;
-            reservedScrollIds.add(scrollItemId);
-            markItemsInflight([scrollItemId]);
-          }
+        let scrollName = null;
+        const allowedScrollKey = getAllowedScrollForItemFusion(group.rarity);
+        const pickedScroll = pickScrollFromPool(
+          scrollPool,
+          allowedScrollKey,
+          reservedScrollCounts
+        );
+        if (pickedScroll) {
+          scrollItemId = pickedScroll.id;
+          scrollName = pickedScroll.name;
         }
 
         batches.push({
           slot: group.slot,
           rarity: group.rarity,
           itemIds: selectedIds,
-          scrollItemId
+          scrollItemId,
+          scrollName
         });
       }
     }
@@ -1183,7 +1380,11 @@
       autoFuse: false,
       maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
       useLuckScroll: false,
-      minScrollRarity: 3,
+      minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+      useHighGemLuckScroll: false,
+      allowAnyScrollEverywhere: false,
+      itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
+      gemScrollMap: DEFAULT_GEM_SCROLL_MAP,
       autoGemCombine: false,
       autoHighTierGems: false,
       highGemsEnabled: DEFAULT_GEMS,
@@ -1203,7 +1404,13 @@
         : Math.min(7, Math.max(0, parsedFuseRarity));
       useLuckScroll = Boolean(stored.useLuckScroll);
       const parsedScrollRarity = Number(stored.minScrollRarity);
-      minScrollRarity = Number.isNaN(parsedScrollRarity) ? 3 : parsedScrollRarity;
+      minScrollRarity = Number.isNaN(parsedScrollRarity)
+        ? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
+        : Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, parsedScrollRarity);
+      useHighGemLuckScroll = Boolean(stored.useHighGemLuckScroll);
+      allowAnyScrollEverywhere = Boolean(stored.allowAnyScrollEverywhere);
+      itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP, ...(stored.itemScrollMap || {}) };
+      gemScrollMap = { ...DEFAULT_GEM_SCROLL_MAP, ...(stored.gemScrollMap || {}) };
       autoGemCombine = Boolean(stored.autoGemCombine);
       autoHighTierGems = Boolean(stored.autoHighTierGems);
       highGemsEnabled = { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) };
@@ -1244,15 +1451,35 @@
 
     if (changes.useLuckScroll) {
       useLuckScroll = Boolean(changes.useLuckScroll.newValue);
-      logInfo(`Uso de Pergaminho de Sorte alterado para: ${useLuckScroll}`);
+      logInfo(`Uso de Pergaminho de Sorte (itens) alterado para: ${useLuckScroll}`);
     }
 
     if (changes.minScrollRarity) {
       const parsed = Number(changes.minScrollRarity.newValue);
       if (!Number.isNaN(parsed)) {
-        minScrollRarity = parsed;
-        logInfo(`Raridade mínima para pergaminho alterada para: ${getRarityName(minScrollRarity)}`);
+        minScrollRarity = Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, parsed);
+        logInfo(`Raridade mínima para pergaminho (itens) alterada para: ${getRarityName(minScrollRarity)}`);
       }
+    }
+
+    if (changes.useHighGemLuckScroll) {
+      useHighGemLuckScroll = Boolean(changes.useHighGemLuckScroll.newValue);
+      logInfo(`Uso de Pergaminho de Sorte (gemas tier alto) alterado para: ${useHighGemLuckScroll}`);
+    }
+
+    if (changes.allowAnyScrollEverywhere) {
+      allowAnyScrollEverywhere = Boolean(changes.allowAnyScrollEverywhere.newValue);
+      logInfo(`Usar qualquer pergaminho em fusão compatível: ${allowAnyScrollEverywhere}`);
+    }
+
+    if (changes.itemScrollMap) {
+      itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP, ...(changes.itemScrollMap.newValue || {}) };
+      logInfo("Mapeamento de pergaminhos para fusão de itens atualizado:", itemScrollMap);
+    }
+
+    if (changes.gemScrollMap) {
+      gemScrollMap = { ...DEFAULT_GEM_SCROLL_MAP, ...(changes.gemScrollMap.newValue || {}) };
+      logInfo("Mapeamento de pergaminhos para gemas de tier alto atualizado:", gemScrollMap);
     }
 
     if (changes.autoGemCombine) {
@@ -1424,7 +1651,7 @@
       return;
     }
 
-    const batches = buildFusionBatches(character.items);
+    const batches = buildFusionBatches(character);
     if (batches.length === 0) return;
 
     for (const batch of batches) {
