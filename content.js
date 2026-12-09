@@ -38,7 +38,8 @@
     2: "{pedra}",
     3: "{pedra} lapidada(o)",
     4: "{pedra} perfeita(o)",
-    5: "{pedra} prismatica(o)"
+    5: "{pedra} suprema(o)",
+    6: "{pedra} prismática(o)"
   };
 
   const RARITY_LABELS = {
@@ -655,21 +656,39 @@
     }
   }
 
+  function hasAnyExplicitHighGemSelected() {
+    return GEM_ORDER.some((k) => Boolean(highGemsEnabled[k]));
+  }
+
   function isHighGemSelectedForRoundRobin(gemType) {
-    const anyExplicitlySelected = GEM_ORDER.some((k) => Boolean(highGemsEnabled[k]));
-    if (!anyExplicitlySelected) return true;
+    if (!hasAnyExplicitHighGemSelected()) return true;
     return Boolean(highGemsEnabled[gemType]);
   }
 
-  function collectGemCounts(character) {
-    const counts = new Map();
+  function collectGemInventoryMap(character) {
+    const entries = new Map();
     let hasInspectableGems = false;
 
-    const addCount = (type, tier, qty) => {
+    const addEntry = (type, tier, qty, meta = {}) => {
       if (!type || typeof tier !== "number" || Number.isNaN(tier)) return;
+      const normalizedType = String(type).toLowerCase();
       const amount = typeof qty === "number" && !Number.isNaN(qty) ? qty : 1;
-      const key = `${String(type).toLowerCase()}::${tier}`;
-      counts.set(key, (counts.get(key) || 0) + amount);
+      const key = `${normalizedType}::${tier}`;
+      const existing = entries.get(key) || {
+        type: normalizedType,
+        tier,
+        count: 0,
+        combineCost: null,
+        name: null
+      };
+      existing.count += amount;
+      if (typeof meta.combineCost === "number" && !Number.isNaN(meta.combineCost)) {
+        existing.combineCost = meta.combineCost;
+      }
+      if (typeof meta.name === "string" && meta.name.trim()) {
+        existing.name = meta.name.trim();
+      }
+      entries.set(key, existing);
       hasInspectableGems = true;
     };
 
@@ -680,7 +699,10 @@
         const gType = g.type || g.gemType || g.kind;
         const gTier = Number(g.tier ?? g.level ?? g.rarity);
         const gQty = Number(g.count ?? g.quantity ?? g.amount ?? 1);
-        addCount(gType, gTier, gQty);
+        addEntry(gType, gTier, gQty, {
+          combineCost: g.combineCost,
+          name: g.name
+        });
       }
     } else if (rawGems && typeof rawGems === "object") {
       for (const [key, val] of Object.entries(rawGems)) {
@@ -689,36 +711,36 @@
           if (Array.isArray(val)) {
             val.forEach((entry, idx) => {
               if (typeof entry === "number") {
-                addCount(lowerKey, idx + 1, entry);
+                addEntry(lowerKey, idx + 1, entry);
               } else if (entry && typeof entry === "object") {
-                addCount(
+                addEntry(
                   lowerKey,
                   Number(entry.tier ?? entry.level ?? idx + 1),
-                  Number(entry.count ?? entry.quantity ?? entry.amount ?? 1)
+                  Number(entry.count ?? entry.quantity ?? entry.amount ?? 1),
+                  { combineCost: entry.combineCost, name: entry.name }
                 );
               }
             });
           } else if (val && typeof val === "object") {
             for (const [tierKey, qtyVal] of Object.entries(val)) {
               const parsedTier = Number(tierKey);
+              const isObj = typeof qtyVal === "object" && qtyVal !== null;
               const parsedQty = Number(
-                typeof qtyVal === "object" && qtyVal !== null
-                  ? (qtyVal.count ?? qtyVal.quantity ?? qtyVal.amount ?? 0)
-                  : qtyVal
+                isObj ? (qtyVal.count ?? qtyVal.quantity ?? qtyVal.amount ?? 0) : qtyVal
               );
-              addCount(lowerKey, parsedTier, parsedQty);
+              addEntry(lowerKey, parsedTier, parsedQty, isObj ? qtyVal : {});
             }
           }
         }
       }
     }
 
-    return { hasInspectableGems, counts };
+    return { hasInspectableGems, entries };
   }
 
   function getRequiredInventoryTierForSupremeFromTier(fromTier) {
-    if (fromTier === 0) return 4;
-    if (fromTier === 5) return 5;
+    if (fromTier === 0) return 4; // 4x Perfeita (tier 4) -> Suprema (tier 5)
+    if (fromTier === 5) return 5; // 4x Suprema (tier 5) -> Prismática (tier 6)
     return null;
   }
 
@@ -730,28 +752,64 @@
     try {
       const tiersToAttempt = [0, 5];
       const totalGems = GEM_ORDER.length;
-      const { hasInspectableGems, counts } = collectGemCounts(character || lastCharacterSnapshot);
+      const snap = extractCharacterSnapshot(character) || lastCharacterSnapshot;
+      let currentGold = typeof snap?.gold === "number" ? snap.gold : null;
+      const { hasInspectableGems, entries } = collectGemInventoryMap(
+        character || lastCharacterSnapshot
+      );
+      const explicitFilter = hasAnyExplicitHighGemSelected();
+      const startIndex = highGemRoundRobinIndex;
+      let nextRoundRobinIndex = (startIndex + 1) % totalGems;
 
       for (let offset = 0; offset < totalGems; offset++) {
         if (!autoHighTierGems) break;
 
-        const idx = (highGemRoundRobinIndex + offset) % totalGems;
+        const idx = (startIndex + offset) % totalGems;
         const gemType = GEM_ORDER[idx];
 
-        if (!isHighGemSelectedForRoundRobin(gemType)) continue;
+        if (!isHighGemSelectedForRoundRobin(gemType)) {
+          if (explicitFilter) {
+            logInfo(
+              `Gema [${GEM_PT_NAMES[gemType] || gemType}] pulada: não selecionada no filtro de gemas de tier superior.`
+            );
+          }
+          continue;
+        }
 
         for (const fromTier of tiersToAttempt) {
           if (!autoHighTierGems) break;
 
           const invTier = getRequiredInventoryTierForSupremeFromTier(fromTier);
+          const gemEntry =
+            typeof invTier === "number" ? entries.get(`${gemType}::${invTier}`) : null;
+          const sourceName =
+            gemEntry?.name ||
+            (typeof invTier === "number"
+              ? formatGemTierLabel(gemType, invTier)
+              : GEM_PT_NAMES[gemType] || gemType);
+          const targetName =
+            fromTier === 0
+              ? formatGemTierLabel(gemType, 5)
+              : formatGemTierLabel(gemType, 6);
+          const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${sourceName} -> ${targetName}`;
+
           if (hasInspectableGems && typeof invTier === "number") {
-            const available = counts.get(`${gemType}::${invTier}`) || 0;
+            const available = gemEntry?.count || 0;
             if (available < REQUIRED_HIGH_GEM_COUNT) {
               logInfo(
-                `Gema [${formatGemTierLabel(gemType, invTier)}] pulada: disponíveis=${available}, necessárias=${REQUIRED_HIGH_GEM_COUNT} gemas iguais.`
+                `Gema [${stageLabel}] pulada (tier ${invTier}): disponíveis=${available}, necessárias=${REQUIRED_HIGH_GEM_COUNT}${currentGold !== null ? `, gold=${currentGold}` : ""}.`
               );
               continue;
             }
+          }
+
+          const combineCost =
+            typeof gemEntry?.combineCost === "number" ? gemEntry.combineCost : null;
+          if (currentGold !== null && combineCost !== null && currentGold < combineCost) {
+            logInfo(
+              `Gema [${stageLabel}] pulada: gold insuficiente (custo=${combineCost}, disponível=${currentGold}).`
+            );
+            continue;
           }
 
           const payload = {
@@ -760,11 +818,6 @@
             fromTier
           };
 
-          const tierDesc =
-            fromTier === 0
-              ? `${REQUIRED_HIGH_GEM_COUNT}x ${formatGemTierLabel(gemType, 4)} -> Suprema`
-              : `${REQUIRED_HIGH_GEM_COUNT}x Suprema -> ${formatGemTierLabel(gemType, 5)}`;
-
           const res = await postAndWait(
             "RIFTSTREAM_GEM_SUPREME_EXECUTE",
             "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
@@ -772,19 +825,26 @@
           );
 
           if (res.error) {
-            logError(`Falha de rede na fusão de gema [${tierDesc}]:`, res.error);
+            logError(`Falha de rede na fusão de gema [${stageLabel}]:`, res.error);
           } else if (res.ok) {
-            logInfo(`Fusão de gema [${tierDesc}] enviada (HTTP ${res.status}):`, {
+            if (currentGold !== null && combineCost !== null) {
+              currentGold = Math.max(0, currentGold - combineCost);
+            }
+            nextRoundRobinIndex = (idx + 1) % totalGems;
+            logInfo(`Fusão de gema [${stageLabel}] enviada (HTTP ${res.status}):`, {
               payload,
               response: res.body
             });
           } else {
-            logInfo(`Gema [${tierDesc}] não fundida/falhou (HTTP ${res.status}):`, res.body);
+            logInfo(
+              `Gema [${stageLabel}] não fundida/falhou (HTTP ${res.status}${currentGold !== null ? `, gold=${currentGold}` : ""}):`,
+              res.body
+            );
           }
         }
-
-        highGemRoundRobinIndex = (idx + 1) % totalGems;
       }
+
+      highGemRoundRobinIndex = nextRoundRobinIndex;
     } finally {
       isCombiningHighGems = false;
     }
@@ -1071,7 +1131,6 @@
         const selected = availableGroupItems.slice(0, group.requiredCount);
         const selectedIds = selected.map((i) => i.id);
 
-        // Reserva imediatamente os itens deste lote para que outros lotes ou processos não os reutilizem
         markItemsInflight(selectedIds);
 
         let scrollItemId = null;
