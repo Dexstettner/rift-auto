@@ -4,36 +4,21 @@
  */
 (() => {
   const scriptEl = document.currentScript;
-  const TARGET_URL =
-    scriptEl?.dataset.targetUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character";
-  const SWITCH_URL =
-    scriptEl?.dataset.switchUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character/switch";
-  const FUSE_ENDPOINT =
-    scriptEl?.dataset.fuseUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/fuse";
-  const STAT_UPGRADE_BASE_URL =
-    scriptEl?.dataset.statBaseUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character/stats";
-  const GEM_COMBINE_ALL_URL =
-    scriptEl?.dataset.gemCombineAllUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/gems/combine-all";
-  const GEM_SUPREME_URL =
-    scriptEl?.dataset.gemSupremeUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/gems/supreme";
-  const ENHANCE_PREVIEW_URL =
-    scriptEl?.dataset.enhancePreviewUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/enhance/preview";
-  const ENHANCE_EXECUTE_URL =
-    scriptEl?.dataset.enhanceExecuteUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/enhance";
-  const MISSIONS_URL =
-    scriptEl?.dataset.missionsUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/missions";
-  const MISSIONS_CLAIM_URL =
-    scriptEl?.dataset.missionsClaimUrl ||
-    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/missions/claim";
+  const BASE_API = 'https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api';
+  const getUrl = (key, path) => scriptEl?.dataset[key] || `${BASE_API}${path}`;
+
+  const API = {
+    target: getUrl('targetUrl', '/me/character'),
+    switch: getUrl('switchUrl', '/me/character/switch'),
+    fuse: getUrl('fuseUrl', '/me/items/fuse'),
+    statBase: getUrl('statBaseUrl', '/me/character/stats'),
+    gemCombineAll: getUrl('gemCombineAllUrl', '/me/gems/combine-all'),
+    gemSupreme: getUrl('gemSupremeUrl', '/me/gems/supreme'),
+    enhancePreview: getUrl('enhancePreviewUrl', '/me/items/enhance/preview'),
+    enhanceExecute: getUrl('enhanceExecuteUrl', '/me/items/enhance'),
+    missions: getUrl('missionsUrl', '/missions'),
+    missionsClaim: getUrl('missionsClaimUrl', '/missions/claim'),
+  };
 
   let debug = scriptEl?.dataset.debug === "true";
   let currentEpoch = 0;
@@ -161,7 +146,7 @@
   function isRiftStreamApiUrl(value) {
     try {
       const url = new URL(value, window.location.href);
-      return url.origin === new URL(TARGET_URL).origin && url.pathname.startsWith("/api/");
+      return url.origin === new URL(API.target).origin && url.pathname.startsWith("/api/");
     } catch (_) {
       return false;
     }
@@ -195,7 +180,7 @@
     if (typeof url !== "string") return false;
     try {
       const candidate = new URL(url, window.location.href);
-      const expected = new URL(SWITCH_URL);
+      const expected = new URL(API.switch);
       return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
     } catch (_) { return false; }
   }
@@ -210,7 +195,7 @@
     if (typeof url !== "string" || isSwitchUrl(url) || (method || "GET").toUpperCase() !== "GET") return false;
     try {
       const candidate = new URL(url, window.location.href);
-      const expected = new URL(TARGET_URL);
+      const expected = new URL(API.target);
       return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
     } catch (_) { return false; }
   }
@@ -225,7 +210,7 @@
     if (typeof url !== "string" || (method || "GET").toUpperCase() !== "GET") return false;
     try {
       const candidate = new URL(url, window.location.href);
-      const expected = new URL(MISSIONS_URL);
+      const expected = new URL(API.missions);
       return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
     } catch (_) { return false; }
   }
@@ -329,7 +314,7 @@
     if (msg.type === "RIFTSTREAM_POLL_CHARACTER") {
       const pollEpoch = currentEpoch;
       runHookFetch(
-        TARGET_URL,
+        API.target,
         buildRequestInit("GET", false),
         (res, body) => {
           if (res.ok) {
@@ -353,7 +338,7 @@
 
     if (msg.type === "RIFTSTREAM_POLL_MISSIONS" || msg.type === "RIFTSTREAM_MISSIONS_FETCH") {
       runHookFetch(
-        MISSIONS_URL,
+        API.missions,
         buildRequestInit("GET", false),
         (res, body) => {
           if (msg.requestId) {
@@ -402,7 +387,7 @@
     if (msg.type === "RIFTSTREAM_TRIGGER_FUSE") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        FUSE_ENDPOINT,
+        API.fuse,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
         (res, body) => {
           window.postMessage(
@@ -443,7 +428,7 @@
 
     if (msg.type === "RIFTSTREAM_TRIGGER_STAT_UPGRADE") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      const endpoint = `${STAT_UPGRADE_BASE_URL}/${encodeURIComponent(msg.stat)}`;
+       const endpoint = `${API.statBase}/${encodeURIComponent(msg.stat)}`;
       runHookFetch(
         endpoint,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
@@ -483,7 +468,7 @@
     if (msg.type === "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        GEM_COMBINE_ALL_URL,
+        API.gemCombineAll,
         buildRequestInit("GET", false),
         (res, body) => {
           window.postMessage(
@@ -519,7 +504,7 @@
     if (msg.type === "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        GEM_COMBINE_ALL_URL,
+        API.gemCombineAll,
         buildRequestInit("POST", true, JSON.stringify({})),
         (res, body) => {
           window.postMessage(
@@ -555,7 +540,7 @@
     if (msg.type === "RIFTSTREAM_GEM_SUPREME_EXECUTE") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        GEM_SUPREME_URL,
+        API.gemSupreme,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
         (res, body) => {
           window.postMessage(
@@ -591,7 +576,7 @@
     if (msg.type === "RIFTSTREAM_ENHANCE_PREVIEW") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        ENHANCE_PREVIEW_URL,
+        API.enhancePreview,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
         (res, body) => {
           window.postMessage(
@@ -627,7 +612,7 @@
     if (msg.type === "RIFTSTREAM_ENHANCE_EXECUTE") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        ENHANCE_EXECUTE_URL,
+        API.enhanceExecute,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
         (res, body) => {
           window.postMessage(
@@ -663,7 +648,7 @@
     if (msg.type === "RIFTSTREAM_MISSIONS_CLAIM") {
       if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
       runHookFetch(
-        MISSIONS_CLAIM_URL,
+        API.missionsClaim,
         buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
         (res, body) => {
           window.postMessage(
@@ -828,5 +813,5 @@
     return originalXhrSend.call(this, body);
   };
 
-  logDebug("Page hook inicializado. Alvo:", TARGET_URL, "| Missões:", MISSIONS_URL);
+  logDebug("Page hook inicializado. Alvo:", API.target, "| Missões:", API.missions);
 })();
