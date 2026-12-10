@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "1.2.3",
-  "description": "tá ligado que migué da ban ne gg? peageot de engenharia sem faculdade, atividaaaade com avc!!!",
+  "version": "2.0.0",
+  "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": ["storage"],
   "host_permissions": [
+    "https://riftstream.com.br/*",
     "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/*"
   ],
   "icons": {
@@ -15,8 +16,17 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://riftstream.com.br/character*"],
-      "js": ["content.js"],
+      "matches": ["https://riftstream.com.br/*"],
+      "js": [
+        "constants.js",
+        "helpers.js",
+        "fusion.js",
+        "gems.js",
+        "enhance.js",
+        "stats.js",
+        "missions.js",
+        "content.js"
+      ],
       "run_at": "document_start"
     }
   ],
