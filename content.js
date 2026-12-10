@@ -56,6 +56,7 @@
 
   const MIN_RARITY = 0;
   const MAX_RARITY = 8;
+  const CELESTIAL_RARITY = 8;
 
   const LUCK_SCROLL_CONFIGS = [
     {
@@ -134,6 +135,7 @@
   let enhanceRoundRobinIndex = 0;
   let highGemRoundRobinIndex = 0;
 
+  let characterEpoch = 0;
   let isUpgradingStats = false;
   let isCombiningGems = false;
   let isCombiningHighGems = false;
@@ -146,6 +148,8 @@
   let pageHookInjected = false;
 
   const TARGET_URL = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character";
+  const CHARACTER_SWITCH_URL =
+    "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character/switch";
   const FUSE_ENDPOINT = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/items/fuse";
   const STAT_UPGRADE_BASE_URL =
     "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api/me/character/stats";
@@ -175,10 +179,65 @@
     if (debug) console.error("[RiftStream Bot]", ...args);
   }
 
+  function clearAllTrackingState() {
+    inflightItemIds.clear();
+    consumedItemIds.clear();
+    for (const timer of inflightTimers.values()) {
+      clearTimeout(timer);
+    }
+    inflightTimers.clear();
+  }
+
+  function cancelPendingWaits(reason = "Troca de personagem") {
+    for (const [requestId, pending] of pendingMessageResolvers.entries()) {
+      pendingMessageResolvers.delete(requestId);
+      pending.resolve({
+        status: 0,
+        ok: false,
+        aborted: true,
+        body: null,
+        error: reason
+      });
+    }
+  }
+
+  function handleCharacterSwitchDetected(detail = {}) {
+    const nextEpoch =
+      typeof detail.epoch === "number" && detail.epoch > characterEpoch
+        ? detail.epoch
+        : characterEpoch + 1;
+
+    characterEpoch = nextEpoch;
+    lastCharacterSnapshot = null;
+    statRoundRobinIndex = 0;
+    enhanceRoundRobinIndex = 0;
+    highGemRoundRobinIndex = 0;
+
+    clearAllTrackingState();
+    cancelPendingWaits("Chamada em /api/me/character/switch interrompeu chamadas encadeadas.");
+
+    logInfo(
+      `Troca de personagem detectada (/api/me/character/switch, epoch=${characterEpoch}): pausando chamadas encadeadas e aguardando novo retorno do switch/character.`,
+      detail
+    );
+  }
+
+  function isEpochCurrent(epoch) {
+    return epoch === characterEpoch;
+  }
+
   function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
     const num = Number(value);
     if (Number.isNaN(num)) return fallback;
     return Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
+  }
+
+  function supportsRarityForSlot(rarity, slot) {
+    if (typeof rarity !== "number" || Number.isNaN(rarity)) return false;
+    if (rarity === CELESTIAL_RARITY) {
+      return slot === "weapon";
+    }
+    return rarity >= MIN_RARITY && rarity < CELESTIAL_RARITY;
   }
 
   function isItemUnavailable(itemId) {
@@ -249,9 +308,12 @@
     return template.replace("{pedra}", stone);
   }
 
-  function normalizeFusionRarity(rarity) {
+  function normalizeFusionRarity(rarity, slot = null) {
     if (typeof rarity !== "number" || Number.isNaN(rarity)) return null;
     if (rarity === 5) return 3;
+    if (rarity === CELESTIAL_RARITY && slot && slot !== "weapon") {
+      return null;
+    }
     return rarity;
   }
 
@@ -386,22 +448,21 @@
     }
   }
 
-  function isItemFusionEligibleForScroll(batchRarity) {
-    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
-    return (
-      typeof normalizedBatchRarity === "number" &&
-      normalizedBatchRarity >= MIN_ELIGIBLE_ITEM_SCROLL_RARITY
-    );
+  function isItemFusionEligibleForScroll(batchRarity, slot = null) {
+    const normalizedBatchRarity = normalizeFusionRarity(batchRarity, slot);
+    if (typeof normalizedBatchRarity !== "number") return false;
+    if (!supportsRarityForSlot(normalizedBatchRarity, slot)) return false;
+    return normalizedBatchRarity >= MIN_ELIGIBLE_ITEM_SCROLL_RARITY;
   }
 
-  function getAllowedScrollForItemFusion(batchRarity) {
+  function getAllowedScrollForItemFusion(batchRarity, slot = null) {
     if (!useLuckScroll) return "none";
-    if (!isItemFusionEligibleForScroll(batchRarity)) return "none";
+    if (!isItemFusionEligibleForScroll(batchRarity, slot)) return "none";
 
-    const normalizedBatchRarity = normalizeFusionRarity(batchRarity);
+    const normalizedBatchRarity = normalizeFusionRarity(batchRarity, slot);
     const effectiveMinRarity = Math.max(
       MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-      normalizeFusionRarity(minScrollRarity) ?? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
+      normalizeFusionRarity(minScrollRarity, slot) ?? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
     );
 
     if (normalizedBatchRarity < effectiveMinRarity) {
@@ -443,15 +504,33 @@
     return null;
   }
 
-  function postAndWait(requestType, resultType, extraPayload = {}, timeoutMs = 10000) {
+  function postAndWait(
+    requestType,
+    resultType,
+    extraPayload = {},
+    timeoutMs = 10000,
+    epoch = characterEpoch
+  ) {
     return new Promise((resolve) => {
+      if (!isEpochCurrent(epoch)) {
+        resolve({
+          status: 0,
+          ok: false,
+          aborted: true,
+          body: null,
+          error: "Operação cancelada por troca de personagem."
+        });
+        return;
+      }
+
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-      pendingMessageResolvers.set(requestId, { expectedType: resultType, resolve });
+      pendingMessageResolvers.set(requestId, { expectedType: resultType, epoch, resolve });
 
       window.postMessage(
         {
           type: requestType,
           requestId,
+          epoch,
           ...extraPayload
         },
         "*"
@@ -582,19 +661,21 @@
     return null;
   }
 
-  async function requestStatUpgrade(stat) {
+  async function requestStatUpgrade(stat, epoch) {
     return postAndWait(
       "RIFTSTREAM_TRIGGER_STAT_UPGRADE",
       "RIFTSTREAM_STAT_UPGRADE_RESULT",
       {
         stat,
         payload: { amount: UPGRADE_AMOUNT }
-      }
+      },
+      10000,
+      epoch
     );
   }
 
-  async function runStatUpgradeLoop(initialCharacter) {
-    if (!autoStatLevelUp) return;
+  async function runStatUpgradeLoop(initialCharacter, epoch = characterEpoch) {
+    if (!autoStatLevelUp || !isEpochCurrent(epoch)) return;
     if (isUpgradingStats) return;
 
     let currentCharacter = extractCharacterSnapshot(initialCharacter) || lastCharacterSnapshot;
@@ -602,7 +683,7 @@
 
     isUpgradingStats = true;
     try {
-      while (autoStatLevelUp) {
+      while (autoStatLevelUp && isEpochCurrent(epoch)) {
         const candidate = pickNextAffordableStat(currentCharacter);
         if (!candidate) {
           logInfo("Level up de stats encerrado: sem gold suficiente ou nenhum atributo elegível.", {
@@ -613,7 +694,12 @@
           break;
         }
 
-        const result = await requestStatUpgrade(candidate.stat);
+        const result = await requestStatUpgrade(candidate.stat, epoch);
+        if (!isEpochCurrent(epoch) || result.aborted) {
+          logInfo("Loop de stats interrompido por troca de personagem.");
+          break;
+        }
+
         const label = `stat ${candidate.stat} (custo ${candidate.cost}, gold ${candidate.gold})`;
 
         if (result.error) {
@@ -646,7 +732,9 @@
         }
 
         currentCharacter = updatedCharacter;
-        lastCharacterSnapshot = updatedCharacter;
+        if (isEpochCurrent(epoch)) {
+          lastCharacterSnapshot = updatedCharacter;
+        }
       }
     } finally {
       isUpgradingStats = false;
@@ -782,8 +870,8 @@
     };
   }
 
-  async function runGemCombineAll(character) {
-    if (!autoGemCombine) return;
+  async function runGemCombineAll(character, epoch = characterEpoch) {
+    if (!autoGemCombine || !isEpochCurrent(epoch)) return;
     if (isCombiningGems) return;
 
     const check = hasLowTierTripleMatch(character || lastCharacterSnapshot);
@@ -802,8 +890,16 @@
     try {
       const preview = await postAndWait(
         "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW",
-        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT"
+        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT",
+        {},
+        10000,
+        epoch
       );
+
+      if (!isEpochCurrent(epoch) || preview.aborted) {
+        logInfo("Combine-all de gemas interrompido por troca de personagem.");
+        return;
+      }
 
       if (preview.error) {
         logError("Falha de rede ao consultar combine-all de gemas:", preview.error);
@@ -838,8 +934,16 @@
 
       const execResult = await postAndWait(
         "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE",
-        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT"
+        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT",
+        {},
+        10000,
+        epoch
       );
+
+      if (!isEpochCurrent(epoch) || execResult.aborted) {
+        logInfo("Execução de combine-all interrompida por troca de personagem.");
+        return;
+      }
 
       if (execResult.error) {
         logError("Falha de rede ao executar POST combine-all de gemas:", execResult.error);
@@ -950,8 +1054,8 @@
     return null;
   }
 
-  async function runHighTierGemsLoop(character) {
-    if (!autoHighTierGems) return;
+  async function runHighTierGemsLoop(character, epoch = characterEpoch) {
+    if (!autoHighTierGems || !isEpochCurrent(epoch)) return;
     if (isCombiningHighGems) return;
 
     isCombiningHighGems = true;
@@ -970,7 +1074,7 @@
       let nextRoundRobinIndex = (startIndex + 1) % totalGems;
 
       for (let offset = 0; offset < totalGems; offset++) {
-        if (!autoHighTierGems) break;
+        if (!autoHighTierGems || !isEpochCurrent(epoch)) break;
 
         const idx = (startIndex + offset) % totalGems;
         const gemType = GEM_ORDER[idx];
@@ -985,7 +1089,7 @@
         }
 
         for (const fromTier of tiersToAttempt) {
-          if (!autoHighTierGems) break;
+          if (!autoHighTierGems || !isEpochCurrent(epoch)) break;
 
           const invTier = getRequiredInventoryTierForSupremeFromTier(fromTier);
           const gemEntry =
@@ -1038,8 +1142,16 @@
           const res = await postAndWait(
             "RIFTSTREAM_GEM_SUPREME_EXECUTE",
             "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
-            { payload }
+            { payload },
+            10000,
+            epoch
           );
+
+          if (!isEpochCurrent(epoch) || res.aborted) {
+            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
+            logInfo("Loop de gemas tier alto interrompido por troca de personagem.");
+            return;
+          }
 
           if (res.error) {
             if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
@@ -1064,7 +1176,9 @@
         }
       }
 
-      highGemRoundRobinIndex = nextRoundRobinIndex;
+      if (isEpochCurrent(epoch)) {
+        highGemRoundRobinIndex = nextRoundRobinIndex;
+      }
     } finally {
       isCombiningHighGems = false;
     }
@@ -1106,6 +1220,7 @@
 
       const rarity = Number(item.rarity);
       if (Number.isNaN(rarity) || rarity > maxConsumedRarity) continue;
+      if (!supportsRarityForSlot(rarity, item.slot)) continue;
 
       consumedItems.push(item);
       if (consumedItems.length >= MAX_CONSUMED_PER_BATCH) break;
@@ -1114,8 +1229,8 @@
     return consumedItems;
   }
 
-  async function runEquipmentEnhanceLoop(character) {
-    if (!autoEnhance) return;
+  async function runEquipmentEnhanceLoop(character, epoch = characterEpoch) {
+    if (!autoEnhance || !isEpochCurrent(epoch)) return;
     if (isEnhancingItems) return;
 
     const items = Array.isArray(character?.items) ? character.items : null;
@@ -1129,11 +1244,11 @@
     const usedConsumedIds = new Set();
 
     try {
-      while (autoEnhance) {
+      while (autoEnhance && isEpochCurrent(epoch)) {
         let executedInPass = false;
 
         for (let offset = 0; offset < targets.length; offset++) {
-          if (!autoEnhance) break;
+          if (!autoEnhance || !isEpochCurrent(epoch)) break;
 
           const idx = (enhanceRoundRobinIndex + offset) % targets.length;
           const target = targets[idx];
@@ -1149,8 +1264,15 @@
           const previewRes = await postAndWait(
             "RIFTSTREAM_ENHANCE_PREVIEW",
             "RIFTSTREAM_ENHANCE_PREVIEW_RESULT",
-            { payload }
+            { payload },
+            10000,
+            epoch
           );
+
+          if (!isEpochCurrent(epoch) || previewRes.aborted) {
+            logInfo("Enhance interrompido por troca de personagem.");
+            return;
+          }
 
           if (previewRes.error || !previewRes.ok || !previewRes.body) {
             logError(
@@ -1179,8 +1301,16 @@
           const execRes = await postAndWait(
             "RIFTSTREAM_ENHANCE_EXECUTE",
             "RIFTSTREAM_ENHANCE_EXECUTE_RESULT",
-            { payload }
+            { payload },
+            10000,
+            epoch
           );
+
+          if (!isEpochCurrent(epoch) || execRes.aborted) {
+            releaseItemsInflight(payload.donorIds);
+            logInfo("Execução de enhance interrompida por troca de personagem.");
+            return;
+          }
 
           if (execRes.error || !execRes.ok) {
             releaseItemsInflight(payload.donorIds);
@@ -1197,7 +1327,11 @@
           enhanceRoundRobinIndex = (idx + 1) % targets.length;
           executedInPass = true;
 
-          if (lastCharacterSnapshot && typeof lastCharacterSnapshot.gold === "number") {
+          if (
+            isEpochCurrent(epoch) &&
+            lastCharacterSnapshot &&
+            typeof lastCharacterSnapshot.gold === "number"
+          ) {
             lastCharacterSnapshot = {
               ...lastCharacterSnapshot,
               gold: currentGold
@@ -1233,13 +1367,18 @@
     );
   }
 
-  async function claimMissionList(claimable) {
+  async function claimMissionList(claimable, epoch = characterEpoch) {
     if (!Array.isArray(claimable) || claimable.length === 0) {
       logInfo("Nenhuma missão pronta para resgate (done=true e claimed=false).");
       return;
     }
 
     for (const mission of claimable) {
+      if (!isEpochCurrent(epoch)) {
+        logInfo("Resgate de missões interrompido por troca de personagem.");
+        return;
+      }
+
       const payload = {
         period: mission.period,
         slot: mission.slot
@@ -1248,8 +1387,15 @@
       const claimRes = await postAndWait(
         "RIFTSTREAM_MISSIONS_CLAIM",
         "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
-        { payload }
+        { payload },
+        10000,
+        epoch
       );
+
+      if (!isEpochCurrent(epoch) || claimRes.aborted) {
+        logInfo("Resgate de missão interrompido por troca de personagem.");
+        return;
+      }
 
       if (claimRes.error || !claimRes.ok) {
         logError(
@@ -1265,8 +1411,8 @@
     }
   }
 
-  async function runAutoMissions(preFetchedMissionsData = null) {
-    if (!autoMissions) return;
+  async function runAutoMissions(preFetchedMissionsData = null, epoch = characterEpoch) {
+    if (!autoMissions || !isEpochCurrent(epoch)) return;
     if (isClaimingMissions) return;
 
     isClaimingMissions = true;
@@ -1275,8 +1421,16 @@
       if (!data) {
         const fetchRes = await postAndWait(
           "RIFTSTREAM_MISSIONS_FETCH",
-          "RIFTSTREAM_MISSIONS_FETCH_RESULT"
+          "RIFTSTREAM_MISSIONS_FETCH_RESULT",
+          {},
+          10000,
+          epoch
         );
+
+        if (!isEpochCurrent(epoch) || fetchRes.aborted) {
+          logInfo("Busca de missões interrompida por troca de personagem.");
+          return;
+        }
 
         if (fetchRes.error || !fetchRes.ok || !fetchRes.body) {
           logError("Falha ao buscar missões (GET /api/missions):", fetchRes.error || fetchRes.body);
@@ -1286,7 +1440,7 @@
       }
 
       const claimable = extractClaimableMissionsFromData(data);
-      await claimMissionList(claimable);
+      await claimMissionList(claimable, epoch);
     } finally {
       isClaimingMissions = false;
     }
@@ -1300,7 +1454,7 @@
         : [];
 
     const groupedBySlotAndRarity = new Map();
-    const normalizedMaxFuse = normalizeFusionRarity(maxFuseRarity) ?? DEFAULT_MAX_FUSE_RARITY;
+    const clampedMaxFuse = clampRarity(maxFuseRarity, DEFAULT_MAX_FUSE_RARITY);
 
     for (const item of items) {
       if (!item || !item.id || !item.slot) continue;
@@ -1308,8 +1462,17 @@
       if (resolveLuckScrollConfig(item)) continue;
       if (isItemUnavailable(item.id)) continue;
 
-      const fusionRarity = normalizeFusionRarity(item.rarity);
-      if (typeof fusionRarity !== "number" || fusionRarity > normalizedMaxFuse) continue;
+      const rawRarity = Number(item.rarity);
+      if (Number.isNaN(rawRarity)) continue;
+      if (!supportsRarityForSlot(rawRarity, item.slot)) continue;
+
+      const effectiveSlotMax =
+        item.slot === "weapon"
+          ? clampedMaxFuse
+          : Math.min(clampedMaxFuse, CELESTIAL_RARITY - 1);
+
+      const fusionRarity = normalizeFusionRarity(rawRarity, item.slot);
+      if (typeof fusionRarity !== "number" || fusionRarity > effectiveSlotMax) continue;
 
       const requiredCount = getRequiredCountByFusionBucket(fusionRarity);
       if (!requiredCount) continue;
@@ -1341,7 +1504,7 @@
 
         let scrollItemId = null;
         let scrollName = null;
-        const allowedScrollKey = getAllowedScrollForItemFusion(group.rarity);
+        const allowedScrollKey = getAllowedScrollForItemFusion(group.rarity, group.slot);
         const pickedScroll = pickScrollFromPool(
           scrollPool,
           allowedScrollKey,
@@ -1373,6 +1536,7 @@
     const script = document.createElement("script");
     script.src = chrome.runtime.getURL("page-hook.js");
     script.dataset.targetUrl = TARGET_URL;
+    script.dataset.switchUrl = CHARACTER_SWITCH_URL;
     script.dataset.fuseUrl = FUSE_ENDPOINT;
     script.dataset.statBaseUrl = STAT_UPGRADE_BASE_URL;
     script.dataset.gemCombineAllUrl = GEM_COMBINE_ALL_URL;
@@ -1414,7 +1578,10 @@
       const parsedScrollRarity = Number(stored.minScrollRarity);
       minScrollRarity = Number.isNaN(parsedScrollRarity)
         ? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
-        : Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, clampRarity(parsedScrollRarity, MIN_ELIGIBLE_ITEM_SCROLL_RARITY));
+        : Math.max(
+            MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+            clampRarity(parsedScrollRarity, MIN_ELIGIBLE_ITEM_SCROLL_RARITY)
+          );
       useHighGemLuckScroll = Boolean(stored.useHighGemLuckScroll);
       allowAnyScrollEverywhere = Boolean(stored.allowAnyScrollEverywhere);
       itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP, ...(stored.itemScrollMap || {}) };
@@ -1468,7 +1635,9 @@
           MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
           clampRarity(parsed, MIN_ELIGIBLE_ITEM_SCROLL_RARITY)
         );
-        logInfo(`Raridade mínima para pergaminho (itens) alterada para: ${getRarityName(minScrollRarity)}`);
+        logInfo(
+          `Raridade mínima para pergaminho (itens) alterada para: ${getRarityName(minScrollRarity)}`
+        );
       }
     }
 
@@ -1496,7 +1665,7 @@
       autoGemCombine = Boolean(changes.autoGemCombine.newValue);
       logInfo(`Fusão automática de gemas alterada para: ${autoGemCombine}`);
       if (autoGemCombine && lastCharacterSnapshot) {
-        runGemCombineAll(lastCharacterSnapshot);
+        runGemCombineAll(lastCharacterSnapshot, characterEpoch);
       }
     }
 
@@ -1504,7 +1673,7 @@
       autoHighTierGems = Boolean(changes.autoHighTierGems.newValue);
       logInfo(`Gemas de tier superior alteradas para: ${autoHighTierGems}`);
       if (autoHighTierGems && lastCharacterSnapshot) {
-        runHighTierGemsLoop(lastCharacterSnapshot);
+        runHighTierGemsLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
 
@@ -1527,7 +1696,9 @@
       const parsedRarity = Number(changes.maxDonorRarity.newValue);
       if (!Number.isNaN(parsedRarity)) {
         maxConsumedRarity = clampRarity(parsedRarity, 1);
-        logInfo(`Raridade máxima dos itens consumidos alterada para: ${getRarityName(maxConsumedRarity)}`);
+        logInfo(
+          `Raridade máxima dos itens consumidos alterada para: ${getRarityName(maxConsumedRarity)}`
+        );
       }
     }
 
@@ -1535,7 +1706,7 @@
       autoStatLevelUp = Boolean(changes.autoStatLevelUp.newValue);
       logInfo(`Level up automático de stats alterado para: ${autoStatLevelUp}`);
       if (autoStatLevelUp && lastCharacterSnapshot) {
-        runStatUpgradeLoop(lastCharacterSnapshot);
+        runStatUpgradeLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
 
@@ -1543,7 +1714,7 @@
       statsEnabled = { ...DEFAULT_STATS, ...(changes.statsEnabled.newValue || {}) };
       logInfo("Atributos habilitados para level up atualizados:", statsEnabled);
       if (autoStatLevelUp && lastCharacterSnapshot) {
-        runStatUpgradeLoop(lastCharacterSnapshot);
+        runStatUpgradeLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
 
@@ -1558,6 +1729,11 @@
     if (event.source !== window) return;
     const msg = event.data;
     if (!msg) return;
+
+    if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") {
+      handleCharacterSwitchDetected(msg);
+      return;
+    }
 
     if (msg.requestId && pendingMessageResolvers.has(msg.requestId)) {
       const pending = pendingMessageResolvers.get(msg.requestId);
@@ -1574,9 +1750,15 @@
     }
 
     if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED") {
+      const epochAtArrival =
+        typeof msg.epoch === "number" ? msg.epoch : characterEpoch;
+      if (!isEpochCurrent(epochAtArrival)) {
+        logInfo("GET /api/missions de epoch obsoleta ignorado.");
+        return;
+      }
       logInfo(`GET /api/missions interceptado (${msg.source || "page"}):`, msg.payload);
       if (autoMissions) {
-        runAutoMissions(msg.payload);
+        runAutoMissions(msg.payload, epochAtArrival);
       } else {
         logInfo("Resgate automático de missões pausado.");
       }
@@ -1584,11 +1766,20 @@
     }
 
     if (msg.type === "RIFTSTREAM_FUSE_RESULT") {
-      const { slot, rarity, payload, status, ok, body, error } = msg;
+      const { slot, rarity, payload, status, ok, body, error, epoch } = msg;
       const usedIds = [
         ...(Array.isArray(payload?.itemIds) ? payload.itemIds : []),
         ...(payload?.scrollItemId ? [payload.scrollItemId] : [])
       ];
+
+      if (typeof epoch === "number" && !isEpochCurrent(epoch)) {
+        releaseItemsInflight(usedIds);
+        logInfo(
+          `Resultado de fusão ignorado após troca de personagem (epoch=${epoch}, atual=${characterEpoch}).`
+        );
+        return;
+      }
+
       const label = formatFusionLabel(slot, rarity);
       const scrollInfo = payload?.scrollItemId ? ` (scroll: ${payload.scrollItemId})` : "";
 
@@ -1613,8 +1804,17 @@
 
     if (msg.type !== "RIFTSTREAM_CHARACTER_FETCHED") return;
 
+    const payloadEpoch = typeof msg.epoch === "number" ? msg.epoch : characterEpoch;
+    if (!isEpochCurrent(payloadEpoch)) {
+      logInfo(
+        `Payload de character (${msg.source || "page"}) ignorado por epoch obsoleta (${payloadEpoch} != ${characterEpoch}).`
+      );
+      return;
+    }
+
+    const currentEpoch = characterEpoch;
     logInfo(
-      `GET /api/me/character interceptado (${msg.source || "page"}):`,
+      `Character recebido (${msg.source || "page"}, epoch=${currentEpoch}):`,
       msg.payload
     );
 
@@ -1631,25 +1831,25 @@
     }
 
     if (autoGemCombine) {
-      runGemCombineAll(character);
+      runGemCombineAll(character, currentEpoch);
     } else {
       logInfo("Fusão automática de gemas pausada.");
     }
 
     if (autoHighTierGems) {
-      runHighTierGemsLoop(character);
+      runHighTierGemsLoop(character, currentEpoch);
     } else {
       logInfo("Gemas de tier superior pausadas.");
     }
 
     if (autoEnhance) {
-      runEquipmentEnhanceLoop(character);
+      runEquipmentEnhanceLoop(character, currentEpoch);
     } else {
       logInfo("Upgrade automático de equipamentos pausado.");
     }
 
     if (autoStatLevelUp) {
-      runStatUpgradeLoop(character);
+      runStatUpgradeLoop(character, currentEpoch);
     } else {
       logInfo("Level up automático de stats pausado.");
     }
@@ -1665,9 +1865,11 @@
     if (batches.length === 0) return;
 
     for (const batch of batches) {
+      if (!isEpochCurrent(currentEpoch)) break;
       window.postMessage(
         {
           type: "RIFTSTREAM_TRIGGER_FUSE",
+          epoch: currentEpoch,
           slot: batch.slot,
           rarity: batch.rarity,
           payload: {

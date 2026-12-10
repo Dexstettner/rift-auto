@@ -26,6 +26,7 @@ const DEFAULT_GEMS = {
 
 const MIN_RARITY = 0;
 const MAX_RARITY = 8;
+const CELESTIAL_RARITY = 8;
 const MIN_ELIGIBLE_ITEM_SCROLL_RARITY = 3;
 
 const DEFAULT_ITEM_SCROLL_MAP = {
@@ -85,7 +86,7 @@ function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
 function normalizeScrollRarity(value) {
   const num = Number(value);
   if (Number.isNaN(num)) return MIN_ELIGIBLE_ITEM_SCROLL_RARITY;
-  const clamped = Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
+  const clamped = clampRarity(num, MIN_ELIGIBLE_ITEM_SCROLL_RARITY);
   const normalized = clamped === 5 ? 3 : clamped;
   return Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, normalized);
 }
