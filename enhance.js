@@ -1,18 +1,30 @@
+/**
+ * @fileoverview Aprimoramento automático (enhance) de equipamentos equipados usando itens doadores.
+ * @module RiftStreamEnhance
+ */
 (() => {
   const { EQUIPMENT_SLOTS, MAX_CONSUMED_PER_BATCH } = window.RiftStreamConstants;
-  const {
-    getRarityName,
-    supportsRarityForSlot,
-    resolveLuckScrollConfig,
-    extractGoldOnly
-  } = window.RiftStreamHelpers;
+  const { getRarityName, supportsRarityForSlot, extractGoldOnly } = window.RiftStreamHelpersCore;
+  const { resolveLuckScrollConfig } = window.RiftStreamHelpersScrolls;
 
+  /**
+   * Verifica se um slot de equipamento está habilitado para aprimoramento.
+   * @param {string} slot Slot (`armor`, `helmet`, `weapon`, `ring`).
+   * @param {Record<string, boolean>} enhanceSlotsEnabled Mapa de slots habilitados.
+   * @returns {boolean} Verdadeiro se elegível.
+   */
   function isSlotSelectedForEnhance(slot, enhanceSlotsEnabled) {
     const anyExplicitlySelected = EQUIPMENT_SLOTS.some((k) => Boolean(enhanceSlotsEnabled[k]));
     if (!anyExplicitlySelected) return true;
     return Boolean(enhanceSlotsEnabled[slot]);
   }
 
+  /**
+   * Retorna os itens equipados elegíveis ordenados conforme `EQUIPMENT_SLOTS`.
+   * @param {Array<Object>} items Inventário do personagem.
+   * @param {Record<string, boolean>} enhanceSlotsEnabled Mapa de slots habilitados.
+   * @returns {Array<Object>} Lista de alvos equipados.
+   */
   function getEquippedTargets(items, enhanceSlotsEnabled) {
     if (!Array.isArray(items)) return [];
     const bySlot = new Map();
@@ -20,13 +32,20 @@
       if (!item || !item.id || item.equipped !== true) continue;
       if (!EQUIPMENT_SLOTS.includes(item.slot)) continue;
       if (!isSlotSelectedForEnhance(item.slot, enhanceSlotsEnabled)) continue;
-      if (!bySlot.has(item.slot)) {
-        bySlot.set(item.slot, item);
-      }
+      if (!bySlot.has(item.slot)) bySlot.set(item.slot, item);
     }
     return EQUIPMENT_SLOTS.map((slot) => bySlot.get(slot)).filter(Boolean);
   }
 
+  /**
+   * Seleciona até `MAX_CONSUMED_PER_BATCH` itens doadores compatíveis para sacrificar no enhance.
+   * @param {Array<Object>} items Inventário completo.
+   * @param {Object} targetItem Item equipado alvo.
+   * @param {Set<string>} usedConsumedIds IDs já consumidos nesta execução.
+   * @param {number} maxConsumedRarity Raridade máxima permitida para doadores.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @returns {Array<Object>} Itens doadores selecionados.
+   */
   function pickAvailableConsumedItems(items, targetItem, usedConsumedIds, maxConsumedRarity, ctx) {
     if (!Array.isArray(items) || !targetItem || !targetItem.id || !targetItem.slot) return [];
     const consumedItems = [];
@@ -34,8 +53,7 @@
     for (const item of items) {
       if (!item || !item.id) continue;
       if (item.id === targetItem.id) continue;
-      if (item.equipped === true) continue;
-      if (item.favorite === true) continue;
+      if (item.equipped === true || item.favorite === true) continue;
       if (item.slot !== targetItem.slot) continue;
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id) || usedConsumedIds.has(item.id)) continue;
@@ -51,6 +69,14 @@
     return consumedItems;
   }
 
+  /**
+   * Executa o ciclo round-robin de preview e enhance nos equipamentos habilitados enquanto houver gold e doadores.
+   * @param {Object} character Snapshot do personagem.
+   * @param {number} epoch Época atual da sessão.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @param {{ isEnhancingItems: boolean }} locks Controle de concorrência.
+   * @returns {Promise<void>}
+   */
   async function runEquipmentEnhanceLoop(character, epoch, ctx, locks) {
     const state = ctx.getState();
     if (!state.autoEnhance || !ctx.isEpochCurrent(epoch)) return;
@@ -190,6 +216,8 @@
   }
 
   window.RiftStreamEnhance = {
+    getEquippedTargets,
+    pickAvailableConsumedItems,
     runEquipmentEnhanceLoop
   };
 })();

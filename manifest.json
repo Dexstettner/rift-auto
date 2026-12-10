@@ -19,12 +19,17 @@
       "matches": ["https://riftstream.com.br/*"],
       "js": [
         "constants.js",
-        "helpers.js",
+        "helpers-core.js",
+        "helpers-scrolls.js",
         "fusion.js",
-        "gems.js",
+        "gems-low.js",
+        "gems-high.js",
         "enhance.js",
         "stats.js",
         "missions.js",
+        "content-state.js",
+        "content-polling.js",
+        "content-storage.js",
         "content.js"
       ],
       "run_at": "document_start"

@@ -1,15 +1,30 @@
+/**
+ * @fileoverview Consulta e resgate automático de missões diárias e semanais concluídas.
+ * @module RiftStreamMissions
+ */
 (() => {
+  /**
+   * Filtra missões diárias e semanais prontas para resgate (`done === true && claimed === false`).
+   * @param {Object} data Payload de `/api/missions`.
+   * @returns {Array<Object>} Lista de missões resgatáveis.
+   */
   function extractClaimableMissionsFromData(data) {
     if (!data || typeof data !== "object") return [];
     const daily = Array.isArray(data?.daily) ? data.daily : [];
     const weekly = Array.isArray(data?.weekly) ? data.weekly : [];
-    const allMissions = [...daily, ...weekly];
 
-    return allMissions.filter(
+    return [...daily, ...weekly].filter(
       (m) => m && m.done === true && m.claimed === false && m.period && typeof m.slot === "number"
     );
   }
 
+  /**
+   * Envia o resgate sequencial de cada missão elegível.
+   * @param {Array<Object>} claimable Missões prontas para resgate.
+   * @param {number} epoch Época atual da sessão.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @returns {Promise<void>}
+   */
   async function claimMissionList(claimable, epoch, ctx) {
     if (!Array.isArray(claimable) || claimable.length === 0) {
       ctx.logInfo("Nenhuma missão pronta para resgate (done=true e claimed=false).");
@@ -22,11 +37,7 @@
         return;
       }
 
-      const payload = {
-        period: mission.period,
-        slot: mission.slot
-      };
-
+      const payload = { period: mission.period, slot: mission.slot };
       const claimRes = await ctx.postAndWait(
         "RIFTSTREAM_MISSIONS_CLAIM",
         "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
@@ -55,6 +66,14 @@
     }
   }
 
+  /**
+   * Busca missões (quando necessário) e executa o resgate automático das concluídas.
+   * @param {Object|null} preFetchedMissionsData Payload já interceptado ou `null`.
+   * @param {number} epoch Época atual da sessão.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @param {{ isClaimingMissions: boolean }} locks Controle de concorrência.
+   * @returns {Promise<void>}
+   */
   async function runAutoMissions(preFetchedMissionsData, epoch, ctx, locks) {
     const state = ctx.getState();
     if (!state.autoMissions || !ctx.isEpochCurrent(epoch)) return;
@@ -93,6 +112,7 @@
   }
 
   window.RiftStreamMissions = {
+    extractClaimableMissionsFromData,
     runAutoMissions
   };
 })();

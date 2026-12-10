@@ -1,13 +1,30 @@
+/**
+ * @fileoverview Evolução automática round-robin dos atributos do personagem (`str`, `vit`, `def`, `agi`, `luk`).
+ * @module RiftStreamStats
+ */
 (() => {
   const { STAT_ORDER, UPGRADE_AMOUNT } = window.RiftStreamConstants;
-  const { extractCharacterSnapshot } = window.RiftStreamHelpers;
+  const { extractCharacterSnapshot } = window.RiftStreamHelpersCore;
 
+  /**
+   * Verifica se um atributo está selecionado para upgrade round-robin.
+   * @param {string} stat Nome do atributo (`str`, `vit`, `def`, `agi`, `luk`).
+   * @param {Record<string, boolean>} statsEnabled Mapa de atributos habilitados.
+   * @returns {boolean} Verdadeiro se elegível.
+   */
   function isStatSelectedForRoundRobin(stat, statsEnabled) {
     const anyExplicitlySelected = STAT_ORDER.some((k) => Boolean(statsEnabled[k]));
     if (!anyExplicitlySelected) return true;
     return Boolean(statsEnabled[stat]);
   }
 
+  /**
+   * Seleciona o próximo atributo elegível cujo custo cabe no saldo atual de gold.
+   * @param {Object} character Snapshot do personagem com `gold` e `statCosts`.
+   * @param {Record<string, boolean>} statsEnabled Mapa de atributos habilitados.
+   * @param {number} roundRobinIndex Índice inicial de busca.
+   * @returns {{ stat: string, cost: number, gold: number, nextIndex: number }|null} Próximo candidato ou `null`.
+   */
   function pickNextAffordableStat(character, statsEnabled, roundRobinIndex) {
     const gold = character?.gold;
     const costs = character?.statCosts;
@@ -33,19 +50,31 @@
     return null;
   }
 
+  /**
+   * Dispara a requisição POST de incremento de atributo via bridge do `page-hook.js`.
+   * @param {string} stat Identificador do atributo.
+   * @param {number} epoch Época atual da sessão.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @returns {Promise<Object>} Resposta da requisição.
+   */
   async function requestStatUpgrade(stat, epoch, ctx) {
     return ctx.postAndWait(
       "RIFTSTREAM_TRIGGER_STAT_UPGRADE",
       "RIFTSTREAM_STAT_UPGRADE_RESULT",
-      {
-        stat,
-        payload: { amount: UPGRADE_AMOUNT }
-      },
+      { stat, payload: { amount: UPGRADE_AMOUNT } },
       10000,
       epoch
     );
   }
 
+  /**
+   * Executa upgrades contínuos de atributos em round-robin enquanto houver gold suficiente.
+   * @param {Object} initialCharacter Snapshot inicial do personagem.
+   * @param {number} epoch Época atual da sessão.
+   * @param {Object} ctx Contexto compartilhado do bot.
+   * @param {{ isUpgradingStats: boolean }} locks Controle de concorrência.
+   * @returns {Promise<void>}
+   */
   async function runStatUpgradeLoop(initialCharacter, epoch, ctx, locks) {
     const state = ctx.getState();
     if (!state.autoStatLevelUp || !ctx.isEpochCurrent(epoch)) return;
@@ -123,6 +152,7 @@
   }
 
   window.RiftStreamStats = {
+    pickNextAffordableStat,
     runStatUpgradeLoop
   };
 })();

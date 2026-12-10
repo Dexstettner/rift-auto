@@ -1,16 +1,37 @@
+/**
+ * @fileoverview Agrupamento de equipamentos elegíveis e montagem de lotes para fusão automática.
+ * @module RiftStreamFusion
+ */
 (() => {
   const { CELESTIAL_RARITY, DEFAULT_MAX_FUSE_RARITY } = window.RiftStreamConstants;
   const {
     clampRarity,
     supportsRarityForSlot,
     normalizeFusionRarity,
-    getRequiredCountByFusionBucket,
+    getRequiredCountByFusionBucket
+  } = window.RiftStreamHelpersCore;
+  const {
     resolveLuckScrollConfig,
     extractAvailableScrollPool,
     pickScrollFromPool,
     getAllowedScrollForItemFusion
-  } = window.RiftStreamHelpers;
+  } = window.RiftStreamHelpersScrolls;
 
+  /**
+   * @typedef {Object} FusionBatch
+   * @property {string} slot Slot dos itens do lote.
+   * @property {number} rarity Raridade normalizada do lote.
+   * @property {string[]} itemIds IDs dos itens selecionados para fusão.
+   * @property {string|null} scrollItemId ID do pergaminho anexado ou `null`.
+   * @property {string|null} scrollName Nome do pergaminho anexado ou `null`.
+   */
+
+  /**
+   * Agrupa itens não equipados por slot e raridade normalizada e monta os lotes prontos para disparo.
+   * @param {Object|Array} characterOrItems Objeto do personagem ou lista de itens.
+   * @param {Object} ctx Contexto de estado e rastreamento do bot.
+   * @returns {FusionBatch[]} Lista de lotes elegíveis para fusão.
+   */
   function buildFusionBatches(characterOrItems, ctx) {
     const { maxFuseRarity } = ctx.getState();
     const items = Array.isArray(characterOrItems)

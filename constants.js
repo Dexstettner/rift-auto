@@ -1,22 +1,24 @@
+/**
+ * @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos e endpoints da API RiftStream.
+ * @module RiftStreamConstants
+ */
 (() => {
+  /** @type {readonly string[]} */
   const STAT_ORDER = ["str", "vit", "def", "agi", "luk"];
-  const DEFAULT_STATS = {
-    str: false,
-    vit: false,
-    def: false,
-    agi: false,
-    luk: false
-  };
 
+  /** @type {Record<string, boolean>} */
+  const DEFAULT_STATS = { str: false, vit: false, def: false, agi: false, luk: false };
+
+  /** @type {readonly string[]} */
   const EQUIPMENT_SLOTS = ["armor", "helmet", "weapon", "ring"];
-  const DEFAULT_SLOTS = {
-    armor: false,
-    helmet: false,
-    weapon: false,
-    ring: false
-  };
 
+  /** @type {Record<string, boolean>} */
+  const DEFAULT_SLOTS = { armor: false, helmet: false, weapon: false, ring: false };
+
+  /** @type {readonly string[]} */
   const GEM_ORDER = ["topaz", "sapphire", "ruby", "emerald", "amethyst"];
+
+  /** @type {Record<string, boolean>} */
   const DEFAULT_GEMS = {
     topaz: false,
     sapphire: false,
@@ -25,6 +27,7 @@
     amethyst: false
   };
 
+  /** @type {Record<string, string>} */
   const GEM_PT_NAMES = {
     topaz: "Topázio",
     sapphire: "Safira",
@@ -33,6 +36,7 @@
     amethyst: "Ametista"
   };
 
+  /** @type {Record<number, string>} */
   const GEM_TIER_LABELS = {
     1: "Lasca de/da {pedra}",
     2: "{pedra}",
@@ -42,6 +46,7 @@
     6: "{pedra} prismática(o)"
   };
 
+  /** @type {Record<number, string>} */
   const RARITY_LABELS = {
     0: "Comum",
     1: "Incomum",
@@ -58,6 +63,17 @@
   const MAX_RARITY = 8;
   const CELESTIAL_RARITY = 8;
 
+  /**
+   * @typedef {Object} LuckScrollConfig
+   * @property {string} key Identificador interno do pergaminho.
+   * @property {number} tier Nível do pergaminho (1 a 3).
+   * @property {number} rarity Raridade numérica do item consumível.
+   * @property {number} bonus Bônus percentual normalizado (ex.: 0.25 = 25%).
+   * @property {string} label Rótulo legível.
+   * @property {string[]} names Nomes em minúsculo reconhecidos no inventário.
+   */
+
+  /** @type {LuckScrollConfig[]} */
   const LUCK_SCROLL_CONFIGS = [
     {
       key: "supreme_25",
@@ -85,21 +101,13 @@
     }
   ];
 
-  // Pergaminhos de itens só são permitidos em fusões de raridade normalizada >= 3 (Épico/Evento ou superior)
   const MIN_ELIGIBLE_ITEM_SCROLL_RARITY = 3;
 
-  const DEFAULT_ITEM_SCROLL_MAP = {
-    3: "any",
-    4: "any",
-    6: "any",
-    7: "any",
-    8: "any"
-  };
+  /** @type {Record<number, string>} */
+  const DEFAULT_ITEM_SCROLL_MAP = { 3: "any", 4: "any", 6: "any", 7: "any", 8: "any" };
 
-  const DEFAULT_GEM_SCROLL_MAP = {
-    supreme: "any",
-    prismatic: "any"
-  };
+  /** @type {Record<string, string>} */
+  const DEFAULT_GEM_SCROLL_MAP = { supreme: "any", prismatic: "any" };
 
   const UPGRADE_AMOUNT = 10;
   const MAX_CONSUMED_PER_BATCH = 3;

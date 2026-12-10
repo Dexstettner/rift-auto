@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Script injetado no contexto MAIN da página para interceptar fetch/XHR, capturar token Authorization e executar chamadas autenticadas.
+ * @module RiftStreamPageHook
+ */
 (() => {
   const scriptEl = document.currentScript;
   const TARGET_URL =
@@ -41,14 +45,29 @@
   const originalXhrSend = XMLHttpRequest.prototype.send;
   const originalXhrSetRequestHeader = XMLHttpRequest.prototype.setRequestHeader;
 
+  /**
+   * Registra log informativo do hook quando debug está ativo.
+   * @param {...unknown} args Argumentos do log.
+   * @returns {void}
+   */
   function logDebug(...args) {
     if (debug) console.log("[RiftStream Hook]", ...args);
   }
 
+  /**
+   * Registra log de erro do hook quando debug está ativo.
+   * @param {...unknown} args Argumentos do erro.
+   * @returns {void}
+   */
   function logError(...args) {
     if (debug) console.error("[RiftStream Hook]", ...args);
   }
 
+  /**
+   * Extrai o valor do cabeçalho `Authorization` de um objeto Headers, array de pares ou objeto literal.
+   * @param {Headers|Array<[string, string]>|Record<string, string>|null|undefined} headers Cabeçalhos da requisição.
+   * @returns {string|null} Valor do cabeçalho Authorization ou `null`.
+   */
   function extractAuthFromHeaders(headers) {
     if (!headers) return null;
     if (typeof headers.get === "function") {
@@ -70,6 +89,12 @@
     return null;
   }
 
+  /**
+   * Captura e armazena em memória o cabeçalho `Authorization` enviado pela aplicação original.
+   * @param {RequestInfo|URL} input Recurso passado ao `fetch`.
+   * @param {RequestInit} [init] Opções passadas ao `fetch`.
+   * @returns {void}
+   */
   function maybeCaptureAuthHeader(input, init) {
     const auth =
       extractAuthFromHeaders(init?.headers) ||
@@ -82,6 +107,11 @@
     }
   }
 
+  /**
+   * Monta os cabeçalhos HTTP autenticados para as requisições disparadas pelo bot.
+   * @param {boolean} [includeJsonContentType=false] Indica se deve incluir `Content-Type: application/json`.
+   * @returns {Record<string, string>} Objeto de headers.
+   */
   function buildAuthHeaders(includeJsonContentType = false) {
     const headers = {};
     if (includeJsonContentType) {
@@ -93,6 +123,13 @@
     return headers;
   }
 
+  /**
+   * Constrói o objeto `RequestInit` padronizado para evitar falhas de CORS e enviar o Bearer token capturado.
+   * @param {string} method Método HTTP (`GET`, `POST`).
+   * @param {boolean} [includeJsonContentType=false] Inclui Content-Type JSON quando verdadeiro.
+   * @param {string|undefined} [body=undefined] Corpo serializado da requisição.
+   * @returns {RequestInit} Configuração pronta para `originalFetch`.
+   */
   function buildRequestInit(method, includeJsonContentType = false, body = undefined) {
     const init = {
       method,
@@ -106,6 +143,11 @@
     return init;
   }
 
+  /**
+   * Faz o parse seguro de uma string JSON, retornando o texto bruto caso falhe.
+   * @param {string} text Texto da resposta HTTP.
+   * @returns {unknown} Objeto parseado, texto ou `null`.
+   */
   function parseJsonSafely(text) {
     if (!text) return null;
     try {
@@ -115,6 +157,11 @@
     }
   }
 
+  /**
+   * Notifica o content script sobre HTTP 401 e agenda reload da página para renovação de token.
+   * @param {Object} [meta={}] Metadados da requisição que falhou.
+   * @returns {boolean} Sempre retorna `true`.
+   */
   function triggerReloadOn401(meta = {}) {
     if (reloadTriggered) return true;
     reloadTriggered = true;
@@ -129,17 +176,34 @@
     return true;
   }
 
+  /**
+   * Verifica se a URL corresponde ao endpoint de troca de personagem (`/switch`).
+   * @param {string} url URL da requisição.
+   * @returns {boolean} Verdadeiro se for rota de switch.
+   */
   function isSwitchUrl(url) {
     if (typeof url !== "string") return false;
     return url.startsWith(SWITCH_URL) || url.includes("/api/me/character/switch");
   }
 
+  /**
+   * Verifica se a requisição é um GET no endpoint principal `/api/me/character`.
+   * @param {string} url URL da requisição.
+   * @param {string} method Método HTTP.
+   * @returns {boolean} Verdadeiro se for GET de personagem.
+   */
   function isCharacterGetUrl(url, method) {
     if (typeof url !== "string") return false;
     if (isSwitchUrl(url)) return false;
     return (method || "GET").toUpperCase() === "GET" && url.includes("/api/me/character");
   }
 
+  /**
+   * Verifica se a requisição é um GET na listagem de missões (`/api/missions`).
+   * @param {string} url URL da requisição.
+   * @param {string} method Método HTTP.
+   * @returns {boolean} Verdadeiro se for GET de missões.
+   */
   function isMissionsGetUrl(url, method) {
     if (typeof url !== "string") return false;
     return (
@@ -149,35 +213,46 @@
     );
   }
 
+  /**
+   * Incrementa a época local e avisa o content script que uma troca de personagem começou.
+   * @param {Object} [meta={}] Metadados do transporte.
+   * @returns {number} Nova época iniciada.
+   */
   function notifyCharacterSwitchStarted(meta = {}) {
     if (reloadTriggered) return currentEpoch;
     currentEpoch += 1;
     logDebug(`Switch iniciado (epoch=${currentEpoch}):`, meta);
     window.postMessage(
-      {
-        type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED",
-        epoch: currentEpoch,
-        ...meta
-      },
+      { type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED", epoch: currentEpoch, ...meta },
       "*"
     );
     return currentEpoch;
   }
 
+  /**
+   * Envia o payload do personagem ao content script via `window.postMessage`.
+   * @param {Object} data Dados do personagem.
+   * @param {string} source Origem da captura (`fetch`, `xhr`, `switch`, `poll`).
+   * @param {number} epoch Época associada ao payload.
+   * @returns {void}
+   */
   function emitCharacterPayload(data, source, epoch) {
     if (reloadTriggered) return;
     if (!data || typeof data !== "object") return;
     window.postMessage(
-      {
-        type: "RIFTSTREAM_CHARACTER_FETCHED",
-        source,
-        epoch,
-        payload: data
-      },
+      { type: "RIFTSTREAM_CHARACTER_FETCHED", source, epoch, payload: data },
       "*"
     );
   }
 
+  /**
+   * Executa uma chamada `fetch` interna do hook tratando automaticamente 401 e parse JSON.
+   * @param {string} url Endpoint de destino.
+   * @param {RequestInit} init Opções da requisição.
+   * @param {function(Response, unknown): void} onSuccess Callback de resposta HTTP recebida.
+   * @param {function(unknown): void} [onError] Callback de erro de rede.
+   * @returns {Promise<void>}
+   */
   async function runHookFetch(url, init, onSuccess, onError) {
     if (reloadTriggered) return;
     try {
@@ -585,7 +660,12 @@
     const [input, init] = args;
     maybeCaptureAuthHeader(input, init);
 
-    const url = typeof input === "string" ? input : input && typeof input.url === "string" ? input.url : "";
+    const url =
+      typeof input === "string"
+        ? input
+        : input && typeof input.url === "string"
+          ? input.url
+          : "";
     const method = init?.method || (input && input.method) || "GET";
 
     const isSwitch = isSwitchUrl(url);
