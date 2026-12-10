@@ -15,7 +15,7 @@
     getAllowedScrollForHighGem,
     extractCharacterSnapshot,
     resolveGemTypeFromEntry
-  } = window.RiftStreamHelpers;
+  } = window.RiftStreamHelpersCore;
 
   function hasLowTierTripleMatch(character, ctx) {
     const counts = new Map();
