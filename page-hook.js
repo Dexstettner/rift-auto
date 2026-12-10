@@ -98,13 +98,17 @@
    * @returns {Record<string, string>} Objeto de headers.
    */
   function buildAuthHeaders(includeJsonContentType = false) {
-    const headers = {};
+    const headers = {
+        Accept: "application/json",
+    };
+    
     if (includeJsonContentType) {
       headers["Content-Type"] = "application/json";
     }
     if (capturedAuthHeader) {
       headers["Authorization"] = capturedAuthHeader;
     }
+
     return headers;
   }
 
