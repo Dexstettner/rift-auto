@@ -140,7 +140,12 @@
           }
 
           const preview = previewRes.body;
-          const cost = typeof preview.gold === "number" ? preview.gold : 0;
+          const cost = preview?.gold;
+
+          if (!Number.isFinite(cost) || cost < 0) {
+              ctx.logError("Preview de enhance retornou custo inválido:", preview);
+              continue;
+          }
 
           ctx.logInfo(
             `Preview enhance [${target.slot}] ${target.name || target.id}: custo=${cost}, gold=${currentGold}, consumidos=${consumedItems.length} (slot=${target.slot})`,
