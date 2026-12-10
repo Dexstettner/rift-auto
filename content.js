@@ -136,6 +136,7 @@
   let highGemRoundRobinIndex = 0;
 
   let characterEpoch = 0;
+  let isReloadingOn401 = false;
   let isUpgradingStats = false;
   let isCombiningGems = false;
   let isCombiningHighGems = false;
@@ -188,7 +189,7 @@
     inflightTimers.clear();
   }
 
-  function cancelPendingWaits(reason = "Troca de personagem") {
+  function cancelPendingWaits(reason = "Operação interrompida") {
     for (const [requestId, pending] of pendingMessageResolvers.entries()) {
       pendingMessageResolvers.delete(requestId);
       pending.resolve({
@@ -201,7 +202,35 @@
     }
   }
 
+  function handleUnauthorized401(detail = {}) {
+    if (isReloadingOn401) return;
+    isReloadingOn401 = true;
+    characterEpoch += 1;
+    lastCharacterSnapshot = null;
+
+    clearAllTrackingState();
+    cancelPendingWaits("HTTP 401 detectado: recarregando página para renovar token.");
+
+    logInfo("Erro 401 detectado: recarregando a página para obter novo token.", detail);
+    window.postMessage({ type: "RIFTSTREAM_FORCE_RELOAD_401" }, "*");
+    setTimeout(() => {
+      try {
+        window.location.reload();
+      } catch (_) {}
+    }, 25);
+  }
+
+  function checkUnauthorizedResult(result) {
+    if (result && Number(result.status) === 401) {
+      handleUnauthorized401({ status: 401, body: result.body });
+      return true;
+    }
+    return false;
+  }
+
   function handleCharacterSwitchDetected(detail = {}) {
+    if (isReloadingOn401) return;
+
     const nextEpoch =
       typeof detail.epoch === "number" && detail.epoch > characterEpoch
         ? detail.epoch
@@ -223,7 +252,7 @@
   }
 
   function isEpochCurrent(epoch) {
-    return epoch === characterEpoch;
+    return !isReloadingOn401 && epoch === characterEpoch;
   }
 
   function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
@@ -518,7 +547,7 @@
           ok: false,
           aborted: true,
           body: null,
-          error: "Operação cancelada por troca de personagem."
+          error: "Operação cancelada por troca de personagem ou 401."
         });
         return;
       }
@@ -557,20 +586,24 @@
   }
 
   function triggerBackgroundCharacterPoll() {
+    if (isReloadingOn401) return;
     window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, "*");
   }
 
   function triggerBackgroundMissionsPoll() {
+    if (isReloadingOn401) return;
     window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, "*");
   }
 
   function applyBackgroundPollingState() {
+    if (isReloadingOn401) return;
     const shouldPoll = isPageUnfocusedOrHidden();
     if (shouldPoll) {
       if (!backgroundPollTimer) {
         logInfo("Página inativa/minimizada/sem foco: iniciando poll de 20s em /api/me/character.");
         triggerBackgroundCharacterPoll();
         backgroundPollTimer = setInterval(() => {
+          if (isReloadingOn401) return;
           if (isPageUnfocusedOrHidden()) {
             logInfo("Poll em segundo plano (20s): disparando GET /api/me/character.");
             triggerBackgroundCharacterPoll();
@@ -584,6 +617,7 @@
         logInfo("Página inativa/sem foco com missões ativas: iniciando poll de 10m em /api/missions.");
         triggerBackgroundMissionsPoll();
         missionsBackgroundPollTimer = setInterval(() => {
+          if (isReloadingOn401) return;
           if (isPageUnfocusedOrHidden() && autoMissions) {
             logInfo("Poll em segundo plano (10m): disparando GET /api/missions.");
             triggerBackgroundMissionsPoll();
@@ -695,8 +729,9 @@
         }
 
         const result = await requestStatUpgrade(candidate.stat, epoch);
+        if (checkUnauthorizedResult(result)) break;
         if (!isEpochCurrent(epoch) || result.aborted) {
-          logInfo("Loop de stats interrompido por troca de personagem.");
+          logInfo("Loop de stats interrompido.");
           break;
         }
 
@@ -896,8 +931,9 @@
         epoch
       );
 
+      if (checkUnauthorizedResult(preview)) return;
       if (!isEpochCurrent(epoch) || preview.aborted) {
-        logInfo("Combine-all de gemas interrompido por troca de personagem.");
+        logInfo("Combine-all de gemas interrompido.");
         return;
       }
 
@@ -940,8 +976,9 @@
         epoch
       );
 
+      if (checkUnauthorizedResult(execResult)) return;
       if (!isEpochCurrent(epoch) || execResult.aborted) {
-        logInfo("Execução de combine-all interrompida por troca de personagem.");
+        logInfo("Execução de combine-all interrompida.");
         return;
       }
 
@@ -1147,9 +1184,14 @@
             epoch
           );
 
+          if (checkUnauthorizedResult(res)) {
+            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
+            return;
+          }
+
           if (!isEpochCurrent(epoch) || res.aborted) {
             if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts);
-            logInfo("Loop de gemas tier alto interrompido por troca de personagem.");
+            logInfo("Loop de gemas tier alto interrompido.");
             return;
           }
 
@@ -1269,8 +1311,9 @@
             epoch
           );
 
+          if (checkUnauthorizedResult(previewRes)) return;
           if (!isEpochCurrent(epoch) || previewRes.aborted) {
-            logInfo("Enhance interrompido por troca de personagem.");
+            logInfo("Enhance interrompido.");
             return;
           }
 
@@ -1306,9 +1349,14 @@
             epoch
           );
 
+          if (checkUnauthorizedResult(execRes)) {
+            releaseItemsInflight(payload.donorIds);
+            return;
+          }
+
           if (!isEpochCurrent(epoch) || execRes.aborted) {
             releaseItemsInflight(payload.donorIds);
-            logInfo("Execução de enhance interrompida por troca de personagem.");
+            logInfo("Execução de enhance interrompida.");
             return;
           }
 
@@ -1375,7 +1423,7 @@
 
     for (const mission of claimable) {
       if (!isEpochCurrent(epoch)) {
-        logInfo("Resgate de missões interrompido por troca de personagem.");
+        logInfo("Resgate de missões interrompido.");
         return;
       }
 
@@ -1392,8 +1440,9 @@
         epoch
       );
 
+      if (checkUnauthorizedResult(claimRes)) return;
       if (!isEpochCurrent(epoch) || claimRes.aborted) {
-        logInfo("Resgate de missão interrompido por troca de personagem.");
+        logInfo("Resgate de missão interrompido.");
         return;
       }
 
@@ -1427,8 +1476,9 @@
           epoch
         );
 
+        if (checkUnauthorizedResult(fetchRes)) return;
         if (!isEpochCurrent(epoch) || fetchRes.aborted) {
-          logInfo("Busca de missões interrompida por troca de personagem.");
+          logInfo("Busca de missões interrompida.");
           return;
         }
 
@@ -1664,7 +1714,7 @@
     if (changes.autoGemCombine) {
       autoGemCombine = Boolean(changes.autoGemCombine.newValue);
       logInfo(`Fusão automática de gemas alterada para: ${autoGemCombine}`);
-      if (autoGemCombine && lastCharacterSnapshot) {
+      if (autoGemCombine && lastCharacterSnapshot && !isReloadingOn401) {
         runGemCombineAll(lastCharacterSnapshot, characterEpoch);
       }
     }
@@ -1672,7 +1722,7 @@
     if (changes.autoHighTierGems) {
       autoHighTierGems = Boolean(changes.autoHighTierGems.newValue);
       logInfo(`Gemas de tier superior alteradas para: ${autoHighTierGems}`);
-      if (autoHighTierGems && lastCharacterSnapshot) {
+      if (autoHighTierGems && lastCharacterSnapshot && !isReloadingOn401) {
         runHighTierGemsLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
@@ -1705,7 +1755,7 @@
     if (changes.autoStatLevelUp) {
       autoStatLevelUp = Boolean(changes.autoStatLevelUp.newValue);
       logInfo(`Level up automático de stats alterado para: ${autoStatLevelUp}`);
-      if (autoStatLevelUp && lastCharacterSnapshot) {
+      if (autoStatLevelUp && lastCharacterSnapshot && !isReloadingOn401) {
         runStatUpgradeLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
@@ -1713,7 +1763,7 @@
     if (changes.statsEnabled) {
       statsEnabled = { ...DEFAULT_STATS, ...(changes.statsEnabled.newValue || {}) };
       logInfo("Atributos habilitados para level up atualizados:", statsEnabled);
-      if (autoStatLevelUp && lastCharacterSnapshot) {
+      if (autoStatLevelUp && lastCharacterSnapshot && !isReloadingOn401) {
         runStatUpgradeLoop(lastCharacterSnapshot, characterEpoch);
       }
     }
@@ -1730,6 +1780,13 @@
     const msg = event.data;
     if (!msg) return;
 
+    if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") {
+      handleUnauthorized401(msg);
+      return;
+    }
+
+    if (isReloadingOn401) return;
+
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") {
       handleCharacterSwitchDetected(msg);
       return;
@@ -1739,12 +1796,20 @@
       const pending = pendingMessageResolvers.get(msg.requestId);
       if (msg.type === pending.expectedType) {
         pendingMessageResolvers.delete(msg.requestId);
+        if (Number(msg.status) === 401) {
+          handleUnauthorized401({ status: 401, body: msg.body, requestType: msg.type });
+          return;
+        }
         pending.resolve(msg);
       }
       return;
     }
 
     if (msg.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR") {
+      if (Number(msg.error?.status) === 401) {
+        handleUnauthorized401({ status: 401, error: msg.error });
+        return;
+      }
       logError("Erro na requisição GET /api/me/character:", msg.error);
       return;
     }
@@ -1771,6 +1836,12 @@
         ...(Array.isArray(payload?.itemIds) ? payload.itemIds : []),
         ...(payload?.scrollItemId ? [payload.scrollItemId] : [])
       ];
+
+      if (Number(status) === 401) {
+        releaseItemsInflight(usedIds);
+        handleUnauthorized401({ status: 401, body, slot, rarity });
+        return;
+      }
 
       if (typeof epoch === "number" && !isEpochCurrent(epoch)) {
         releaseItemsInflight(usedIds);
