@@ -157,6 +157,16 @@
     }
   }
 
+  /** Só considera 401 da API oficial da aplicação; 401 de terceiros não encerra a sessão. */
+  function isRiftStreamApiUrl(value) {
+    try {
+      const url = new URL(value, window.location.href);
+      return url.origin === new URL(TARGET_URL).origin && url.pathname.startsWith("/api/");
+    } catch (_) {
+      return false;
+    }
+  }
+
   /**
    * Notifica o content script sobre HTTP 401 e agenda reload da página para renovação de token.
    * @param {Object} [meta={}] Metadados da requisição que falhou.
@@ -183,7 +193,11 @@
    */
   function isSwitchUrl(url) {
     if (typeof url !== "string") return false;
-    return url.startsWith(SWITCH_URL) || url.includes("/api/me/character/switch");
+    try {
+      const candidate = new URL(url, window.location.href);
+      const expected = new URL(SWITCH_URL);
+      return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
+    } catch (_) { return false; }
   }
 
   /**
@@ -193,9 +207,12 @@
    * @returns {boolean} Verdadeiro se for GET de personagem.
    */
   function isCharacterGetUrl(url, method) {
-    if (typeof url !== "string") return false;
-    if (isSwitchUrl(url)) return false;
-    return (method || "GET").toUpperCase() === "GET" && url.includes("/api/me/character");
+    if (typeof url !== "string" || isSwitchUrl(url) || (method || "GET").toUpperCase() !== "GET") return false;
+    try {
+      const candidate = new URL(url, window.location.href);
+      const expected = new URL(TARGET_URL);
+      return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
+    } catch (_) { return false; }
   }
 
   /**
@@ -205,12 +222,12 @@
    * @returns {boolean} Verdadeiro se for GET de missões.
    */
   function isMissionsGetUrl(url, method) {
-    if (typeof url !== "string") return false;
-    return (
-      (method || "GET").toUpperCase() === "GET" &&
-      url.includes("/api/missions") &&
-      !url.includes("/api/missions/claim")
-    );
+    if (typeof url !== "string" || (method || "GET").toUpperCase() !== "GET") return false;
+    try {
+      const candidate = new URL(url, window.location.href);
+      const expected = new URL(MISSIONS_URL);
+      return candidate.origin === expected.origin && candidate.pathname === expected.pathname;
+    } catch (_) { return false; }
   }
 
   /**
@@ -257,7 +274,7 @@
     if (reloadTriggered) return;
     try {
       const response = await originalFetch.call(window, url, init);
-      if (Number(response.status) === 401) {
+      if (Number(response.status) === 401 && isRiftStreamApiUrl(url)) {
         triggerReloadOn401({ url, status: 401 });
         return;
       }
@@ -271,8 +288,30 @@
     }
   }
 
+  const ALLOWED_BRIDGE_COMMANDS = new Set([
+    "RIFTSTREAM_SET_DEBUG", "RIFTSTREAM_FORCE_RELOAD_401", "RIFTSTREAM_POLL_CHARACTER",
+    "RIFTSTREAM_POLL_MISSIONS", "RIFTSTREAM_MISSIONS_FETCH", "RIFTSTREAM_TRIGGER_FUSE",
+    "RIFTSTREAM_TRIGGER_STAT_UPGRADE", "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW",
+    "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE", "RIFTSTREAM_GEM_SUPREME_EXECUTE",
+    "RIFTSTREAM_ENHANCE_PREVIEW", "RIFTSTREAM_ENHANCE_EXECUTE", "RIFTSTREAM_MISSIONS_CLAIM"
+  ]);
+
+  function isValidBridgeMessage(msg) {
+    if (!msg || typeof msg !== "object" || !ALLOWED_BRIDGE_COMMANDS.has(msg.type)) return false;
+    if (msg.type === "RIFTSTREAM_SET_DEBUG" || msg.type === "RIFTSTREAM_FORCE_RELOAD_401" ||
+        msg.type === "RIFTSTREAM_POLL_CHARACTER" || msg.type === "RIFTSTREAM_POLL_MISSIONS") return true;
+    if (msg.epoch !== undefined && (!Number.isSafeInteger(msg.epoch) || msg.epoch < 0)) return false;
+    if (msg.requestId !== undefined && (typeof msg.requestId !== "string" || msg.requestId.length > 100)) return false;
+    if (msg.type === "RIFTSTREAM_TRIGGER_FUSE") {
+      return msg.payload && Array.isArray(msg.payload.itemIds) && msg.payload.itemIds.length >= 2 &&
+        msg.payload.itemIds.length <= 10 && msg.payload.itemIds.every(id => typeof id === "string" && id.length <= 128);
+    }
+    if (msg.payload !== undefined && (typeof msg.payload !== "object" || msg.payload === null || Array.isArray(msg.payload))) return false;
+    return true;
+  }
+
   window.addEventListener("message", (event) => {
-    if (event.source !== window || !event.data) return;
+    if (event.source !== window || event.origin !== window.location.origin || !isValidBridgeMessage(event.data)) return;
     const msg = event.data;
 
     if (msg.type === "RIFTSTREAM_SET_DEBUG") {
@@ -329,14 +368,11 @@
               },
               "*"
             );
-          } else if (res.ok) {
+          } else {
             window.postMessage(
-              {
-                type: "RIFTSTREAM_MISSIONS_FETCHED",
-                source: "poll",
-                epoch: currentEpoch,
-                payload: body
-              },
+              res.ok
+                ? { type: "RIFTSTREAM_MISSIONS_FETCHED", source: "poll", epoch: currentEpoch, payload: body }
+                : { type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", epoch: currentEpoch, status: res.status, ok: false, body },
               "*"
             );
           }
@@ -355,6 +391,8 @@
               },
               "*"
             );
+          } else {
+            window.postMessage({ type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", epoch: currentEpoch, status: 0, ok: false, error: String(err) }, "*");
           }
         }
       );
@@ -370,6 +408,7 @@
           window.postMessage(
             {
               type: "RIFTSTREAM_FUSE_RESULT",
+              requestId: msg.requestId,
               epoch: msg.epoch,
               slot: msg.slot,
               rarity: msg.rarity,
@@ -385,6 +424,7 @@
           window.postMessage(
             {
               type: "RIFTSTREAM_FUSE_RESULT",
+              requestId: msg.requestId,
               epoch: msg.epoch,
               slot: msg.slot,
               rarity: msg.rarity,
@@ -675,7 +715,7 @@
 
     const response = await originalFetch.apply(this, args);
 
-    if (Number(response.status) === 401) {
+    if (Number(response.status) === 401 && isRiftStreamApiUrl(url)) {
       triggerReloadOn401({ transport: "fetch", method, url, status: 401 });
       return response;
     }
@@ -734,7 +774,7 @@
       : currentEpoch;
 
     this.addEventListener("load", function () {
-      if (Number(this.status) === 401) {
+      if (Number(this.status) === 401 && isRiftStreamApiUrl(url)) {
         triggerReloadOn401({ transport: "xhr", method, url, status: 401 });
         return;
       }

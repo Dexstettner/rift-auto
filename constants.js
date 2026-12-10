@@ -118,7 +118,8 @@
   const BACKGROUND_POLL_INTERVAL_MS = 20000;
   const MISSIONS_BACKGROUND_POLL_INTERVAL_MS = 10 * 60 * 1000;
   const FOCUS_DEBOUNCE_MS = 300;
-  const INFLIGHT_TTL_MS = 8000;
+  // Safety-net TTL: normal release occurs on definitive response or inventory refresh.
+  const INFLIGHT_TTL_MS = 30000;
 
   const API_BASE_URL = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com";
   const TARGET_URL = `${API_BASE_URL}/api/me/character`;

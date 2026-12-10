@@ -14,14 +14,30 @@
   let backgroundPollTimer = null;
   let missionsBackgroundPollTimer = null;
   let focusDebounceTimer = null;
+  let characterPollInFlight = false;
+  let missionsPollInFlight = false;
+  let characterPollWatchdog = null;
+  let missionsPollWatchdog = null;
+  let characterFailureCount = 0;
+  let missionsFailureCount = 0;
+  let characterNextAllowedAt = 0;
+  let missionsNextAllowedAt = 0;
+
+  function backoffDelay(failures) {
+    return Math.min(5 * 60 * 1000, 5000 * (2 ** Math.min(failures, 6)));
+  }
 
   /**
    * Solicita ao `page-hook.js` um GET imediato em `/api/me/character`.
    * @returns {void}
    */
   function triggerBackgroundCharacterPoll() {
-    if (state.isReloadingOn401) return;
-    window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, "*");
+    if (state.isReloadingOn401 || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
+    characterPollInFlight = true;
+    window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
+    // The page hook emits a completion/error event; a watchdog prevents a stuck flag.
+    if (characterPollWatchdog) clearTimeout(characterPollWatchdog);
+    characterPollWatchdog = setTimeout(() => { characterPollInFlight = false; characterPollWatchdog = null; }, 15000);
   }
 
   /**
@@ -29,8 +45,11 @@
    * @returns {void}
    */
   function triggerBackgroundMissionsPoll() {
-    if (state.isReloadingOn401) return;
-    window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, "*");
+    if (state.isReloadingOn401 || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
+    missionsPollInFlight = true;
+    window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
+    if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog);
+    missionsPollWatchdog = setTimeout(() => { missionsPollInFlight = false; missionsPollWatchdog = null; }, 15000);
   }
 
   /**
@@ -109,6 +128,27 @@
       applyBackgroundPollingState();
     }, FOCUS_DEBOUNCE_MS);
   }
+
+  function observePollResult(event) {
+    if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
+    const msg = event.data;
+    if (msg.type === "RIFTSTREAM_CHARACTER_FETCHED") {
+      characterPollInFlight = false; if (characterPollWatchdog) clearTimeout(characterPollWatchdog); characterPollWatchdog = null;
+      characterFailureCount = 0; characterNextAllowedAt = 0;
+    } else if (msg.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR") {
+      characterPollInFlight = false; if (characterPollWatchdog) clearTimeout(characterPollWatchdog); characterPollWatchdog = null;
+      characterFailureCount += 1;
+      characterNextAllowedAt = Date.now() + backoffDelay(characterFailureCount);
+    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED") {
+      missionsPollInFlight = false; if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog); missionsPollWatchdog = null;
+      missionsFailureCount = 0; missionsNextAllowedAt = 0;
+    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCH_RESULT") {
+      missionsPollInFlight = false; if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog); missionsPollWatchdog = null;
+      if (msg.ok) { missionsFailureCount = 0; missionsNextAllowedAt = 0; }
+      else { missionsFailureCount += 1; missionsNextAllowedAt = Date.now() + backoffDelay(missionsFailureCount); }
+    }
+  }
+  window.addEventListener("message", observePollResult);
 
   document.addEventListener("visibilitychange", evaluateBackgroundPolling);
   window.addEventListener("blur", evaluateBackgroundPolling);

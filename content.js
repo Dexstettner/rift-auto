@@ -91,7 +91,9 @@
     const label = formatFusionLabel(slot, rarity);
     const scrollInfo = payload?.scrollItemId ? ` (scroll: ${payload.scrollItemId})` : "";
 
-    if (error) {
+    if (msg.outcomeUnknown) {
+      logError(`Resultado da fusão (${label}) desconhecido; itens seguem bloqueados:`, payload);
+    } else if (error) {
       releaseItemsInflight(usedIds);
       logError(`Falha de rede na fusão (${label})${scrollInfo}:`, { payload, error });
     } else if (ok) {
@@ -106,6 +108,23 @@
         payload,
         response: body
       });
+    }
+  }
+
+  /** Executa fusões pela fila global e só libera itens após resposta definitiva. */
+  async function dispatchFusionBatches(batches, epoch) {
+    for (const batch of batches) {
+      if (!isEpochCurrent(epoch)) break;
+      const payload = { itemIds: batch.itemIds, scrollItemId: batch.scrollItemId };
+      const result = await botCtx.postAndWait(
+        "RIFTSTREAM_TRIGGER_FUSE", "RIFTSTREAM_FUSE_RESULT",
+        { slot: batch.slot, rarity: batch.rarity, payload }, 15000, epoch
+      );
+      handleFuseResultMessage({ ...result, epoch, slot: batch.slot, rarity: batch.rarity, payload });
+      if (result.outcomeUnknown) {
+        logError("Resultado da fusão desconhecido; itens permanecem bloqueados até atualização do inventário/TTL.", payload);
+        break;
+      }
     }
   }
 
@@ -157,22 +176,7 @@
     }
 
     const batches = window.RiftStreamFusion.buildFusionBatches(character, botCtx);
-    for (const batch of batches) {
-      if (!isEpochCurrent(currentEpoch)) break;
-      window.postMessage(
-        {
-          type: "RIFTSTREAM_TRIGGER_FUSE",
-          epoch: currentEpoch,
-          slot: batch.slot,
-          rarity: batch.rarity,
-          payload: {
-            itemIds: batch.itemIds,
-            scrollItemId: batch.scrollItemId
-          }
-        },
-        "*"
-      );
-    }
+    void dispatchFusionBatches(batches, currentEpoch);
   }
 
   initStorageSync((initialDebug) => {
@@ -180,7 +184,7 @@
   });
 
   window.addEventListener("message", (event) => {
-    if (event.source !== window || !event.data) return;
+    if (event.source !== window || event.origin !== window.location.origin || !event.data || typeof event.data !== "object") return;
     const msg = event.data;
 
     if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") {

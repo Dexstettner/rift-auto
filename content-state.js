@@ -53,6 +53,19 @@
   const consumedItemIds = new Set();
   const inflightTimers = new Map();
   const pendingMessageResolvers = new Map();
+  let operationQueue = Promise.resolve();
+  let uncertainMutationPending = false;
+
+  /** Serializa operações autenticadas para evitar concorrência sobre gold/inventário. */
+  function enqueueOperation(task, epoch = state.characterEpoch) {
+    const run = () => {
+      if (!isEpochCurrent(epoch)) return Promise.resolve({ status: 0, ok: false, aborted: true, error: "Época obsoleta." });
+      return Promise.resolve().then(task);
+    };
+    const result = operationQueue.then(run, run);
+    operationQueue = result.catch(() => undefined);
+    return result;
+  }
 
   /**
    * Registra log informativo no console quando o modo `debug` está ativo.
@@ -236,6 +249,8 @@
   function syncConsumedIdsWithFreshItems(items) {
     if (!Array.isArray(items)) return;
     consumedItemIds.clear();
+    // Um snapshot obtido novamente do servidor reconcilia operações cujo resultado ficou desconhecido.
+    uncertainMutationPending = false;
     const presentIds = new Set(items.filter((i) => i && i.id).map((i) => i.id));
     for (const id of Array.from(inflightItemIds)) {
       if (!presentIds.has(id)) releaseItemsInflight([id]);
@@ -258,7 +273,12 @@
     timeoutMs = 10000,
     epoch = state.characterEpoch
   ) {
-    return new Promise((resolve) => {
+    return enqueueOperation(() => new Promise((resolve) => {
+      const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType) || requestType === "RIFTSTREAM_GEM_SUPREME_EXECUTE";
+      if (mutatingRequest && uncertainMutationPending) {
+        resolve({ status: 0, ok: false, aborted: true, outcomeUnknown: true, error: "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior." });
+        return;
+      }
       if (!isEpochCurrent(epoch)) {
         resolve({
           status: 0,
@@ -273,20 +293,22 @@
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       pendingMessageResolvers.set(requestId, { expectedType: resultType, epoch, resolve });
 
-      window.postMessage({ type: requestType, requestId, epoch, ...extraPayload }, "*");
+      window.postMessage({ ...extraPayload, type: requestType, requestId, epoch }, window.location.origin);
 
       setTimeout(() => {
         if (pendingMessageResolvers.has(requestId)) {
           pendingMessageResolvers.delete(requestId);
+          if (mutatingRequest) uncertainMutationPending = true;
           resolve({
             status: 0,
             ok: false,
             body: null,
-            error: `Timeout aguardando resposta de ${resultType}`
+            outcomeUnknown: true,
+            error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
           });
         }
       }, timeoutMs);
-    });
+    }), epoch);
   }
 
   /**
@@ -298,8 +320,15 @@
     if (!msg?.requestId || !pendingMessageResolvers.has(msg.requestId)) return false;
     const pending = pendingMessageResolvers.get(msg.requestId);
     if (msg.type === pending.expectedType) {
+      // Respostas precisam corresponder à época e carregar status HTTP válido.
+      if (msg.epoch !== pending.epoch || !Number.isInteger(Number(msg.status)) || Number(msg.status) < 0 || Number(msg.status) > 599 || typeof msg.ok !== "boolean") {
+        logError("Resposta inválida ignorada na bridge:", { requestId: msg.requestId, type: msg.type });
+        return true;
+      }
       pendingMessageResolvers.delete(msg.requestId);
       if (Number(msg.status) === 401) {
+        // Resolve before invalidating the session; otherwise this request can stall the serial queue.
+        pending.resolve(msg);
         handleUnauthorized401({ status: 401, body: msg.body, requestType: msg.type });
         return true;
       }
@@ -320,7 +349,8 @@
     releaseItemsInflight,
     markItemsConsumed,
     checkUnauthorizedResult,
-    postAndWait
+    postAndWait,
+    enqueueOperation
   };
 
   window.RiftStreamContentState = {
@@ -335,6 +365,7 @@
     releaseItemsInflight,
     markItemsConsumed,
     syncConsumedIdsWithFreshItems,
-    resolvePendingMessage
+    resolvePendingMessage,
+    enqueueOperation
   };
 })();

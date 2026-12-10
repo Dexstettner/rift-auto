@@ -1,0 +1,11 @@
+{
+  "name": "riftstream-watcher",
+  "private": true,
+  "version": "2.1.0",
+  "description": "Ferramentas auxiliares para a plataforma RiftStream",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "check": "node --check content.js && node --check page-hook.js && node --check content-state.js && node --check content-polling.js"
+  },
+  "engines": { "node": ">=20" }
+}

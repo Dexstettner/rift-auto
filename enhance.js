@@ -180,7 +180,9 @@
           }
 
           if (execRes.error || !execRes.ok) {
-            ctx.releaseItemsInflight(payload.donorIds);
+            // Em timeout, a API pode ter concluído a operação: manter os itens bloqueados
+            // até o inventário confirmar o estado ou o TTL de segurança expirar.
+            if (!execRes.outcomeUnknown) ctx.releaseItemsInflight(payload.donorIds);
             ctx.logError(
               `Falha ao executar enhance (${target.slot} - ${target.name || target.id}):`,
               execRes.error || execRes.body
