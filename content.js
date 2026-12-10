@@ -50,8 +50,12 @@
     4: "Lendário",
     5: "Evento",
     6: "Imortal",
-    7: "Arcano"
+    7: "Arcano",
+    8: "Celestial"
   };
+
+  const MIN_RARITY = 0;
+  const MAX_RARITY = 8;
 
   const LUCK_SCROLL_CONFIGS = [
     {
@@ -87,7 +91,8 @@
     3: "any",
     4: "any",
     6: "any",
-    7: "any"
+    7: "any",
+    8: "any"
   };
 
   const DEFAULT_GEM_SCROLL_MAP = {
@@ -168,6 +173,12 @@
 
   function logError(...args) {
     if (debug) console.error("[RiftStream Bot]", ...args);
+  }
+
+  function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
+    const num = Number(value);
+    if (Number.isNaN(num)) return fallback;
+    return Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
   }
 
   function isItemUnavailable(itemId) {
@@ -1398,15 +1409,12 @@
     },
     (stored) => {
       autoFuse = Boolean(stored.autoFuse);
-      const parsedFuseRarity = Number(stored.maxFuseRarity);
-      maxFuseRarity = Number.isNaN(parsedFuseRarity)
-        ? DEFAULT_MAX_FUSE_RARITY
-        : Math.min(7, Math.max(0, parsedFuseRarity));
+      maxFuseRarity = clampRarity(stored.maxFuseRarity, DEFAULT_MAX_FUSE_RARITY);
       useLuckScroll = Boolean(stored.useLuckScroll);
       const parsedScrollRarity = Number(stored.minScrollRarity);
       minScrollRarity = Number.isNaN(parsedScrollRarity)
         ? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
-        : Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, parsedScrollRarity);
+        : Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, clampRarity(parsedScrollRarity, MIN_ELIGIBLE_ITEM_SCROLL_RARITY));
       useHighGemLuckScroll = Boolean(stored.useHighGemLuckScroll);
       allowAnyScrollEverywhere = Boolean(stored.allowAnyScrollEverywhere);
       itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP, ...(stored.itemScrollMap || {}) };
@@ -1416,8 +1424,7 @@
       highGemsEnabled = { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) };
       autoEnhance = Boolean(stored.autoEnhance);
       enhanceSlotsEnabled = { ...DEFAULT_SLOTS, ...(stored.enhanceSlotsEnabled || {}) };
-      const parsedConsumedRarity = Number(stored.maxDonorRarity);
-      maxConsumedRarity = Number.isNaN(parsedConsumedRarity) ? 1 : parsedConsumedRarity;
+      maxConsumedRarity = clampRarity(stored.maxDonorRarity, 1);
       autoStatLevelUp = Boolean(stored.autoStatLevelUp);
       statsEnabled = { ...DEFAULT_STATS, ...(stored.statsEnabled || {}) };
       autoMissions = Boolean(stored.autoMissions);
@@ -1444,7 +1451,7 @@
     if (changes.maxFuseRarity) {
       const parsed = Number(changes.maxFuseRarity.newValue);
       if (!Number.isNaN(parsed)) {
-        maxFuseRarity = Math.min(7, Math.max(0, parsed));
+        maxFuseRarity = clampRarity(parsed, DEFAULT_MAX_FUSE_RARITY);
         logInfo(`Raridade máxima para fusão de itens alterada para: ${getRarityName(maxFuseRarity)}`);
       }
     }
@@ -1457,7 +1464,10 @@
     if (changes.minScrollRarity) {
       const parsed = Number(changes.minScrollRarity.newValue);
       if (!Number.isNaN(parsed)) {
-        minScrollRarity = Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, parsed);
+        minScrollRarity = Math.max(
+          MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+          clampRarity(parsed, MIN_ELIGIBLE_ITEM_SCROLL_RARITY)
+        );
         logInfo(`Raridade mínima para pergaminho (itens) alterada para: ${getRarityName(minScrollRarity)}`);
       }
     }
@@ -1516,7 +1526,7 @@
     if (changes.maxDonorRarity) {
       const parsedRarity = Number(changes.maxDonorRarity.newValue);
       if (!Number.isNaN(parsedRarity)) {
-        maxConsumedRarity = parsedRarity;
+        maxConsumedRarity = clampRarity(parsedRarity, 1);
         logInfo(`Raridade máxima dos itens consumidos alterada para: ${getRarityName(maxConsumedRarity)}`);
       }
     }

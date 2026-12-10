@@ -24,13 +24,16 @@ const DEFAULT_GEMS = {
   amethyst: false
 };
 
+const MIN_RARITY = 0;
+const MAX_RARITY = 8;
 const MIN_ELIGIBLE_ITEM_SCROLL_RARITY = 3;
 
 const DEFAULT_ITEM_SCROLL_MAP = {
   3: "any",
   4: "any",
   6: "any",
-  7: "any"
+  7: "any",
+  8: "any"
 };
 
 const DEFAULT_GEM_SCROLL_MAP = {
@@ -76,13 +79,14 @@ function clampScale(value) {
 function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
   const num = Number(value);
   if (Number.isNaN(num)) return fallback;
-  return Math.min(7, Math.max(0, num));
+  return Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
 }
 
 function normalizeScrollRarity(value) {
   const num = Number(value);
   if (Number.isNaN(num)) return MIN_ELIGIBLE_ITEM_SCROLL_RARITY;
-  const normalized = num === 5 ? 3 : num;
+  const clamped = Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
+  const normalized = clamped === 5 ? 3 : clamped;
   return Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, normalized);
 }
 
@@ -152,7 +156,9 @@ function renderState(state) {
   if (autoGemToggle) autoGemToggle.checked = Boolean(state.autoGemCombine);
   if (autoHighGemToggle) autoHighGemToggle.checked = Boolean(state.autoHighTierGems);
   if (autoEnhanceToggle) autoEnhanceToggle.checked = Boolean(state.autoEnhance);
-  if (maxConsumedRaritySelect) maxConsumedRaritySelect.value = String(state.maxDonorRarity ?? 1);
+  if (maxConsumedRaritySelect) {
+    maxConsumedRaritySelect.value = String(clampRarity(state.maxDonorRarity, 1));
+  }
   if (autoStatToggle) autoStatToggle.checked = Boolean(state.autoStatLevelUp);
   if (autoMissionsToggle) autoMissionsToggle.checked = Boolean(state.autoMissions);
   if (debugToggle) debugToggle.checked = Boolean(state.debug);
@@ -201,7 +207,6 @@ function loadState() {
     },
     (stored) => {
       if (chrome.runtime.lastError) return;
-      const parsedConsumedRarity = Number(stored.maxDonorRarity);
 
       renderState({
         popupScale: clampScale(stored.popupScale),
@@ -218,7 +223,7 @@ function loadState() {
         highGemsEnabled: { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) },
         autoEnhance: Boolean(stored.autoEnhance),
         enhanceSlotsEnabled: { ...DEFAULT_SLOTS, ...(stored.enhanceSlotsEnabled || {}) },
-        maxDonorRarity: Number.isNaN(parsedConsumedRarity) ? 1 : parsedConsumedRarity,
+        maxDonorRarity: clampRarity(stored.maxDonorRarity, 1),
         autoStatLevelUp: Boolean(stored.autoStatLevelUp),
         statsEnabled: { ...DEFAULT_STATS, ...(stored.statsEnabled || {}) },
         autoMissions: Boolean(stored.autoMissions),
@@ -231,10 +236,10 @@ function loadState() {
 let saveQueue = Promise.resolve();
 
 function persistCurrentState() {
-  const parsedConsumedRarity = Number(maxConsumedRaritySelect?.value);
   const currentScale = clampScale(popupScaleRange?.value);
   const currentMaxFuseRarity = clampRarity(maxFuseRaritySelect?.value, DEFAULT_MAX_FUSE_RARITY);
   const currentMinScrollRarity = normalizeScrollRarity(minScrollRaritySelect?.value);
+  const currentMaxDonorRarity = clampRarity(maxConsumedRaritySelect?.value, 1);
 
   const nextState = {
     popupScale: currentScale,
@@ -251,7 +256,7 @@ function persistCurrentState() {
     highGemsEnabled: getMapStateFromDom(gemCheckboxes, "gem", DEFAULT_GEMS),
     autoEnhance: Boolean(autoEnhanceToggle?.checked),
     enhanceSlotsEnabled: getMapStateFromDom(slotCheckboxes, "slot", DEFAULT_SLOTS),
-    maxDonorRarity: Number.isNaN(parsedConsumedRarity) ? 1 : parsedConsumedRarity,
+    maxDonorRarity: currentMaxDonorRarity,
     autoStatLevelUp: Boolean(autoStatToggle?.checked),
     statsEnabled: getMapStateFromDom(statCheckboxes, "stat", DEFAULT_STATS),
     autoMissions: Boolean(autoMissionsToggle?.checked),
