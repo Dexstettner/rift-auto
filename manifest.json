@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": ["storage"],
   "host_permissions": [
@@ -52,7 +52,10 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "riftstream-watcher@seuusuario.com"
+      "id": "riftstream-watcher@seuusuario.com",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }
