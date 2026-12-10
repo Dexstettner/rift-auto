@@ -1,17 +1,27 @@
-name: CI
+name: CI - Manifest e sintaxe
 
 on:
   push:
   pull_request:
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   validate:
+    name: Validar manifesto e JavaScript
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm test
-      - run: npm run check
+
+      - name: Validar manifest.json e arquivos referenciados
+        run: npm run validate:manifest
+
+      - name: Verificar sintaxe JavaScript
+        run: npm run check
