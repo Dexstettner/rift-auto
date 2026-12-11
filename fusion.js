@@ -46,6 +46,7 @@
     for (const item of items) {
       if (!item || !item.id || !item.slot) continue;
       if (item.equipped === true) continue;
+      if (item.equipped === true || item.favorite === true) continue;
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 
