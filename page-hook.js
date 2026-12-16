@@ -171,13 +171,9 @@
     if (reloadTriggered) return true;
     reloadTriggered = true;
     currentEpoch += 1;
-    logDebug("HTTP 401 -> recarregando página:", meta);
+    logDebug("HTTP 401 -> automação suspensa:", meta);
     window.postMessage({ type: "RIFTSTREAM_UNAUTHORIZED_401", status: 401, ...meta }, "*");
-    setTimeout(() => {
-      try {
-        window.location.reload();
-      } catch (_) {}
-    }, 25);
+
     return true;
   }
 
@@ -235,7 +231,7 @@
    */
   function beginRequest(url, method, external = false) {
     const isSwitch = isSwitchUrl(url) && method.toUpperCase() !== "GET";
-    const mutating = isRiftStreamApiUrl(url) && /\/api\/(?:me\/(?:items|gems|character)(?:\/|$)|missions\/claim)/.test(url) && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
+    const mutating = isRiftStreamApiUrl(url) && /\/api\/(?:me\/(?:items|gems|character|alchemy|presets)(?:\/|$)|missions\/claim)/.test(url) && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
       && !url.split("?")[0].endsWith("/preview");
     if (isSwitch) {
       currentEpoch++;
@@ -293,6 +289,17 @@
   }
 
   const routes = {
+    RIFTSTREAM_REFRESH:[API.target,"GET","RIFTSTREAM_REFRESH_RESULT"],
+    RIFTSTREAM_PRESETS:[BASE_API+"/me/presets","GET","RIFTSTREAM_PRESETS_RESULT"],
+    RIFTSTREAM_COMPARE:[BASE_API+"/me/items/","GET","RIFTSTREAM_COMPARE_RESULT"],
+    RIFTSTREAM_ALCHEMY:[BASE_API+"/me/alchemy","GET","RIFTSTREAM_ALCHEMY_RESULT"],
+    RIFTSTREAM_RECYCLE_EXECUTE:[BASE_API+"/me/alchemy/destroy","POST","RIFTSTREAM_RECYCLE_EXECUTE_RESULT"],
+    RIFTSTREAM_LEVEL_EXECUTE:[BASE_API+"/me/alchemy/upgrade","POST","RIFTSTREAM_LEVEL_EXECUTE_RESULT"],
+    RIFTSTREAM_CRAFT_EXECUTE:[BASE_API+"/me/alchemy/craft","POST","RIFTSTREAM_CRAFT_EXECUTE_RESULT"],
+    RIFTSTREAM_ORGANIZE_EXECUTE:[BASE_API+"/me/items/organize","POST","RIFTSTREAM_ORGANIZE_EXECUTE_RESULT"],
+    RIFTSTREAM_WIKI: [BASE_API+"/wiki","GET","RIFTSTREAM_WIKI_RESULT"],
+    RIFTSTREAM_STREAKS: [BASE_API+"/me/items/fuse-streaks","GET","RIFTSTREAM_STREAKS_RESULT"],
+    RIFTSTREAM_LOW_EXECUTE: [BASE_API+"/me/gems/combine","POST","RIFTSTREAM_LOW_EXECUTE_RESULT"],
     RIFTSTREAM_MISSIONS_FETCH: [API.missions, "GET", "RIFTSTREAM_MISSIONS_FETCH_RESULT"],
     RIFTSTREAM_TRIGGER_FUSE: [API.fuse, "POST", "RIFTSTREAM_FUSE_RESULT"],
     RIFTSTREAM_TRIGGER_STAT_UPGRADE: [API.statBase, "POST", "RIFTSTREAM_STAT_UPGRADE_RESULT"],
@@ -316,6 +323,19 @@
     if (!Object.hasOwn(routes, msg.type) || !validId(msg.requestId) || !Number.isSafeInteger(msg.epoch)) return null;
     let [url, method, resultType] = routes[msg.type];
     let payload = msg.payload || {};
+    if(msg.type==="RIFTSTREAM_COMPARE"){
+      if(!validId(msg.id) || !/^[a-zA-Z0-9_-]+$/.test(msg.id)) return null;
+      url+=encodeURIComponent(msg.id)+"/compare?simGems=true";
+    }
+    if(msg.type==="RIFTSTREAM_LEVEL_EXECUTE") payload=undefined;
+    if(msg.type==="RIFTSTREAM_RECYCLE_EXECUTE" &&
+       (!Array.isArray(payload.itemIds)||payload.itemIds.length!==1||!validId(payload.itemIds[0]))) return null;
+    if(msg.type==="RIFTSTREAM_ORGANIZE_EXECUTE" && !["level","type","recent","rarity"].includes(payload.by)) return null;
+    if(msg.type==="RIFTSTREAM_CRAFT_EXECUTE" && (!["armor","helmet","weapon","ring"].includes(payload.slot) ||
+       ![0,1,2,3,4,6,7,8].includes(payload.rarity))) return null;
+    if (msg.type==="RIFTSTREAM_LOW_EXECUTE" && (![1,2,3].includes(payload.tier) ||
+        !["ruby","sapphire","topaz","emerald","amethyst"].includes(payload.type))) return null;
+    if (msg.type==="RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE") payload=undefined;
     if (msg.type === "RIFTSTREAM_TRIGGER_FUSE" &&
         (!Array.isArray(payload.itemIds) || payload.itemIds.length < 3 || payload.itemIds.length > 4 ||
          !payload.itemIds.every(validId) || new Set(payload.itemIds).size !== payload.itemIds.length)) return null;
@@ -348,9 +368,27 @@
       return;
     }
     const req = beginRequest(url, method);
+    const start=Date.now();
+    let logged=false;
+    /** @param {object} result Resposta efetiva ou timeout. Registra uma vez por envio. */
+    function report(result) {
+      if(logged) return;
+      logged=true;
+      const body=result.body, text=String(body?.message ?? body?.title ?? "");
+      let op=msg.type.slice("RIFTSTREAM_".length);
+      if(op==="GEM_SUPREME_EXECUTE" && payload.fromTier===5) op="PRISMATIC";
+      const roll=["TRIGGER_FUSE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
+      const reason=result.timeout ? "timeout" : /item não encontrado|item not found/i.test(text) ? "missing" :
+        /ouro insuficiente|insufficient gold/i.test(text) ? "gold" : body?.errors ? "validation" : "";
+      const unknown=result.ok && (reason!=="" || (roll && typeof body?.success!=="boolean" && !body?.result) ||
+        (result.status!==204 && body==null));
+      window.postMessage({type:"RIFTSTREAM_CALL_RECORDED",event:{op,status:result.status,
+        ms:Math.max(0,Date.now()-start),reason,unknown,lost:roll && body?.success===false}},window.location.origin);
+    }
+    const timer=setTimeout(()=>report({status:0,timeout:true}),msg.timeoutMs || 15000);
     let result;
     try {
-      const response = await originalFetch.call(window, url, buildRequestInit(method, method === "POST",
+      const response = await originalFetch.call(window, url, buildRequestInit(method, method === "POST" && payload !== undefined,
         method === "POST" ? JSON.stringify(payload) : undefined));
       const body = parseJsonSafely(await response.text());
       result = { status: response.status, ok: response.ok, body, seq: req.seq, revision: req.revision };
@@ -358,6 +396,8 @@
     } catch (err) {
       result = { status: 0, ok: false, outcomeUnknown: req.mutating, error: String(err) };
     } finally {
+      clearTimeout(timer);
+      report(result || {status:0});
       endRequest(req);
     }
     if (!isFresh(req)) result = { status: 0, ok: false, aborted: true, outcomeUnknown: req.mutating, error: "Resposta obsoleta." };

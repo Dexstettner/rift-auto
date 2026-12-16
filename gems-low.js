@@ -124,6 +124,20 @@
     if (!state.autoGemCombine || !ctx.isEpochCurrent(epoch)) return;
     if (locks.isCombiningGems) return;
 
+    if (state.options?.single) {
+      locks.isCombiningGems=true;
+      try {
+        for(let i=0;i<20 && state.autoGemCombine && state.options.single && ctx.isEpochCurrent(epoch);i++) {
+          const g=window.RiftPlan.low(state);
+          if (!g) break;
+          const res=await ctx.postAndWait("RIFTSTREAM_LOW_EXECUTE","RIFTSTREAM_LOW_EXECUTE_RESULT",
+            {payload:{type:g.type,tier:g.tier}},10000,epoch);
+          if(!res.ok || !state.lastCharacterSnapshot) break;
+        }
+      } finally { locks.isCombiningGems=false; }
+      return;
+    }
+    const seq=state.snapshotSeq;
     const check = hasLowTierTripleMatch(character || state.lastCharacterSnapshot, ctx);
     if (!check.shouldRun) {
       ctx.logInfo(
@@ -169,7 +183,7 @@
 
       ctx.logInfo("Preview combine-all de gemas:", { cost, merges, canAfford, raw: info });
 
-      if (!canAfford || merges <= 0) {
+      if (!canAfford || merges <= 0 || !Number.isFinite(info?.cost) || seq!==state.snapshotSeq || cost>window.RiftPlan.available(state)) {
         ctx.logInfo("Nenhuma fusão de gemas executada (canAfford ou merges insuficientes).");
         return;
       }
@@ -186,7 +200,7 @@
       const execResult = await ctx.postAndWait(
         "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE",
         "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT",
-        {},
+        {cost,seq},
         10000,
         epoch
       );

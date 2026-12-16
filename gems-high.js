@@ -28,7 +28,7 @@
    * @returns {boolean} Verdadeiro se elegível.
    */
   function isHighGemSelectedForRoundRobin(gemType, highGemsEnabled) {
-    if (!hasAnyExplicitHighGemSelected(highGemsEnabled)) return true;
+
     return Boolean(highGemsEnabled[gemType]);
   }
 
@@ -149,7 +149,7 @@
         if (!hasInspectableGems) return;
         const gemEntry = entries.get(`${gemType}::${stage.inputTier}`);
         if (!gemEntry || gemEntry.count < REQUIRED_HIGH_GEM_COUNT) continue;
-        if (Number.isFinite(gemEntry.combineCost) && latest.gold < gemEntry.combineCost) continue;
+        if ((state.options?.reserve && !Number.isFinite(gemEntry.combineCost)) || (Number.isFinite(gemEntry.combineCost) && latest.gold-(state.options?.reserve||0) < gemEntry.combineCost)) continue;
 
         const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${gemEntry.name || formatGemTierLabel(gemType, stage.inputTier)} -> ${formatGemTierLabel(gemType, stage.outputTier)}`;
         const reservedScrollCounts = new Map();
@@ -169,6 +169,9 @@
           ctx.logError(`Fusão de gema [${stageLabel}]${scrollNote} interrompida:`, res.error || res.body);
           return;
         }
+        const outcome = window.RiftStreamHelpersCore.outcome(res.body);
+        ctx.logInfo(stageLabel, outcome, res.body?.chance);
+        if (outcome === "indeterminado") { ctx.invalidateSnapshot?.(); return; }
         nextIndex = (idx + 1) % totalGems;
         ctx.logInfo(`Fusão de gema [${stageLabel}]${scrollNote} enviada (HTTP ${res.status})`, {
           payload, response: res.body

@@ -1,0 +1,197 @@
+/** @fileoverview Contratos da telemetria e da janela móvel de 24 horas. */
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+require('../history.js');
+const H=globalThis.RiftHistory;
+const now=200000000, day=86400000;
+const event=(op,status,age=0,other={})=>H.normalize({op,status,ms:32,...other},now-age);
+
+test('histórico aceita somente operações conhecidas, sem dados livres',()=>{
+ const r=event('TRIGGER_FUSE',404,0,{reason:'missing',url:'private',payload:'private',token:'sensitive'});
+ assert.deepEqual(Object.keys(r),['at','op','status','ms','result','reason']);
+ assert.equal(r.reason,'Item não encontrado');
+ assert.equal(event('toString',200),null);
+ assert.equal(event('unknown',200),null);
+ assert.equal(event('TRIGGER_FUSE',701),null);
+ assert.doesNotMatch(event('REFRESH',400,0,{reason:'private'}).reason,/private/);
+});
+test('roleta, erro de transporte e dados incompletos são separados',()=>{
+ assert.equal(event('PRISMATIC',200,0,{lost:true}).result,'loss');
+ assert.equal(event('PRISMATIC',500,0,{lost:true}).result,'error');
+ assert.equal(event('REFRESH',0,0,{reason:'timeout'}).reason,'Tempo limite excedido');
+ assert.equal(event('TRIGGER_FUSE',200,0,{unknown:true}).result,'error');
+ assert.equal(event('MISSIONS_CLAIM',200).result,'ok');
+});
+test('janela móvel elimina o limite exato e preserva o último milissegundo elegível',()=>{
+ const rows=[day+1,day,day-1,3600000,3599999,0].map(age=>event('REFRESH',500,age));
+ const s=H.summarize(rows,'all',0,now);
+ assert.equal(s.total,4);assert.equal(s.errors.length,4);
+ assert.equal(s.buckets[0].error,1);assert.equal(s.buckets[22].error,1);
+ assert.equal(s.buckets[23].error,2);
+ assert.equal(s.errors[0].at,now);
+ assert.equal(H.summarize([]).total,0);
+});
+test('filtra antes de aplicar N, mantém erros do tipo além da amostra',()=>{
+ const rows=[event('TRIGGER_FUSE',400,5000),event('REFRESH',401,3000),
+    event('TRIGGER_FUSE',200,2000),event('PRISMATIC',200,1000,{lost:true}), event('REFRESH',200)];
+ const s=H.summarize(rows,'write',2,now);
+ assert.deepEqual(s.counts,{ok:1,loss:1,error:0});assert.equal(s.errors.length,1);
+ assert.equal(s.groups.get('PRISMATIC').loss,1);
+ assert.equal(H.summarize(rows,'TRIGGER_FUSE',1,now).total,1);
+ assert.equal(H.summarize(rows,'read',0,now).total,2);
+});
+test('cada opção possui ajuda vinculada e todos os arquivos da interface estão presentes',()=>{
+ const html=read('settings.html');
+ const controls=[...html.matchAll(/<(?:input|button|select) [^>]*(?:data-pref=|data-work=|id="(?:bag|sortBy|gameTab|craftSlot|craftTier)")[^>]*>/g)];
+ assert.equal(controls.length,28);
+ for(const [control] of controls){
+   const id=control.match(/aria-describedby="([^"]+)"/)[1];
+   assert.ok(html.includes('role="tooltip" id="'+id+'"'));
+ }
+ assert.ok(html.includes('href="#estatisticas"'));
+ for(const [,src] of html.matchAll(/(?:src|href)="([^#][^"]+)"/g)) assert.ok(read(src).length);
+});
+test('todos os comandos HTTP têm rótulo e método no catálogo',()=>{
+ const keys=[...read('page-hook.js').matchAll(/^    RIFTSTREAM_(\w+):\s*\[/gm)];
+ assert.ok(keys.length>15);
+ for(const [,op] of keys) assert.match(H.routes[op][1],/^(GET|POST) \/api\//);
+});
+test('interface apresenta totais, barras, erros paginados e troca de filtro',async()=>{
+ class Element {
+   constructor(){this.children=[];this.style={};}
+   append(...items){this.children.push(...items);}
+   replaceChildren(...items){this.children=items;}
+   setAttribute(){}
+   add(){}
+ }
+ const elements={};
+ const lookup=id=>elements[id]??=new Element();
+ lookup('sample').valueAsNumber=3;lookup('scope').value='all';
+ const rows=Array.from({length:11},()=>event('REFRESH',403));
+ rows.push(event('TRIGGER_FUSE',200));
+ vm.runInNewContext(read('insights.js'),{
+   document:{getElementById:lookup,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){}},
+   window:{addEventListener(){}},location:{hash:'#estatisticas'},Option:class {},setInterval(){},
+   RiftHistory:{...H,transact:async()=>rows,summarize:(r,f,n)=>H.summarize(r,f,n,now)}
+ });
+ await new Promise(setImmediate);
+ assert.equal(lookup('timeline').children.length,24);
+ assert.equal(lookup('eventRows').children.length,10);
+ assert.equal(lookup('outcomes').children[1].children[0].textContent,'2');
+ lookup('eventFilters').children[1].onclick();lookup('nextEvents').onclick();assert.equal(lookup('eventRows').children.length,1);
+ lookup('scope').value='write';lookup('scope').onchange();await new Promise(setImmediate);
+ assert.equal(lookup('eventRows').children.length,0);
+ assert.equal(lookup('outcomes').children[0].children[0].textContent,'1');
+});
+test('serviço local inicia limpeza, registra alarme, limita remetentes e confirma persistência',async()=>{
+ const calls=[];let alarm,listener;
+ const runtime={id:'bot',onMessage:{addListener:f=>{listener=f}}};
+ const alarms={onAlarm:{addListener:f=>{alarm=f}},get:async()=>undefined,create:(...a)=>calls.push(a)};
+ vm.runInNewContext(read('background.js'),{chrome:{runtime,alarms},RiftHistory:{...H,transact:async(...args)=>calls.push(args)}});
+ await new Promise(setImmediate);
+ assert.equal(calls[0][0],'expire');assert.equal(calls[1][0],'rift-expire');
+ const msg={channel:'rift-history',event:{op:'REFRESH',ms:20,status:401}};
+ listener(msg,{id:'alien',tab:{}},()=>assert.fail());
+ assert.equal(calls.length,2);
+ assert.equal(await new Promise(resolve=>listener(msg,{id:'bot',tab:{}},resolve)),true);
+ assert.equal(calls[2][0],'append');assert.equal(calls[2][1].reason,'Sessão expirada');
+ alarm({name:'rift-expire'});assert.equal(calls.at(-1)[0],'expire');
+});
+
+test('contador de 24 h continua avançando após 100 chamadas',()=>{
+ const rows=Array.from({length:125},(_,i)=>event('REFRESH',200,124-i));
+ const stats=H.summarize([event('REFRESH',200,day),...rows],'all',100,now);
+ assert.equal(stats.total,100);assert.equal(stats.matched,125);assert.equal(stats.last,now);
+});
+test('proteção contra descarte respeita abas já protegidas ao pausar o bot',async()=>{
+ const data={},updates=[];let enabled=true,changed;
+ const games=[true,false].map((autoDiscardable,id)=>({id,url:'https://riftstream.com.br/',autoDiscardable}));
+ const ignore={addListener(){}};
+ const chrome={runtime:{onMessage:ignore},alarms:{onAlarm:ignore,get:async()=>true},
+  tabs:{query:async()=>games,get:async id=>games[id],onUpdated:ignore,onRemoved:ignore,
+   update:async(id,obj)=>{updates.push([id,obj.autoDiscardable]);Object.assign(games[id],obj)}},
+  storage:{onChanged:{addListener:f=>{changed=f}},local:{get:async()=>({masterEnabled:enabled})},
+   session:{get:async()=>data,set:async o=>Object.assign(data,o),remove:async k=>delete data[k]}}};
+ vm.runInNewContext(read('background.js'),{chrome,RiftHistory:{...H,transact:async()=>{}}});
+ await new Promise(setImmediate);
+ enabled=false;changed({masterEnabled:{newValue:false}},'local');await new Promise(setImmediate);
+ assert.deepEqual(updates,[[0,false],[0,true]]);assert.deepEqual(data,{});
+});
+
+test('somente operações com roleta aceitam perda em uma resposta válida',()=>{
+ for(const op of Object.keys(H.routes)){
+   const roll=['TRIGGER_FUSE','PRISMATIC','GEM_SUPREME_EXECUTE'].includes(op);
+   assert.equal(event(op,200,0,{lost:true}).result,roll?'loss':'ok');
+   assert.equal(event(op,400,0,{lost:true}).result,'error');
+ }
+});
+test('cada janela exclui o início exato e inclui os dois intervalos extremos',()=>{
+ for(const hours of [1,6,24,168]){
+  const span=hours*3600000,rows=[span,span-1,0].map(age=>event('REFRESH',200,age));
+  const s=H.summarize(rows,'all',0,now,hours);
+  assert.equal(s.total,2);assert.equal(s.buckets.length,H.windows[hours].count);
+  assert.equal(s.buckets[0].ok,1);assert.equal(s.buckets.at(-1).ok,1);
+  assert.equal(s.events[0].at,now);
+ }
+});
+test('500 chamadas, seis perdas, filtro de Forja e seleção de período',async()=>{
+ class Element{
+  constructor(){this.children=[];this.style={}}
+  add(){}
+  setAttribute(k,v){this[k]=v}
+  append(...a){this.children.push(...a)}
+  replaceChildren(...a){this.children=a}
+  scrollIntoView(){this.scrolled=true}
+ }
+ const nodes={},get=id=>nodes[id]??=new Element();
+ get('scope').value='all';get('sample').valueAsNumber=0;
+ const rows=Array.from({length:500},(_,i)=>event(i<357?'REFRESH':i<496?'TRIGGER_FUSE':'GEM_SUPREME_EXECUTE',
+   200,(499-i)*10000,{lost:i>=491&&i<=495||i===499}));
+ let selected;
+ vm.runInNewContext(read('insights.js'),{
+  document:{getElementById:get,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){}},
+  window:{addEventListener(){}},location:{hash:'#estatisticas'},Option:class {},setInterval(){},
+  RiftHistory:{...H,transact:async(a,b,c,h)=>{selected=h;return rows},summarize:(r,f,n,t,h)=>H.summarize(r,f,n,now,h)}
+ });
+ await new Promise(setImmediate);
+ assert.equal(get('grid').children.length,5);
+ assert.equal(get('eventFilters').children[0].textContent,'Todos os eventos (500)');
+ assert.equal(get('eventFilters').children[1].textContent,'Erros (0)');
+ assert.equal(get('outcomes').children[2].children[0].textContent,'6');
+ assert.doesNotMatch(get('breakdown').children[0].children[1].title,/roleta/);
+ assert.equal(get('breakdown').children[1].children[0].children[2].textContent,'3,6% perda');
+ get('outcomes').children[2].onclick();
+ assert.equal(get('eventRows').children.length,6);
+ assert.equal(get('eventRows').children[0].children[1].textContent,'Gema Suprema');
+ await get('breakdown').children[1].onclick();
+ assert.equal(get('scope').value,'TRIGGER_FUSE');assert.equal(get('eventHistory').scrolled,true);
+ assert.equal(get('eventRows').children.length,5);
+ get('scope').value='REFRESH';get('scope').onchange();await new Promise(setImmediate);
+ assert.equal(get('outcomes').children.length,2);
+ assert.equal(get('eventFilters').children.length,3);
+ get('period').children[0].onclick();await new Promise(setImmediate);
+ assert.equal(selected,1);assert.equal(get('timeline').children.length,12);
+ assert.equal(get('eventFilters').children[0].textContent,'Todos os eventos (217)');
+ get('period').children[3].onclick();await new Promise(setImmediate);
+ assert.equal(selected,168);assert.equal(get('timeline').children.length,28);
+});
+test('IndexedDB lê a janela escolhida e só expira chamadas com sete dias ou mais',async()=>{
+ const cutoffs=[];
+ const index={getAll:()=>({result:[]}),openCursor:()=>({})};
+ const db={transaction(){
+   const tx={objectStore:()=>({index:()=>index})};
+   setImmediate(()=>tx.oncomplete());return tx;
+ }};
+ const context={Date:{now:()=>now},indexedDB:{open(){
+   const req={result:db};setImmediate(()=>req.onsuccess());return req;
+ }},IDBKeyRange:{lowerBound:(...args)=>cutoffs.push(args),upperBound:(...args)=>cutoffs.push(args)}};
+ vm.runInNewContext(read('history.js'),context);
+ await context.RiftHistory.transact('read',undefined,undefined,1);
+ await context.RiftHistory.transact('read',undefined,undefined,168);
+ await context.RiftHistory.transact('expire');
+ assert.deepEqual(cutoffs,[[now-3600000,true],[now-day*7,true],[now-day*7]]);
+});

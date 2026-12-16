@@ -114,6 +114,8 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
+    if (changes.masterEnabled) window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
+    if (changes.advanced) state.options = {tier:3, ...changes.advanced.newValue};
     if (changes.debug) {
       state.debug = Boolean(changes.debug.newValue);
       syncDebugToPage(state.debug);
@@ -214,10 +216,16 @@
     if (changes.autoMissions) {
       state.autoMissions = Boolean(changes.autoMissions.newValue);
       logInfo(`Resgate automático de missões alterado para: ${state.autoMissions}`);
-      if (state.autoMissions) window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
+      if (state.masterEnabled && state.autoMissions) window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     }
     applyBackgroundPollingState();
-    if (state.lastCharacterSnapshot) void window.RiftStreamContentMain?.runCharacterCycle();
+    if (changes.masterEnabled && state.masterEnabled && !window.RiftStreamHelpersCore.isPageUnfocusedOrHidden()) {
+      if (state.autoMissions) window.postMessage({type:"RIFTSTREAM_POLL_MISSIONS"},window.location.origin);
+      if (state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems ||
+          state.autoPrismaticGems || state.autoStatLevelUp || state.options?.recycle || state.options?.autoAlchemyLevel)
+        window.postMessage({type:"RIFTSTREAM_POLL_CHARACTER"},window.location.origin);
+    }
+    if (state.masterEnabled && state.lastCharacterSnapshot) void window.RiftStreamContentMain?.runCharacterCycle();
   }
 
   /**
@@ -227,6 +235,8 @@
    */
   function initStorageSync(onReady) {
     const defaults = {
+      masterEnabled: false,
+      advanced: {},
       autoFuse: false,
       fuseSlotsEnabled: DEFAULT_SLOTS,
       maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
@@ -256,6 +266,8 @@
 
     readStorageLocal(storageArea, defaults)
       .then((stored) => {
+        state.masterEnabled = stored.masterEnabled === true;
+        state.options = {tier:3,...stored.advanced};
         state.autoFuse = Boolean(stored.autoFuse);
         state.fuseSlotsEnabled = { ...DEFAULT_SLOTS, ...(stored.fuseSlotsEnabled || {}) };
         state.maxFuseRarity = clampRarity(stored.maxFuseRarity, DEFAULT_MAX_FUSE_RARITY);

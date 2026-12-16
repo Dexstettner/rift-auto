@@ -41,3 +41,28 @@ test('validador detecta placeholder de ID Gecko', () => {
   const result = validateManifest(root, invalid);
   assert.ok(result.errors.some((message) => message.includes('gecko.id')));
 });
+
+test('Chromium MV3 rejeita scripts legados mesmo com service worker presente',()=>{
+  assert.deepEqual(manifest.background,{service_worker:'background.js'});
+  const bad={...manifest,background:{...manifest.background,scripts:['history.js']}};
+  assert.ok(validateManifest(root,bad).errors.some(e=>e.includes('background.scripts')));
+});
+
+test('o worker carrega o histórico e registra os listeners sem scripts do manifesto',()=>{
+  const vm=require('node:vm');
+  let message,alarm;
+  const ctx=vm.createContext({console,chrome:{
+    alarms:{get:async()=>true,onAlarm:{addListener:f=>{alarm=f}}},
+    runtime:{onMessage:{addListener:f=>{message=f}}}
+  }});
+  const run=file=>vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+  ctx.importScripts=file=>{
+    assert.equal(file,'history.js');
+    run(file);
+    ctx.RiftHistory.transact=async()=>{};
+  };
+  run(manifest.background.service_worker);
+  assert.equal(typeof ctx.RiftHistory.normalize,'function');
+  assert.equal(typeof message,'function');
+  assert.equal(typeof alarm,'function');
+});

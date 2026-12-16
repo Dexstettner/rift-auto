@@ -13,8 +13,6 @@
    * @returns {boolean} Verdadeiro se elegível.
    */
   function isStatSelectedForRoundRobin(stat, statsEnabled) {
-    const anyExplicitlySelected = STAT_ORDER.some((k) => Boolean(statsEnabled[k]));
-    if (!anyExplicitlySelected) return true;
     return Boolean(statsEnabled[stat]);
   }
 
@@ -37,6 +35,7 @@
       const idx = (roundRobinIndex + offset) % total;
       const stat = STAT_ORDER[idx];
 
+      if (stat === "luk" && character.statLevels?.luk >= (character.lukCap ?? 100)) continue;
       if (!isStatSelectedForRoundRobin(stat, statsEnabled)) continue;
 
       const cost = costs[stat];
@@ -61,7 +60,7 @@
     return ctx.postAndWait(
       "RIFTSTREAM_TRIGGER_STAT_UPGRADE",
       "RIFTSTREAM_STAT_UPGRADE_RESULT",
-      { stat, payload: { amount: UPGRADE_AMOUNT } },
+      { stat, payload: { amount: ctx.getState().options?.reserve ? 1 : UPGRADE_AMOUNT } },
       10000,
       epoch
     );
@@ -90,7 +89,7 @@
         currentCharacter = ctx.getState().lastCharacterSnapshot;
         const currentState = ctx.getState();
         const candidate = pickNextAffordableStat(
-          currentCharacter,
+          {...currentCharacter,gold:currentCharacter.gold-(currentState.options?.reserve||0)},
           currentState.statsEnabled,
           currentState.statRoundRobinIndex
         );

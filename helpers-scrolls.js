@@ -80,6 +80,7 @@
       seen.add(item.id);
       if (ctx.isItemUnavailable(item.id)) continue;
 
+      if (item.slot!=="consumable" || item.kind!=="luckscroll") continue;
       const cfg = resolveLuckScrollConfig(item);
       if (!cfg) continue;
 

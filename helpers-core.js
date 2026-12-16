@@ -81,7 +81,7 @@
   function getRequiredCountByFusionBucket(fusionRarity) {
     if (typeof fusionRarity !== "number" || Number.isNaN(fusionRarity)) return null;
     if (fusionRarity >= 0 && fusionRarity <= 1) return 3;
-    if (fusionRarity >= 2) return 4;
+    if (Number.isInteger(fusionRarity) && fusionRarity >= 2 && fusionRarity <= 7) return 4;
     return null;
   }
 
@@ -127,7 +127,7 @@
    * @returns {Object|null} Snapshot utilizável para operações de inventário.
    */
   function extractInventorySnapshot(data) {
-    const snapshot = Array.isArray(data?.items) ? data : data?.character;
+    const snapshot = Array.isArray(data?.character?.items) ? data.character : data;
     return snapshot && Number.isFinite(snapshot.gold) && Array.isArray(snapshot.items) ? snapshot : null;
   }
 
@@ -185,7 +185,26 @@
     return null;
   }
 
+  /** @param {object} i Equipamento. @returns {boolean} Pode ser sacrificado. */
+  function safeDonor(i) {
+    return Boolean(i?.id && EQUIPMENT_SLOTS.includes(i.slot) && !i.favorite && !i.equipped &&
+      !i.passive && (i.gems == null || (Array.isArray(i.gems) && !i.gems.length)));
+  }
+
+  /** @param {number} r Entrada normalizada. @param {string} slot Slot. @returns {number|null} Saída suportada. */
+  function forgeTarget(r, slot) {
+    if (!supportsRarityForSlot(r, slot)) return null;
+    if (r === 7) return EQUIPMENT_SLOTS.includes(slot) ? 8 : null;
+    return [1,2,3,4,6,4,7][r] ?? null;
+  }
+
+  /** @param {object} data Resposta da tentativa. @returns {string} Resultado da roleta. */
+  function outcome(data) {
+    if (data?.success === false) return "perda";
+    return data?.success === true || data?.result ? "sucesso" : "indeterminado";
+  }
   window.RiftStreamHelpersCore = {
+    safeDonor, forgeTarget, outcome,
     clampRarity,
     supportsRarityForSlot,
     getRarityName,

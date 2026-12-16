@@ -145,6 +145,9 @@ function validateManifest(rootDir, manifest) {
     if (!isRecord(manifest.options_ui)) addError('options_ui deve ser um objeto.');
     else if (manifest.options_ui.page !== undefined) exists(manifest.options_ui.page, 'options_ui.page');
   }
+  if (manifest.manifest_version === 3 && manifest.background?.scripts !== undefined) {
+    addError('background.scripts é incompatível com este pacote Chromium MV3. Use background.service_worker.');
+  }
   if (manifest.background !== undefined) {
     if (!isRecord(manifest.background)) addError('background deve ser um objeto.');
     else if (manifest.background.service_worker !== undefined) exists(manifest.background.service_worker, 'background.service_worker');

@@ -1,0 +1,69 @@
+/** @fileoverview Orçamento, seleção de gemas e previsão da forja. */
+(() => {
+  /** @param {object} state Estado local. @returns {number} Ouro disponível depois da reserva. */
+  function available(state) {
+    return state.lastCharacterSnapshot.gold - (state.options?.reserve || 0);
+  }
+
+  /** @param {object[]} items Insumos. @param {number} target Saída. @returns {number} Estimativa em ouro. */
+  function cost(items, target) {
+    if (!items.length || items.some(i => !Number.isFinite(i.itemLevel) || i.itemLevel < 0)) return Infinity;
+    const mean = items.reduce((sum,i)=>sum+i.itemLevel,0)/items.length;
+    const floor = ({6:100,7:130,8:140})[target] || 1;
+    const level = Math.floor((Math.max(floor,Math.floor(mean*1.15))+Math.max(floor,Math.floor(mean*1.3)))/2);
+    return Math.round((5+2*level)*[1,1.35,1.8,2.5,4,3,7,11,16][target]*2);
+  }
+
+  /** @param {object} wiki Configuração. @param {object} streaks Histórico por slot.
+   * @param {number} target Saída. @param {string} slot Equipamento. @returns {number|null} Chance sem pergaminho. */
+  function chance(wiki, streaks, target, slot) {
+    if (target < 4) return 1;
+    const base = wiki?.[({4:"fuseEpicChance",6:"fuseImmortalChance",7:"fuseArcaneChance",8:"fuseCelestialChance"})[target]];
+    if (!Number.isFinite(base) || base<0 || base>1) return null;
+    const row = streaks?.items?.find(s=>s.target===target && s.slot===slot);
+    const bonus = Math.min(5, Math.max(0,row?.fails ?? 0))*(streaks?.step ?? .02);
+    return Number.isFinite(bonus) ? Math.min(1,base+bonus) : null;
+  }
+
+  /** @param {object} state Estado. @returns {object|undefined} Próxima pilha selecionada e acessível. */
+  function low(state) {
+    const o=state.options;
+    return state.lastCharacterSnapshot?.gems?.find(g=>o[g.type] === true &&
+      window.RiftStreamConstants.GEM_ORDER.includes(g.type) && [1,2,3].includes(g.tier) &&
+      g.tier<=o.tier && g.count>=3 && Number.isFinite(g.combineCost) && g.combineCost>=0 && g.combineCost<=available(state));
+  }
+
+  let cached, expires=0;
+  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {object} batch Lote.
+   * @returns {Promise<boolean>} Autorização após custo, chance e seleção econômica de pergaminho. */
+  async function plan(ctx,epoch,batch) {
+    const s=ctx.getState(), snap=s.lastCharacterSnapshot, o=s.options, seq=s.snapshotSeq;
+    batch.seq=seq;
+    const target=window.RiftStreamHelpersCore.forgeTarget(batch.rarity,batch.slot);
+    batch.cost=cost(snap.items.filter(i=>batch.itemIds.includes(i.id)),target);
+    if (!(batch.cost<=available(s))) return false;
+    if (target<4) return true;
+    if (Date.now()>=expires) {
+      const res=await ctx.postAndWait("RIFTSTREAM_WIKI","RIFTSTREAM_WIKI_RESULT",{},10000,epoch);
+      if (res.ok) { cached=res.body; expires=Date.now()+600000; }
+      else cached=null;
+    }
+    const history=await ctx.postAndWait("RIFTSTREAM_STREAKS","RIFTSTREAM_STREAKS_RESULT",{},10000,epoch);
+    if (!ctx.isEpochCurrent(epoch) || seq!==s.snapshotSeq || o!==s.options) return false;
+    const base=chance(cached,history.ok ? history.body : null,target,batch.slot);
+    const min=(o?.minChance||0)/100;
+    if (min && base==null) return false;
+    if (min && batch.scrollItemId) {
+      const S=window.RiftStreamHelpersScrolls;
+      ctx.releaseItemsInflight([batch.scrollItemId]);
+      const key=S.getAllowedScrollForItemFusion(batch.rarity,batch.slot,ctx);
+      const pool=S.extractAvailableScrollPool(snap,ctx).filter(i=>base+i.bonus>=min).sort((a,b)=>a.bonus-b.bonus);
+      batch.scrollItemId=base>=min ? null : S.pickScrollFromPool(pool,key,new Map(),ctx)?.id ?? null;
+    }
+    const bonus=snap.items.find(i=>i.id===batch.scrollItemId)?.bonus ?? 0;
+    const total=base==null ? null : Math.min(1,base+(Number.isFinite(bonus)&&bonus<=1?bonus:0));
+    ctx.logInfo("Previsão da forja",{target,cost:batch.cost,chance:total});
+    return !min || total>=min;
+  }
+  window.RiftPlan={available,cost,chance,low,plan};
+})();

@@ -12,19 +12,24 @@ function load(files, extras = {}) {
   const w = { location: { origin: 'https://riftstream.com.br', href: 'https://riftstream.com.br/' }, ...extras.window };
   const ctx = vm.createContext({ console, URL, setTimeout: () => 1, clearTimeout: () => {}, document: {}, ...extras, window: w });
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
+  if(w.RiftStreamContentState) w.RiftStreamContentState.state.masterEnabled=true;
   return w;
 }
 const clone = x => JSON.parse(JSON.stringify(x));
 const complete = (period, slot) => ({ period, slot, done: true, claimed: true });
 const pending = (period, slot) => ({ period, slot, done: true, claimed: false });
 
-test('Celestial: quatro slots elegíveis, filtro separado e rejeição de tipos desconhecidos/IDs duplicados', () => {
+test('Celestial: quatro slots, filtro separado e rejeição de tipos desconhecidos/IDs duplicados', () => {
   const w = load(['constants.js', 'helpers-core.js', 'helpers-scrolls.js', 'fusion.js']);
   const items = ['armor','helmet','weapon','ring','gem'].flatMap(slot =>
     Array.from({length:4}, (_,i)=>({ id: slot+i, slot, rarity: 8 })));
   const cfg = { maxFuseRarity: 8, fuseSlotsEnabled: {}, useLuckScroll: false };
   const ctx = { getState:()=>cfg, isItemUnavailable:()=>false, markItemsInflight:()=>{} };
   const build = w.RiftStreamFusion.buildFusionBatches;
+  assert.equal(build(items,ctx).length,0);
+  cfg.fuseSlotsEnabled={armor:true,helmet:true,weapon:true,ring:true};
+  assert.equal(build(items,ctx).length,0);
+  items.forEach(i=>i.rarity=7);
   assert.deepEqual(Array.from(build(items,ctx),i=>i.slot), ['armor','helmet','weapon','ring']);
   cfg.fuseSlotsEnabled = { helmet: true, ring: true };
   assert.deepEqual(Array.from(build(items,ctx),i=>i.slot), ['helmet','ring']);
@@ -81,7 +86,7 @@ const snapshot = items => ({ gold:100, statCosts:{str:20}, items });
 const items = ['a','b','c'].map(id=>({id,slot:'armor',rarity:0}));
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 test('fuse: resposta completa é aplicada antes da próxima request; IDs removidos não são enviados',async()=>{
-  const s=setupState();s.state.autoFuse=true;
+  const s=setupState();s.state.autoFuse=true;s.state.fuseSlotsEnabled={armor:true};
   assert.equal(s.acceptSnapshot(snapshot(items),0,1,0),true);
   const extra={slot:'armor',rarity:0,payload:{itemIds:['a','b','c'],scrollItemId:null}};
   const run=s.botCtx.postAndWait('RIFTSTREAM_TRIGGER_FUSE','RIFTSTREAM_FUSE_RESULT',extra,10000,0);
@@ -94,7 +99,7 @@ test('fuse: resposta completa é aplicada antes da próxima request; IDs removid
 });
 
 test('switch cancela fila, ignora snapshots antigos e exige conclusão da troca',async()=>{
-  const s=setupState();s.state.autoFuse=true;s.acceptSnapshot(snapshot(items),0,1,0);
+  const s=setupState();s.state.autoFuse=true;s.state.fuseSlotsEnabled={armor:true};s.acceptSnapshot(snapshot(items),0,1,0);
   const run=s.botCtx.postAndWait('RIFTSTREAM_TRIGGER_FUSE','RIFTSTREAM_FUSE_RESULT',
     {slot:'armor',rarity:0,payload:{itemIds:['a','b','c']}},10000,0);
   await tick();
@@ -107,7 +112,7 @@ test('switch cancela fila, ignora snapshots antigos e exige conclusão da troca'
 });
 
 test('Item não encontrado: quarentena impede repetição mesmo se GET ainda listar os IDs',async()=>{
-  const s=setupState();s.state.autoFuse=true;s.acceptSnapshot(snapshot(items),0,1,0);
+  const s=setupState();s.state.autoFuse=true;s.state.fuseSlotsEnabled={armor:true};s.acceptSnapshot(snapshot(items),0,1,0);
   const extra={slot:'armor',rarity:0,payload:{itemIds:['a','b','c']}};
   const run=s.botCtx.postAndWait('RIFTSTREAM_TRIGGER_FUSE','RIFTSTREAM_FUSE_RESULT',extra,10000,0);
   await tick();const req=s.sent[0];
@@ -159,7 +164,7 @@ test('hook: fusão de gema usa o endpoint existente, fromTier correto e não usa
 });
 
 test('enhance: resposta completa substitui saldo e doadores sem novo GET', async()=>{
-  const s=setupState();s.state.autoEnhance=true;
+  const s=setupState();s.state.autoEnhance=true;s.state.enhanceSlotsEnabled={armor:true};
   const target={id:'target',slot:'armor',equipped:true};
   s.acceptSnapshot(snapshot([target,...items]),0,1,0);
   const run=s.botCtx.postAndWait('RIFTSTREAM_ENHANCE_EXECUTE','RIFTSTREAM_ENHANCE_EXECUTE_RESULT',
@@ -176,7 +181,7 @@ test('enhance: resposta completa substitui saldo e doadores sem novo GET', async
 test('supreme: nova quantidade e saldo vêm da resposta, impedindo nova combinação insuficiente',async()=>{
   const sent=[];
   const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js','content-state.js'],{window:{postMessage:m=>sent.push(m)}});
-  const s=w.RiftStreamContentState;s.state.autoSupremeGems=true;
+  const s=w.RiftStreamContentState;s.state.autoSupremeGems=true;s.state.supremeGemsEnabled={ruby:true};
   s.acceptSnapshot({...snapshot([]),gems:[{type:'ruby',tier:4,count:4,combineCost:30}]},0,1,0);
   const extra={payload:{type:'ruby',fromTier:0,scrollItemId:null}};
   const run=s.botCtx.postAndWait('RIFTSTREAM_GEM_SUPREME_EXECUTE','RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT',extra,10000,0);
@@ -213,7 +218,7 @@ test('remoção experimental: comando antigo é rejeitado pelo estado e pelo hoo
   h.send({type:'RIFTSTREAM_UNSOCKET_EXECUTE',requestId:'removed',epoch:0,payload:{itemId:'a',index:0}});
   await tick();
   assert.equal(h.calls.length,n);
-  const html=fs.readFileSync(path.join(root,'popup.html'),'utf8');
+  const html=fs.readFileSync(path.join(root,'settings.html'),'utf8');
   assert.doesNotMatch(html,/unsocket|Remover gema/i);
 });
 
@@ -261,12 +266,12 @@ function setupGemLoop(options = {}) {
       gems.find(g=>g.type===p.type&&g.tier===source).count-=4;
       const target=gems.find(g=>g.type===p.type&&g.tier===source+1);
       if(target)target.count++;else gems.push({type:p.type,tier:source+1,count:1});
-      return {ok:true,status:200,body:state.lastCharacterSnapshot};
+      return {ok:true,status:200,body:{success:true,character:state.lastCharacterSnapshot}};
     }};
   return {state,calls,locks,ctx,...w.RiftStreamGemsHigh};
 }
 test('somente Supremas: consome perfeitas e nunca Supremas, mesmo havendo 4 disponíveis',async()=>{
-  const s=setupGemLoop({autoSupremeGems:true});
+  const s=setupGemLoop({autoSupremeGems:true,supremeGemsEnabled:{ruby:true,topaz:true}});
   await s.runSupremeGemsLoop(s.state.lastCharacterSnapshot,0,s.ctx,s.locks);
   await s.runPrismaticGemsLoop(s.state.lastCharacterSnapshot,0,s.ctx,s.locks);
   assert.equal(s.calls.length,2);assert.ok(s.calls.every(p=>p.fromTier===0));
@@ -290,7 +295,7 @@ test('fila: desativação/filtro de um estágio protege requisição preparada, 
   const sent=[];
   const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js','content-state.js'],{window:{postMessage:m=>sent.push(m)}});
   const s=w.RiftStreamContentState;
-  s.state.autoSupremeGems=true;s.state.autoPrismaticGems=true;
+  s.state.autoSupremeGems=true;s.state.supremeGemsEnabled={ruby:true};s.state.autoPrismaticGems=true;
   s.acceptSnapshot({...snapshot([]),gems:[{type:'ruby',tier:4,count:4},{type:'ruby',tier:5,count:4}]},0,1,0);
   const send=fromTier=>s.botCtx.postAndWait('RIFTSTREAM_GEM_SUPREME_EXECUTE','RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT',{payload:{type:'ruby',fromTier,scrollItemId:null}},10000,0);
   const pending=send(0);s.state.autoSupremeGems=false;
@@ -303,17 +308,17 @@ test('fila: desativação/filtro de um estágio protege requisição preparada, 
   s.resolvePendingMessage({type:'RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT',requestId:sent[0].requestId,epoch:0,status:200,ok:true,seq:2,revision:1,body:snapshot([])});
   assert.equal((await allowed).ok,true);
 });
-test('popup: controles independentes de ambos os estágios, cinco pedras por estágio e constants antes do script',()=>{
-  const html=fs.readFileSync(path.join(root,'popup.html'),'utf8');
+test('configuração: controles independentes de ambos os estágios, cinco pedras por estágio e constants antes do script',()=>{
+  const html=fs.readFileSync(path.join(root,'settings.html'),'utf8');
   for(const id of ['autoSupremeGemToggle','autoPrismaticGemToggle','useSupremeGemLuckScrollToggle','usePrismaticGemLuckScrollToggle']){
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
   }
   for(const stage of ['supreme','prismatic']) assert.equal((html.match(new RegExp('data-gem-stage="'+stage+'"','g'))||[]).length,5);
-  assert.ok(html.indexOf('src="constants.js"')>=0 && html.indexOf('src="constants.js"')<html.indexOf('src="popup.js"'));
+  assert.ok(html.indexOf('src="constants.js"')>=0 && html.indexOf('src="constants.js"')<html.indexOf('src="settings.js"'));
 });
 
-test('popup: restaura preferências antigas e persiste apenas a opção do estágio alterado',async()=>{
-  const html=fs.readFileSync(path.join(root,'popup.html'),'utf8');
+test('configuração: restaura preferências antigas e persiste apenas a opção do estágio alterado',async()=>{
+  const html=fs.readFileSync(path.join(root,'settings.html'),'utf8');
   const nodes=Array.from(html.matchAll(/<(input|select|span|div)\b([^>]+)>/g),m=>{
     const attrs=Object.fromEntries(Array.from(m[2].matchAll(/([\w-]+)="([^"]*)"/g),a=>[a[1],a[2]]));
     const dataset={};
@@ -335,7 +340,7 @@ test('popup: restaura preferências antigas e persiste apenas a opção do está
       const key=attr[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
       return nodes.filter(n=>key in n.dataset && (!attr[2]||n.dataset[key]===attr[2]));
     }};
-  load(['constants.js','popup.js'],{chrome,document});
+  load(['constants.js','settings.js'],{chrome,document});
   await tick();
   assert.equal(find('autoSupremeGemToggle').checked,true);
   assert.equal(find('autoPrismaticGemToggle').checked,true);
@@ -347,4 +352,190 @@ test('popup: restaura preferências antigas e persiste apenas a opção do está
   await tick();
   assert.deepEqual(writes.at(-1),{prismaticGemsEnabled:{topaz:true,sapphire:false,ruby:true,emerald:false,amethyst:false}});
   assert.equal(find('autoPrismaticGemToggle').checked,true);
+});
+test('protege gemas, sigilos e reconhece perda com resposta válida',()=>{
+ const h=load(['constants.js','helpers-core.js']).RiftStreamHelpersCore;
+ for(const patch of [{gems:[{}]},{passive:'sigil'},{favorite:true}]) assert.equal(h.safeDonor({...items[0],...patch}),false);
+ assert.equal(h.outcome({success:false}), 'perda');
+ assert.equal(h.outcome({}), 'indeterminado');
+});
+test('planejamento de custo, streak e filtro por reserva',()=>{
+ const p=load(['constants.js','planner.js']).RiftPlan;
+ assert.equal(p.cost(Array(4).fill({itemLevel:130}),8),10336);
+ assert.equal(p.cost([{}],8),Infinity);
+ assert.equal(p.chance({fuseCelestialChance:.2},{items:[{target:8,slot:'ring',fails:10}]},8,'ring').toFixed(2),'0.30');
+ const s={options:{tier:2,ruby:true,reserve:10},lastCharacterSnapshot:{gold:30,gems:[{type:'ruby',tier:2,count:3,combineCost:21}]}};
+ assert.equal(p.low(s),undefined);
+ s.options.reserve=9;assert.equal(p.low(s).type,'ruby');
+});
+test('presets preservam IDs e falham fechados. Criação respeita fragmentos e Evento',()=>{
+ const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','content-state.js','workshop.js']);
+ const h=w.RiftWorkshop;
+ assert.deepEqual([...h.protectedIds({slots:[{saved:true,items:[{item:{id:'abc'}},{missing:true}]}]})],['abc']);
+ assert.throws(()=>h.protectedIds({slots:[{saved:true}]}));
+ assert.equal(h.blocked('item'),true);
+ const a={enabled:true,maxRarity:6,fragNeed:3,fragments:[{rarity:4,count:3},{rarity:5,count:5}]};
+ assert.equal(h.canCraft(a,4),true);
+ assert.equal(h.canCraft(a,5),false);
+ assert.equal(h.canCraft(a,3),false);
+});
+test('painel consulta personagem, exclui preset da venda, compara e recicla só item livre',async()=>{
+  let handler,w,seq=0;
+  const ch={...snapshot([{...items[0],name:'A'},{...items[1],name:'B'}]),cls:'warrior'};
+  const calls=[];
+  const runtime={id:'extension',onMessage:{addListener:fn=>{handler=fn}}};
+  const postMessage=msg=>{
+    calls.push(msg);
+    const body=({RIFTSTREAM_REFRESH:ch,RIFTSTREAM_PRESETS:{slots:[{saved:true,items:[{item:ch.items[0]}]}]},
+      RIFTSTREAM_ALCHEMY:{enabled:true,level:1,maxLevel:5,fragments:[],fragNeed:4},
+      RIFTSTREAM_COMPARE:{power:50,newPower:65},RIFTSTREAM_RECYCLE_EXECUTE:{character:snapshot([])}})[msg.type];
+    setImmediate(()=>w.RiftStreamContentState.resolvePendingMessage({...msg,type:msg.type+'_RESULT',seq:++seq,status:200,ok:true,revision:1,body}));
+  };
+  w=load(['constants.js','helpers-core.js','helpers-scrolls.js','planner.js','content-state.js','workshop.js'],{chrome:{runtime},window:{postMessage}});
+  const ask=(action,params={})=>new Promise(reply=>handler({action,channel:'workshop',...params},{id:runtime.id},reply));
+  const panel=await ask('refresh');
+  assert.equal(panel.protected,1);
+  assert.equal(panel.items[0].protected,true);
+  const opts={epoch:0,seq:panel.seq,id:'a'};
+  assert.match((await ask('compare',opts)).text,/Δ 15/);
+  assert.ok((await ask('sell',opts)).error);
+  assert.ok(!calls.some(m=>m.type==='RIFTSTREAM_SELL_EXECUTE'));
+  w.RiftStreamContentState.state.options={recycle:true,recycle_armor:true};
+  await w.RiftWorkshop.automate();
+  assert.equal(calls.at(-1).type,'RIFTSTREAM_RECYCLE_EXECUTE');
+  assert.deepEqual(clone(calls.at(-1).payload),{itemIds:['b']});
+});
+test('lote configurado de 30 preserva itens com gemas',()=>{
+ const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','enhance.js']);
+ const pool=Array.from({length:35},(_,i)=>({id:String(i),slot:'ring',rarity:0,gems:i===0?[{}]:[]}));
+ const result=w.RiftStreamEnhance.pickAvailableConsumedItems(pool,{id:'dest',slot:'ring'},new Set(),0,
+ {isItemUnavailable:()=>false,getState:()=>({options:{batch:30}})});
+ assert.equal(result.length,30);assert.equal(result[0].id,'1');
+});
+
+test('popup só liga, desliga e abre configurações sem alterar os filtros',async()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
+ assert.equal(manifest.options_ui.open_in_tab,true);
+ const html=fs.readFileSync(path.join(root,manifest.action.default_popup),'utf8');
+ assert.equal((html.match(/<(?:input|button|a|select)\b/g)||[]).length,2);
+ const ui={master:{},status:{},error:{},settings:{}};
+ const stored={autoFuse:true};
+ let opened=false;
+ const chrome={runtime:{openOptionsPage:async()=>{opened=true}},storage:{local:{
+   get:async()=>stored,set:async patch=>Object.assign(stored,patch)}}};
+ load(['popup.js'],{chrome,document:{getElementById:id=>ui[id]},window:{close(){}}});
+ await tick();
+ assert.equal(ui.master.checked,false);
+ for(const enabled of [true,false]){
+   ui.master.checked=enabled;await ui.master.onchange();
+   assert.deepEqual(stored,{masterEnabled:enabled,autoFuse:true});
+ }
+ await ui.settings.onclick();assert.ok(opened);
+});
+test('pausa cancela fila, conserva filtros e exige novo inventário',async()=>{
+ const s=setupState();
+ s.state.autoFuse=true;s.state.fuseSlotsEnabled={armor:true};
+ s.acceptSnapshot(snapshot(items),0,1,0);
+ const send=()=>s.botCtx.postAndWait('RIFTSTREAM_TRIGGER_FUSE','RIFTSTREAM_FUSE_RESULT',
+ {slot:'armor',rarity:0,payload:{itemIds:['a','b','c']}},10000,0);
+ const pending=send();await tick();
+ const queued=send();
+ s.setMaster(false);
+ assert.ok((await pending).aborted);
+ assert.ok((await queued).aborted);
+ assert.equal(s.acceptSnapshot(snapshot(items),0,2,0),false);
+ assert.equal(s.state.autoFuse,true);
+ s.setMaster(true);
+ assert.ok((await send()).aborted);
+ assert.equal(s.sent.length,1);
+ assert.equal(s.acceptSnapshot(snapshot(items),0,3,1),true);
+});
+test('sem interceptação do socket nem rota de venda, mesmo com comando legado',async()=>{
+ const hook=fs.readFileSync(path.join(root,'page-hook.js'),'utf8');
+ assert.doesNotMatch(hook,/WebSocket|\/ws\/character|sell-selected|SELL_EXECUTE/);
+ const h=setupHook(()=>response(snapshot([])));
+ await h.w.fetch(api+'/me/character',{headers:{Authorization:'Bearer mock'}});
+ h.send({type:'RIFTSTREAM_SELL_EXECUTE',requestId:'old',epoch:0,payload:{itemIds:['a']}});
+ await tick();assert.equal(h.calls.length,1);
+});
+test('painel em aba de extensão envia atualização para a aba do jogo',async()=>{
+ const nodes={refresh:{dataset:{work:'refresh'}},gameTab:{value:'',replaceChildren(o){this.value=String(o.id)}},workStatus:{}};
+ let target;
+ const chrome={tabs:{query:async q=>{assert.equal(q.url,'https://riftstream.com.br/*');return [{id:23,title:'Rift'}]},
+   sendMessage:async (id,msg)=>{if(msg.action==="ping")return {ready:true,enabled:true};target=id;return {error:'simulado'}}}};
+ load(['dashboard.js'],{chrome,Option:class {constructor(label,id){this.id=id}},document:{
+   getElementById:id=>nodes[id]||{selectedOptions:[]},querySelectorAll:()=>[nodes.refresh]}});
+ await nodes.refresh.onclick();assert.equal(target,23);
+});
+test('rejeição de elmo celestial não pausa armadura nem consome Celestiais',()=>{
+ const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','fusion.js']);
+ const list=['helmet','armor'].flatMap(slot=>Array.from({length:4},(_,i)=>({id:slot+i,slot,rarity:7})));
+ const ctx={getState:()=>({maxFuseRarity:7,fuseSlotsEnabled:{helmet:true,armor:true}}),isItemUnavailable:()=>false,markItemsInflight(){}};
+ const f=w.RiftStreamFusion;
+ assert.equal(f.buildFusionBatches(list,ctx).length,2);
+ f.noteRejection({slot:'helmet',rarity:7},400);
+ assert.deepEqual(Array.from(f.buildFusionBatches(list,ctx),b=>b.slot),['armor']);
+});
+
+test('telemetria do hook registra uma vez por envio e ignora bloqueios locais',async()=>{
+ const h=setupHook(url=>url.endsWith('/supreme')?response({success:false}):response({message:'Item não encontrado.'},400));
+ const send=()=>h.send({type:'RIFTSTREAM_GEM_SUPREME_EXECUTE',requestId:'mock',epoch:0,payload:{type:'ruby',fromTier:5}});
+ const history=()=>h.sent.filter(m=>m.type==='RIFTSTREAM_CALL_RECORDED').map(m=>m.event);
+ send();await tick();assert.equal(history().length,0);
+ await h.w.fetch(api+'/me/character',{headers:{Authorization:'Bearer mock'}});
+ send();await tick();
+ assert.equal(history().length,1);
+ assert.equal(history()[0].op,'PRISMATIC');
+ assert.equal(history()[0].lost,true);
+ h.send({type:'RIFTSTREAM_POLL_CHARACTER'});await tick();
+ assert.equal(history().length,2);
+ assert.equal(history()[1].status,400);
+ assert.equal(history()[1].reason,'missing');
+ assert.doesNotMatch(JSON.stringify(history()),/Bearer|mock|ruby/);
+});
+
+for(const mode of ['transitório','sem receptor','descartada','cancelado','escrita']){
+ test('comunicação do painel · '+mode,async()=>{
+  const game={id:23,url:'https://riftstream.com.br/',status:'complete',discarded:mode==='descartada'};
+  const nodes={refresh:{dataset:{work:'refresh'}},craft:{dataset:{work:'craft'}},
+   gameTab:{replaceChildren(o){this.value=String(o.id)}},workStatus:{},tools:{},report:{}};
+  let reloads=0,pings=0,reads=0,writes=0,confirmations=0;
+  const tabs={query:async()=>[game],get:async()=>game,reload:async()=>{reloads++;game.discarded=false},
+   sendMessage:async(id,msg)=>{
+    assert.equal(id,23);
+    if(msg.action==='ping'){
+     pings++;
+     if(!reloads && (['sem receptor','cancelado'].includes(mode)||mode==='transitório'&&pings===1))
+       throw Error('Could not establish connection. Receiving end does not exist');
+     return {ready:true,enabled:true};
+    }
+    if(msg.action==='craft'){writes++;throw Error('disconnected')}
+    reads++;return {items:[],metrics:{},text:'ok'};
+   }};
+  load(['dashboard.js'],{chrome:{tabs},Option:class {constructor(label,id){this.id=id}},
+    confirm:()=>{confirmations++;return mode!=='cancelado'},setTimeout:(fn,ms)=>ms<1500?setImmediate(fn):1,
+    document:{getElementById:id=>nodes[id]??={selectedOptions:[],replaceChildren(){}},querySelectorAll:()=>[nodes.refresh,nodes.craft]}});
+  await nodes.refresh.onclick();
+  assert.equal(reads,mode==='cancelado'?0:1);
+  assert.equal(reloads,['sem receptor','descartada'].includes(mode)?1:0);
+  assert.equal(confirmations,['sem receptor','cancelado'].includes(mode)?1:0);
+  if(mode==='cancelado')assert.match(nodes.workStatus.textContent,/recarregue/);
+  else assert.equal(nodes.workStatus.textContent,'ok');
+  if(mode==='escrita'){
+   await nodes.craft.onclick();
+   assert.equal(writes,1);assert.match(nodes.workStatus.textContent,/Confira o inventário/);
+  }
+ });
+}
+
+test('histórico reenvia só o evento com a mesma chave após falha do serviço',async()=>{
+ const sent=[];let receive;
+ const runtime={id:'bot',sendMessage:async msg=>{sent.push({...msg});if(sent.length===1)throw Error('unavailable');return true}};
+ const w=load(['content.js'],{chrome:{runtime},crypto:require('node:crypto'),
+   setTimeout:(fn,ms)=>ms===500?setImmediate(fn):1,
+   window:{RiftStreamConstants:{},RiftStreamContentState:{state:{},logError:assert.fail},
+    RiftStreamContentStorage:{initStorageSync(){}},addEventListener:(type,fn)=>{receive=fn}}});
+ receive({source:w,origin:w.location.origin,data:{type:'RIFTSTREAM_CALL_RECORDED',event:{op:'REFRESH'}}});
+ await tick();await tick();await tick();
+ assert.equal(sent.length,2);assert.ok(sent[0].key);assert.deepEqual(sent[0],sent[1]);
 });

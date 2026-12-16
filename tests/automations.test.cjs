@@ -19,7 +19,7 @@ test('fusion batches agrupam slots/raridades e ignoram equipados, bloqueados e l
   const marked = [];
   const unavailable = new Set(['locked-armor']);
   const ctx = {
-    getState: () => ({ maxFuseRarity: 8, useLuckScroll: false, allowAnyScrollEverywhere: false }),
+    getState: () => ({ fuseSlotsEnabled:{weapon:true,armor:true}, maxFuseRarity: 8, useLuckScroll: false, allowAnyScrollEverywhere: false }),
     isItemUnavailable: (id) => unavailable.has(id),
     markItemsInflight: (ids) => marked.push(...ids)
   };
@@ -30,17 +30,17 @@ test('fusion batches agrupam slots/raridades e ignoram equipados, bloqueados e l
     { id: 'locked-armor', slot: 'armor', rarity: 0 },
     { id: 'equipped', slot: 'armor', rarity: 0, equipped: true },
     { id: 'celestial-armor', slot: 'armor', rarity: 8 },
-    { id: 'w1', slot: 'weapon', rarity: 8 },
-    { id: 'w2', slot: 'weapon', rarity: 8 },
-    { id: 'w3', slot: 'weapon', rarity: 8 },
-    { id: 'w4', slot: 'weapon', rarity: 8 }
+    { id: 'w1', slot: 'weapon', rarity: 7 },
+    { id: 'w2', slot: 'weapon', rarity: 7 },
+    { id: 'w3', slot: 'weapon', rarity: 7 },
+    { id: 'w4', slot: 'weapon', rarity: 7 }
   ];
 
   const batches = w.RiftStreamFusion.buildFusionBatches({ items }, ctx);
   assert.equal(batches.length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(batches.map((batch) => ({ slot: batch.slot, rarity: batch.rarity, itemIds: batch.itemIds })))), [
     { slot: 'armor', rarity: 0, itemIds: ['a1', 'a2', 'a3'] },
-    { slot: 'weapon', rarity: 8, itemIds: ['w1', 'w2', 'w3', 'w4'] }
+    { slot: 'weapon', rarity: 7, itemIds: ['w1', 'w2', 'w3', 'w4'] }
   ]);
   assert.deepEqual(marked, ['a1', 'a2', 'a3', 'w1', 'w2', 'w3', 'w4']);
 });
@@ -65,7 +65,7 @@ test('enhance seleciona um alvo por slot na ordem configurada', () => {
     { id: 'armor-1', slot: 'armor', equipped: false },
     { id: 'helmet-1', slot: 'helmet', equipped: true }
   ];
-  const targets = w.RiftStreamEnhance.getEquippedTargets(items, { armor: false, helmet: false, weapon: false, ring: false });
+  const targets = w.RiftStreamEnhance.getEquippedTargets(items, { armor: false, helmet: true, weapon: true, ring: true });
   assert.deepEqual(Array.from(targets, (item) => item.id), ['helmet-1', 'weapon-1', 'ring-1']);
 });
 

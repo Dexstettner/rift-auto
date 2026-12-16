@@ -14,8 +14,6 @@
    * @returns {boolean} Verdadeiro se elegível.
    */
   function isSlotSelectedForEnhance(slot, enhanceSlotsEnabled) {
-    const anyExplicitlySelected = EQUIPMENT_SLOTS.some((k) => Boolean(enhanceSlotsEnabled[k]));
-    if (!anyExplicitlySelected) return true;
     return Boolean(enhanceSlotsEnabled[slot]);
   }
 
@@ -53,7 +51,7 @@
     for (const item of items) {
       if (!item || !item.id) continue;
       if (item.id === targetItem.id) continue;
-      if (item.equipped === true || item.favorite === true) continue;
+      if (window.RiftWorkshop?.blocked(item.id) || !window.RiftStreamHelpersCore.safeDonor(item)) continue;
       if (item.slot !== targetItem.slot) continue;
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id) || usedConsumedIds.has(item.id) || consumedItems.some(i => i.id === item.id)) continue;
@@ -63,7 +61,7 @@
       if (!supportsRarityForSlot(rarity, item.slot)) continue;
 
       consumedItems.push(item);
-      if (consumedItems.length >= MAX_CONSUMED_PER_BATCH) break;
+      if (consumedItems.length >= Math.min(30,ctx.getState?.().options?.batch || MAX_CONSUMED_PER_BATCH)) break;
     }
 
     return consumedItems;
@@ -127,6 +125,7 @@
             donorIds: consumedItems.map((d) => d.id)
           };
 
+          const seq=state.snapshotSeq;
           const previewRes = await ctx.postAndWait(
             "RIFTSTREAM_ENHANCE_PREVIEW",
             "RIFTSTREAM_ENHANCE_PREVIEW_RESULT",
@@ -162,7 +161,7 @@
             preview
           );
 
-          if (currentGold < cost) {
+          if (seq!==state.snapshotSeq || currentGold-(state.options?.reserve||0) < cost) {
             ctx.logInfo(
               `Gold insuficiente para enhance em [${target.slot}] (necessário ${cost}, disponível ${currentGold}).`
             );
@@ -173,7 +172,7 @@
           const execRes = await ctx.postAndWait(
             "RIFTSTREAM_ENHANCE_EXECUTE",
             "RIFTSTREAM_ENHANCE_EXECUTE_RESULT",
-            { payload },
+            { payload, cost, seq },
             10000,
             epoch
           );

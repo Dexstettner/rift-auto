@@ -3,6 +3,17 @@
  * @module RiftStreamFusion
  */
 (() => {
+  const retryAfter = new Map();
+  /**
+   * Evita reenviar transições que o servidor ainda não suporta.
+   * @param {object} batch Lote enviado.
+   * @param {number} status Código HTTP da resposta.
+   */
+  function noteRejection(batch, status) {
+    if (batch.rarity === 7 && ["helmet", "armor"].includes(batch.slot) && [400,422].includes(status))
+      retryAfter.set(batch.slot, Date.now() + 300000);
+  }
+
   const { EQUIPMENT_SLOTS, DEFAULT_MAX_FUSE_RARITY } = window.RiftStreamConstants;
   const {
     clampRarity,
@@ -35,7 +46,7 @@
    */
   function buildFusionBatches(characterOrItems, ctx, limit = Infinity) {
     const { maxFuseRarity, fuseSlotsEnabled = {} } = ctx.getState();
-    const explicit = EQUIPMENT_SLOTS.some(slot => fuseSlotsEnabled[slot]);
+
     const seen = new Set();
     const items = Array.isArray(characterOrItems)
       ? characterOrItems
@@ -49,8 +60,8 @@
     for (const item of items) {
       if (!item || !item.id || !EQUIPMENT_SLOTS.includes(item.slot) || seen.has(item.id)) continue;
       seen.add(item.id);
-      if (explicit && !fuseSlotsEnabled[item.slot]) continue;
-      if (item.equipped === true || item.favorite === true) continue;
+      if (!fuseSlotsEnabled[item.slot]) continue;
+      if (window.RiftWorkshop?.blocked(item.id) || !window.RiftStreamHelpersCore.safeDonor(item)) continue;
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 
@@ -62,8 +73,9 @@
       const fusionRarity = normalizeFusionRarity(rawRarity, item.slot);
       if (typeof fusionRarity !== "number" || fusionRarity > clampedMaxFuse) continue;
 
+      if (fusionRarity === 7 && retryAfter.get(item.slot) > Date.now()) continue;
       const requiredCount = getRequiredCountByFusionBucket(fusionRarity);
-      if (!requiredCount) continue;
+      if (!window.RiftStreamHelpersCore.forgeTarget(fusionRarity, item.slot) || !requiredCount) continue;
 
       const groupKey = `${item.slot}::${fusionRarity}`;
       if (!groupedBySlotAndRarity.has(groupKey)) {
@@ -85,6 +97,7 @@
     for (const group of groupedBySlotAndRarity.values()) {
       const availableGroupItems = group.items.filter((i) => !ctx.isItemUnavailable(i.id));
       if (availableGroupItems.length >= group.requiredCount) {
+        availableGroupItems.sort((a,b)=>(ctx.getState().options?.cheap ? 1 : -1)*(a.itemLevel-b.itemLevel));
         const selected = availableGroupItems.slice(0, group.requiredCount);
         const selectedIds = selected.map((i) => i.id);
 
@@ -92,7 +105,7 @@
 
         let scrollItemId = null;
         let scrollName = null;
-        const allowedScrollKey = getAllowedScrollForItemFusion(group.rarity, group.slot, ctx);
+        const allowedScrollKey = group.rarity<3 ? "none" : getAllowedScrollForItemFusion(group.rarity, group.slot, ctx);
         const pickedScroll = pickScrollFromPool(
           scrollPool,
           allowedScrollKey,
@@ -119,6 +132,6 @@
   }
 
   window.RiftStreamFusion = {
-    buildFusionBatches
+    noteRejection, buildFusionBatches
   };
 })();

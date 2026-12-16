@@ -32,6 +32,8 @@
    * @returns {void}
    */
   function triggerBackgroundCharacterPoll() {
+    if (!state.masterEnabled) return;
+    if (state.lastCharacterSnapshot && Date.now()-state.lastUpdate<BACKGROUND_POLL_INTERVAL_MS) return;
     if (state.isReloadingOn401 || state.switching || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
     characterPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
@@ -45,7 +47,7 @@
    * @returns {void}
    */
   function triggerBackgroundMissionsPoll() {
-    if (!state.autoMissions || state.isReloadingOn401 || state.switching || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
+    if (!state.masterEnabled || !state.autoMissions || state.isReloadingOn401 || state.switching || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
     missionsPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog);
@@ -81,9 +83,13 @@
    * @returns {void}
    */
   function applyBackgroundPollingState() {
-    if (state.isReloadingOn401) return;
+    if (!state.masterEnabled || state.isReloadingOn401) {
+      stopBackgroundPolling();
+      stopMissionsBackgroundPolling();
+      return;
+    }
     const shouldPoll = isPageUnfocusedOrHidden();
-    const characterEnabled = state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems || state.autoPrismaticGems || state.autoStatLevelUp;
+    const characterEnabled = state.options?.recycle || state.options?.autoAlchemyLevel || state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems || state.autoPrismaticGems || state.autoStatLevelUp;
     if (!state.autoMissions) stopMissionsBackgroundPolling();
     if (!characterEnabled) stopBackgroundPolling();
     if (shouldPoll) {
@@ -152,8 +158,15 @@
     }
   }
   window.addEventListener("message", observePollResult);
+  // Atualiza por HTTP quando o jogo não trouxer um personagem recente.
+  setInterval(()=>{
+    if (!isPageUnfocusedOrHidden() && (state.options?.recycle || state.options?.autoAlchemyLevel || state.autoFuse || state.autoEnhance || state.autoGemCombine ||
+        state.autoSupremeGems || state.autoPrismaticGems || state.autoStatLevelUp)) triggerBackgroundCharacterPoll();
+  }, BACKGROUND_POLL_INTERVAL_MS);
 
   document.addEventListener("visibilitychange", evaluateBackgroundPolling);
+  document.addEventListener("resume", evaluateBackgroundPolling);
+  window.addEventListener("pageshow", evaluateBackgroundPolling);
   window.addEventListener("blur", evaluateBackgroundPolling);
   window.addEventListener("focus", evaluateBackgroundPolling);
   setTimeout(applyBackgroundPollingState, 1500);
