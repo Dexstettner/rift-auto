@@ -24,11 +24,11 @@ test('clampRarity normaliza limites e usa fallback para entrada inválida', () =
   assert.equal(h.clampRarity('4'), 4);
 });
 
-test('raridade Celestial é permitida apenas para armas', () => {
+test('raridade Celestial é permitida em todos os slots', () => {
   const w = loadModules(['constants.js', 'helpers-core.js']);
   const h = w.RiftStreamHelpersCore;
   assert.equal(h.supportsRarityForSlot(8, 'weapon'), true);
-  assert.equal(h.supportsRarityForSlot(8, 'armor'), false);
+  assert.equal(h.supportsRarityForSlot(8, 'armor'), true);
   assert.equal(h.supportsRarityForSlot(7, 'armor'), true);
   assert.equal(h.supportsRarityForSlot(Number.NaN, 'weapon'), false);
 });
@@ -38,7 +38,7 @@ test('raridade Evento usa bucket Épico na fusão', () => {
   const h = w.RiftStreamHelpersCore;
   assert.equal(h.normalizeFusionRarity(5, 'armor'), 3);
   assert.equal(h.getRequiredCountByFusionBucket(3), 4);
-  assert.equal(h.normalizeFusionRarity(8, 'ring'), null);
+  assert.equal(h.normalizeFusionRarity(8, 'ring'), 8);
 });
 
 test('snapshot e gold aceitam payload direto e aninhado', () => {

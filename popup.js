@@ -3,6 +3,7 @@
  * @module RiftStreamPopup
  */
 (() => {
+  const { HIGH_GEM_STORAGE_DEFAULTS, resolveHighGemSettings } = window.RiftStreamConstants;
   const STAT_KEYS = ["str", "vit", "def", "agi", "luk"];
   const DEFAULT_STATS = {
     str: false,
@@ -60,10 +61,12 @@
   const maxFuseRaritySelect = document.getElementById("maxFuseRaritySelect");
   const useLuckScrollToggle = document.getElementById("useLuckScrollToggle");
   const minScrollRaritySelect = document.getElementById("minScrollRaritySelect");
-  const useHighGemLuckScrollToggle = document.getElementById("useHighGemLuckScrollToggle");
+  const useSupremeGemLuckScrollToggle = document.getElementById("useSupremeGemLuckScrollToggle");
+  const usePrismaticGemLuckScrollToggle = document.getElementById("usePrismaticGemLuckScrollToggle");
   const allowAnyScrollEverywhereToggle = document.getElementById("allowAnyScrollEverywhereToggle");
   const autoGemToggle = document.getElementById("autoGemToggle");
-  const autoHighGemToggle = document.getElementById("autoHighGemToggle");
+  const autoSupremeGemToggle = document.getElementById("autoSupremeGemToggle");
+  const autoPrismaticGemToggle = document.getElementById("autoPrismaticGemToggle");
   const autoEnhanceToggle = document.getElementById("autoEnhanceToggle");
   const maxConsumedRaritySelect = document.getElementById("maxConsumedRaritySelect");
   const autoStatToggle = document.getElementById("autoStatToggle");
@@ -71,8 +74,10 @@
   const debugToggle = document.getElementById("debugToggle");
 
   const statCheckboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-stat]'));
+  const fuseSlotCheckboxes = Array.from(document.querySelectorAll('input[data-fuse-slot]'));
   const slotCheckboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-slot]'));
-  const gemCheckboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-gem]'));
+  const supremeGemCheckboxes = Array.from(document.querySelectorAll('input[data-gem-stage="supreme"]'));
+  const prismaticGemCheckboxes = Array.from(document.querySelectorAll('input[data-gem-stage="prismatic"]'));
   const itemScrollSelects = Array.from(document.querySelectorAll("select[data-item-scroll-rarity]"));
   const gemScrollSelects = Array.from(document.querySelectorAll("select[data-gem-scroll-stage]"));
 
@@ -111,6 +116,7 @@
    * @returns {Promise<Record<string, unknown>>} Dados recuperados.
    */
   function storageGetLocal(storageArea, defaults) {
+    if (typeof browser !== "undefined" && storageArea === browser.storage.local) return storageArea.get(defaults);
     return new Promise((resolve, reject) => {
       let settled = false;
       try {
@@ -157,6 +163,7 @@
    * @returns {Promise<void>}
    */
   function storageSetLocal(storageArea, data) {
+    if (typeof browser !== "undefined" && storageArea === browser.storage.local) return storageArea.set(data);
     return new Promise((resolve, reject) => {
       let settled = false;
       try {
@@ -314,14 +321,14 @@
     if (minScrollRaritySelect) {
       minScrollRaritySelect.value = String(normalizeScrollRarity(state.minScrollRarity));
     }
-    if (useHighGemLuckScrollToggle) {
-      useHighGemLuckScrollToggle.checked = Boolean(state.useHighGemLuckScroll);
-    }
+    if (useSupremeGemLuckScrollToggle) useSupremeGemLuckScrollToggle.checked = Boolean(state.useSupremeGemLuckScroll);
+    if (usePrismaticGemLuckScrollToggle) usePrismaticGemLuckScrollToggle.checked = Boolean(state.usePrismaticGemLuckScroll);
     if (allowAnyScrollEverywhereToggle) {
       allowAnyScrollEverywhereToggle.checked = Boolean(state.allowAnyScrollEverywhere);
     }
     if (autoGemToggle) autoGemToggle.checked = Boolean(state.autoGemCombine);
-    if (autoHighGemToggle) autoHighGemToggle.checked = Boolean(state.autoHighTierGems);
+    if (autoSupremeGemToggle) autoSupremeGemToggle.checked = Boolean(state.autoSupremeGems);
+    if (autoPrismaticGemToggle) autoPrismaticGemToggle.checked = Boolean(state.autoPrismaticGems);
     if (autoEnhanceToggle) autoEnhanceToggle.checked = Boolean(state.autoEnhance);
     if (maxConsumedRaritySelect) {
       maxConsumedRaritySelect.value = String(clampRarity(state.maxDonorRarity, 1));
@@ -333,12 +340,12 @@
     for (const cb of statCheckboxes) {
       cb.checked = Boolean(state.statsEnabled?.[cb.dataset.stat]);
     }
+    for (const cb of fuseSlotCheckboxes) cb.checked = Boolean(state.fuseSlotsEnabled?.[cb.dataset.fuseSlot]);
     for (const cb of slotCheckboxes) {
       cb.checked = Boolean(state.enhanceSlotsEnabled?.[cb.dataset.slot]);
     }
-    for (const cb of gemCheckboxes) {
-      cb.checked = Boolean(state.highGemsEnabled?.[cb.dataset.gem]);
-    }
+    for (const cb of supremeGemCheckboxes) cb.checked = Boolean(state.supremeGemsEnabled?.[cb.dataset.gem]);
+    for (const cb of prismaticGemCheckboxes) cb.checked = Boolean(state.prismaticGemsEnabled?.[cb.dataset.gem]);
     for (const sel of itemScrollSelects) {
       const k = sel.dataset.itemScrollRarity;
       sel.value = state.itemScrollMap?.[k] || DEFAULT_ITEM_SCROLL_MAP[k] || "any";
@@ -357,16 +364,15 @@
     const defaults = {
       popupScale: DEFAULT_POPUP_SCALE,
       autoFuse: false,
+      fuseSlotsEnabled: DEFAULT_SLOTS,
       maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
       useLuckScroll: false,
       minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-      useHighGemLuckScroll: false,
       allowAnyScrollEverywhere: false,
       itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
       gemScrollMap: DEFAULT_GEM_SCROLL_MAP,
       autoGemCombine: false,
-      autoHighTierGems: false,
-      highGemsEnabled: DEFAULT_GEMS,
+      ...HIGH_GEM_STORAGE_DEFAULTS,
       autoEnhance: false,
       enhanceSlotsEnabled: DEFAULT_SLOTS,
       maxDonorRarity: 1,
@@ -387,16 +393,15 @@
         renderState({
           popupScale: clampScale(stored.popupScale),
           autoFuse: Boolean(stored.autoFuse),
+          fuseSlotsEnabled: { ...DEFAULT_SLOTS, ...(stored.fuseSlotsEnabled || {}) },
           maxFuseRarity: clampRarity(stored.maxFuseRarity, DEFAULT_MAX_FUSE_RARITY),
           useLuckScroll: Boolean(stored.useLuckScroll),
           minScrollRarity: normalizeScrollRarity(stored.minScrollRarity),
-          useHighGemLuckScroll: Boolean(stored.useHighGemLuckScroll),
           allowAnyScrollEverywhere: Boolean(stored.allowAnyScrollEverywhere),
           itemScrollMap: { ...DEFAULT_ITEM_SCROLL_MAP, ...(stored.itemScrollMap || {}) },
           gemScrollMap: { ...DEFAULT_GEM_SCROLL_MAP, ...(stored.gemScrollMap || {}) },
           autoGemCombine: Boolean(stored.autoGemCombine),
-          autoHighTierGems: Boolean(stored.autoHighTierGems),
-          highGemsEnabled: { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) },
+          ...resolveHighGemSettings(stored),
           autoEnhance: Boolean(stored.autoEnhance),
           enhanceSlotsEnabled: { ...DEFAULT_SLOTS, ...(stored.enhanceSlotsEnabled || {}) },
           maxDonorRarity: clampRarity(stored.maxDonorRarity, 1),
@@ -414,10 +419,11 @@
   let saveQueue = Promise.resolve();
 
   /**
-   * Coleta os valores atuais do DOM e persiste em fila no storage local.
+   * Persiste somente a preferência alterada, evitando reativar missões por estado obsoleto do popup.
+   * @param {Event} event Evento do controle.
    * @returns {void}
    */
-  function persistCurrentState() {
+  function persistCurrentState(event) {
     const currentScale = clampScale(popupScaleRange?.value);
     const currentMaxFuseRarity = clampRarity(maxFuseRaritySelect?.value, DEFAULT_MAX_FUSE_RARITY);
     const currentMinScrollRarity = normalizeScrollRarity(minScrollRaritySelect?.value);
@@ -426,16 +432,20 @@
     const nextState = {
       popupScale: currentScale,
       autoFuse: Boolean(autoFuseToggle?.checked),
+      fuseSlotsEnabled: getMapStateFromDom(fuseSlotCheckboxes, "fuseSlot", DEFAULT_SLOTS),
       maxFuseRarity: currentMaxFuseRarity,
       useLuckScroll: Boolean(useLuckScrollToggle?.checked),
       minScrollRarity: currentMinScrollRarity,
-      useHighGemLuckScroll: Boolean(useHighGemLuckScrollToggle?.checked),
+      useSupremeGemLuckScroll: Boolean(useSupremeGemLuckScrollToggle?.checked),
+      usePrismaticGemLuckScroll: Boolean(usePrismaticGemLuckScrollToggle?.checked),
       allowAnyScrollEverywhere: Boolean(allowAnyScrollEverywhereToggle?.checked),
       itemScrollMap: getItemScrollMapFromDom(),
       gemScrollMap: getGemScrollMapFromDom(),
       autoGemCombine: Boolean(autoGemToggle?.checked),
-      autoHighTierGems: Boolean(autoHighGemToggle?.checked),
-      highGemsEnabled: getMapStateFromDom(gemCheckboxes, "gem", DEFAULT_GEMS),
+      autoSupremeGems: Boolean(autoSupremeGemToggle?.checked),
+      autoPrismaticGems: Boolean(autoPrismaticGemToggle?.checked),
+      supremeGemsEnabled: getMapStateFromDom(supremeGemCheckboxes, "gem", DEFAULT_GEMS),
+      prismaticGemsEnabled: getMapStateFromDom(prismaticGemCheckboxes, "gem", DEFAULT_GEMS),
       autoEnhance: Boolean(autoEnhanceToggle?.checked),
       enhanceSlotsEnabled: getMapStateFromDom(slotCheckboxes, "slot", DEFAULT_SLOTS),
       maxDonorRarity: currentMaxDonorRarity,
@@ -450,7 +460,22 @@
     const storageArea = getLocalStorageArea();
     if (!storageArea) return;
 
-    saveQueue = saveQueue.then(() => storageSetLocal(storageArea, nextState).catch(() => {}));
+    const el = event.target;
+    const keys = new Map([
+      [popupScaleRange, "popupScale"], [autoFuseToggle, "autoFuse"], [maxFuseRaritySelect, "maxFuseRarity"],
+      [useLuckScrollToggle, "useLuckScroll"], [minScrollRaritySelect, "minScrollRarity"],
+      [useSupremeGemLuckScrollToggle, "useSupremeGemLuckScroll"], [usePrismaticGemLuckScrollToggle, "usePrismaticGemLuckScroll"],
+      [allowAnyScrollEverywhereToggle, "allowAnyScrollEverywhere"],
+      [autoGemToggle, "autoGemCombine"], [autoSupremeGemToggle, "autoSupremeGems"], [autoPrismaticGemToggle, "autoPrismaticGems"],
+      [autoEnhanceToggle, "autoEnhance"],
+      [maxConsumedRaritySelect, "maxDonorRarity"], [autoStatToggle, "autoStatLevelUp"],
+      [autoMissionsToggle, "autoMissions"], [debugToggle, "debug"]
+    ]);
+    const key = keys.get(el) || (el.dataset.fuseSlot ? "fuseSlotsEnabled" : el.dataset.slot ? "enhanceSlotsEnabled" :
+      el.dataset.gemStage === "supreme" ? "supremeGemsEnabled" : el.dataset.gemStage === "prismatic" ? "prismaticGemsEnabled" :
+      el.dataset.stat ? "statsEnabled" :
+      el.dataset.itemScrollRarity ? "itemScrollMap" : el.dataset.gemScrollStage ? "gemScrollMap" : null);
+    if (key) saveQueue = saveQueue.then(() => storageSetLocal(storageArea, { [key]: nextState[key] }).catch(console.error));
   }
 
   if (popupScaleRange) {
@@ -465,10 +490,12 @@
     maxFuseRaritySelect,
     useLuckScrollToggle,
     minScrollRaritySelect,
-    useHighGemLuckScrollToggle,
+    useSupremeGemLuckScrollToggle,
+    usePrismaticGemLuckScrollToggle,
     allowAnyScrollEverywhereToggle,
     autoGemToggle,
-    autoHighGemToggle,
+    autoSupremeGemToggle,
+    autoPrismaticGemToggle,
     autoEnhanceToggle,
     maxConsumedRaritySelect,
     autoStatToggle,
@@ -476,7 +503,9 @@
     debugToggle,
     ...statCheckboxes,
     ...slotCheckboxes,
-    ...gemCheckboxes,
+    ...fuseSlotCheckboxes,
+    ...supremeGemCheckboxes,
+    ...prismaticGemCheckboxes,
     ...itemScrollSelects,
     ...gemScrollSelects
   ]) {
@@ -484,6 +513,11 @@
       el.addEventListener("change", persistCurrentState);
     }
   }
+
+  const webext = typeof browser !== "undefined" ? browser : chrome;
+  webext.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.autoMissions) autoMissionsToggle.checked = Boolean(changes.autoMissions.newValue);
+  });
 
   loadState();
 })();

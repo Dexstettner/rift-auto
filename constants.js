@@ -27,6 +27,46 @@
     amethyst: false
   };
 
+  /** Configurações independentes dos dois estágios do endpoint /gems/supreme. */
+  const HIGH_GEM_STAGES = Object.freeze({
+    0: Object.freeze({ key: "supreme", inputTier: 4, outputTier: 5, enabled: "autoSupremeGems", filter: "supremeGemsEnabled", scroll: "useSupremeGemLuckScroll", index: "supremeGemRoundRobinIndex" }),
+    5: Object.freeze({ key: "prismatic", inputTier: 5, outputTier: 6, enabled: "autoPrismaticGems", filter: "prismaticGemsEnabled", scroll: "usePrismaticGemLuckScroll", index: "prismaticGemRoundRobinIndex" })
+  });
+
+  /** Chaves anteriores são lidas apenas para migração de preferências existentes. */
+  const HIGH_GEM_STORAGE_DEFAULTS = {
+    autoHighTierGems: false, highGemsEnabled: DEFAULT_GEMS, useHighGemLuckScroll: false,
+    autoSupremeGems: null, autoPrismaticGems: null,
+    supremeGemsEnabled: null, prismaticGemsEnabled: null,
+    useSupremeGemLuckScroll: null, usePrismaticGemLuckScroll: null
+  };
+
+  /**
+   * Identifica o estágio pelo valor exato esperado no payload da API.
+   * @param {number} fromTier 0 para Suprema; 5 para Prismática.
+   * @returns {Object|null} Configuração do estágio ou null para valor inválido.
+   */
+  function getHighGemStage(fromTier) {
+    return fromTier === 0 || fromTier === 5 ? HIGH_GEM_STAGES[fromTier] : null;
+  }
+
+  /**
+   * Resolve as preferências novas sem perder a configuração anterior.
+   * Valores explícitos (inclusive false e mapas vazios) têm precedência.
+   * @param {Object} [stored={}] Configurações persistidas.
+   * @returns {Object} Flags e filtros independentes, prontos para uso.
+   */
+  function resolveHighGemSettings(stored = {}) {
+    const settings = {};
+    for (const stage of Object.values(HIGH_GEM_STAGES)) {
+      settings[stage.enabled] = Boolean(stored[stage.enabled] ?? stored.autoHighTierGems);
+      settings[stage.scroll] = Boolean(stored[stage.scroll] ?? stored.useHighGemLuckScroll);
+      const source = stored[stage.filter] ?? stored.highGemsEnabled ?? {};
+      settings[stage.filter] = Object.fromEntries(GEM_ORDER.map(gem => [gem, Boolean(source[gem])]));
+    }
+    return settings;
+  }
+
   /** @type {Record<string, string>} */
   const GEM_PT_NAMES = {
     topaz: "Topázio",
@@ -140,6 +180,10 @@
     DEFAULT_SLOTS,
     GEM_ORDER,
     DEFAULT_GEMS,
+    HIGH_GEM_STAGES,
+    HIGH_GEM_STORAGE_DEFAULTS,
+    getHighGemStage,
+    resolveHighGemSettings,
     GEM_PT_NAMES,
     GEM_TIER_LABELS,
     RARITY_LABELS,

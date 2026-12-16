@@ -14,7 +14,7 @@ function loadModules(files) {
   return context.window;
 }
 
-test('fusion batches agrupam slots/raridades e ignoram equipados, bloqueados e Celestial inválido', () => {
+test('fusion batches agrupam slots/raridades e ignoram equipados, bloqueados e lotes incompletos', () => {
   const w = loadModules(['constants.js', 'helpers-core.js', 'helpers-scrolls.js', 'fusion.js']);
   const marked = [];
   const unavailable = new Set(['locked-armor']);

@@ -85,7 +85,9 @@
 
     locks.isUpgradingStats = true;
     try {
-      while (ctx.getState().autoStatLevelUp && ctx.isEpochCurrent(epoch)) {
+      for (let attempt = 0; attempt < 50 && ctx.getState().autoStatLevelUp && ctx.isEpochCurrent(epoch); attempt++) {
+        if (!ctx.getState().lastCharacterSnapshot) break;
+        currentCharacter = ctx.getState().lastCharacterSnapshot;
         const currentState = ctx.getState();
         const candidate = pickNextAffordableStat(
           currentCharacter,
@@ -133,7 +135,7 @@
           response: result.body
         });
 
-        const updatedCharacter = extractCharacterSnapshot(result.body);
+        const updatedCharacter = ctx.getState().lastCharacterSnapshot;
         if (!updatedCharacter) {
           ctx.logInfo(
             "Resposta do upgrade não trouxe snapshot atualizado de gold/statCosts; aguardando próximo GET."
@@ -141,10 +143,10 @@
           break;
         }
 
+        if (updatedCharacter.gold === currentCharacter.gold &&
+            JSON.stringify(updatedCharacter.statCosts) === JSON.stringify(currentCharacter.statCosts)) break;
         currentCharacter = updatedCharacter;
-        if (ctx.isEpochCurrent(epoch)) {
-          ctx.setState({ lastCharacterSnapshot: updatedCharacter });
-        }
+
       }
     } finally {
       locks.isUpgradingStats = false;

@@ -6,7 +6,9 @@
   const {
     DEFAULT_STATS,
     DEFAULT_SLOTS,
-    DEFAULT_GEMS,
+    HIGH_GEM_STORAGE_DEFAULTS,
+    HIGH_GEM_STAGES,
+    resolveHighGemSettings,
     MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
     DEFAULT_ITEM_SCROLL_MAP,
     DEFAULT_GEM_SCROLL_MAP,
@@ -14,7 +16,7 @@
   } = window.RiftStreamConstants;
 
   const { clampRarity, getRarityName } = window.RiftStreamHelpersCore;
-  const { state, locks, botCtx, logInfo, logError } = window.RiftStreamContentState;
+  const { state, logInfo, logError } = window.RiftStreamContentState;
   const { applyBackgroundPollingState } = window.RiftStreamContentPolling;
 
   /**
@@ -52,6 +54,7 @@
    * @returns {Promise<Record<string, unknown>>} Dados carregados.
    */
   function readStorageLocal(storageArea, defaults) {
+    if (typeof browser !== "undefined" && storageArea === browser.storage.local) return storageArea.get(defaults);
     return new Promise((resolve, reject) => {
       let settled = false;
       try {
@@ -122,6 +125,8 @@
       logInfo(`Fusão automática de itens alterada para: ${state.autoFuse}`);
     }
 
+    if (changes.fuseSlotsEnabled) state.fuseSlotsEnabled = { ...DEFAULT_SLOTS, ...(changes.fuseSlotsEnabled.newValue || {}) };
+
     if (changes.maxFuseRarity) {
       const parsed = Number(changes.maxFuseRarity.newValue);
       if (!Number.isNaN(parsed)) {
@@ -146,11 +151,6 @@
       }
     }
 
-    if (changes.useHighGemLuckScroll) {
-      state.useHighGemLuckScroll = Boolean(changes.useHighGemLuckScroll.newValue);
-      logInfo(`Uso de Pergaminho de Sorte (gemas tier alto) alterado para: ${state.useHighGemLuckScroll}`);
-    }
-
     if (changes.allowAnyScrollEverywhere) {
       state.allowAnyScrollEverywhere = Boolean(changes.allowAnyScrollEverywhere.newValue);
       logInfo(`Usar qualquer pergaminho em fusão compatível: ${state.allowAnyScrollEverywhere}`);
@@ -169,32 +169,16 @@
     if (changes.autoGemCombine) {
       state.autoGemCombine = Boolean(changes.autoGemCombine.newValue);
       logInfo(`Fusão automática de gemas alterada para: ${state.autoGemCombine}`);
-      if (state.autoGemCombine && state.lastCharacterSnapshot && !state.isReloadingOn401) {
-        window.RiftStreamGemsLow.runGemCombineAll(
-          state.lastCharacterSnapshot,
-          state.characterEpoch,
-          botCtx,
-          locks
-        );
-      }
+
     }
 
-    if (changes.autoHighTierGems) {
-      state.autoHighTierGems = Boolean(changes.autoHighTierGems.newValue);
-      logInfo(`Gemas de tier superior alteradas para: ${state.autoHighTierGems}`);
-      if (state.autoHighTierGems && state.lastCharacterSnapshot && !state.isReloadingOn401) {
-        window.RiftStreamGemsHigh.runHighTierGemsLoop(
-          state.lastCharacterSnapshot,
-          state.characterEpoch,
-          botCtx,
-          locks
-        );
+    // Cada estágio atualiza exclusivamente suas próprias preferências.
+    for (const stage of Object.values(HIGH_GEM_STAGES)) {
+      if (changes[stage.enabled]) state[stage.enabled] = Boolean(changes[stage.enabled].newValue);
+      if (changes[stage.scroll]) state[stage.scroll] = Boolean(changes[stage.scroll].newValue);
+      if (changes[stage.filter]) {
+        state[stage.filter] = resolveHighGemSettings({ [stage.filter]: changes[stage.filter].newValue })[stage.filter];
       }
-    }
-
-    if (changes.highGemsEnabled) {
-      state.highGemsEnabled = { ...DEFAULT_GEMS, ...(changes.highGemsEnabled.newValue || {}) };
-      logInfo("Pedras para tier superior atualizadas:", state.highGemsEnabled);
     }
 
     if (changes.autoEnhance) {
@@ -218,34 +202,22 @@
     if (changes.autoStatLevelUp) {
       state.autoStatLevelUp = Boolean(changes.autoStatLevelUp.newValue);
       logInfo(`Level up automático de stats alterado para: ${state.autoStatLevelUp}`);
-      if (state.autoStatLevelUp && state.lastCharacterSnapshot && !state.isReloadingOn401) {
-        window.RiftStreamStats.runStatUpgradeLoop(
-          state.lastCharacterSnapshot,
-          state.characterEpoch,
-          botCtx,
-          locks
-        );
-      }
+
     }
 
     if (changes.statsEnabled) {
       state.statsEnabled = { ...DEFAULT_STATS, ...(changes.statsEnabled.newValue || {}) };
       logInfo("Atributos habilitados para level up atualizados:", state.statsEnabled);
-      if (state.autoStatLevelUp && state.lastCharacterSnapshot && !state.isReloadingOn401) {
-        window.RiftStreamStats.runStatUpgradeLoop(
-          state.lastCharacterSnapshot,
-          state.characterEpoch,
-          botCtx,
-          locks
-        );
-      }
+
     }
 
     if (changes.autoMissions) {
       state.autoMissions = Boolean(changes.autoMissions.newValue);
       logInfo(`Resgate automático de missões alterado para: ${state.autoMissions}`);
-      applyBackgroundPollingState();
+      if (state.autoMissions) window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     }
+    applyBackgroundPollingState();
+    if (state.lastCharacterSnapshot) void window.RiftStreamContentMain?.runCharacterCycle();
   }
 
   /**
@@ -256,16 +228,15 @@
   function initStorageSync(onReady) {
     const defaults = {
       autoFuse: false,
+      fuseSlotsEnabled: DEFAULT_SLOTS,
       maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
       useLuckScroll: false,
       minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-      useHighGemLuckScroll: false,
       allowAnyScrollEverywhere: false,
       itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
       gemScrollMap: DEFAULT_GEM_SCROLL_MAP,
       autoGemCombine: false,
-      autoHighTierGems: false,
-      highGemsEnabled: DEFAULT_GEMS,
+      ...HIGH_GEM_STORAGE_DEFAULTS,
       autoEnhance: false,
       enhanceSlotsEnabled: DEFAULT_SLOTS,
       maxDonorRarity: 1,
@@ -286,6 +257,7 @@
     readStorageLocal(storageArea, defaults)
       .then((stored) => {
         state.autoFuse = Boolean(stored.autoFuse);
+        state.fuseSlotsEnabled = { ...DEFAULT_SLOTS, ...(stored.fuseSlotsEnabled || {}) };
         state.maxFuseRarity = clampRarity(stored.maxFuseRarity, DEFAULT_MAX_FUSE_RARITY);
         state.useLuckScroll = Boolean(stored.useLuckScroll);
         const parsedScrollRarity = Number(stored.minScrollRarity);
@@ -295,13 +267,11 @@
               MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
               clampRarity(parsedScrollRarity, MIN_ELIGIBLE_ITEM_SCROLL_RARITY)
             );
-        state.useHighGemLuckScroll = Boolean(stored.useHighGemLuckScroll);
         state.allowAnyScrollEverywhere = Boolean(stored.allowAnyScrollEverywhere);
         state.itemScrollMap = { ...DEFAULT_ITEM_SCROLL_MAP, ...(stored.itemScrollMap || {}) };
         state.gemScrollMap = { ...DEFAULT_GEM_SCROLL_MAP, ...(stored.gemScrollMap || {}) };
         state.autoGemCombine = Boolean(stored.autoGemCombine);
-        state.autoHighTierGems = Boolean(stored.autoHighTierGems);
-        state.highGemsEnabled = { ...DEFAULT_GEMS, ...(stored.highGemsEnabled || {}) };
+        Object.assign(state, resolveHighGemSettings(stored));
         state.autoEnhance = Boolean(stored.autoEnhance);
         state.enhanceSlotsEnabled = { ...DEFAULT_SLOTS, ...(stored.enhanceSlotsEnabled || {}) };
         state.maxConsumedRarity = clampRarity(stored.maxDonorRarity, 1);
@@ -328,7 +298,27 @@
     }
   }
 
+  /**
+   * Persiste somente a flag de missões e interrompe o polling imediatamente.
+   * @returns {Promise<void>}
+   */
+  async function disableMissions() {
+    state.autoMissions = false;
+    applyBackgroundPollingState();
+    const storage = getLocalStorageArea();
+    if (!storage) return;
+    if (typeof browser !== "undefined" && storage === browser.storage.local) {
+      await storage.set({ autoMissions: false });
+    } else {
+      await new Promise((resolve, reject) => storage.set({ autoMissions: false }, () => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(error); else resolve();
+      }));
+    }
+  }
+
   window.RiftStreamContentStorage = {
+    disableMissions,
     initStorageSync
   };
 })();

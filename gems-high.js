@@ -3,8 +3,8 @@
  * @module RiftStreamGemsHigh
  */
 (() => {
-  const { GEM_ORDER, GEM_PT_NAMES, REQUIRED_HIGH_GEM_COUNT } = window.RiftStreamConstants;
-  const { formatGemTierLabel, extractCharacterSnapshot } = window.RiftStreamHelpersCore;
+  const { GEM_ORDER, GEM_PT_NAMES, REQUIRED_HIGH_GEM_COUNT, getHighGemStage } = window.RiftStreamConstants;
+  const { formatGemTierLabel, resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;
   const {
     extractAvailableScrollPool,
     pickScrollFromPool,
@@ -42,7 +42,7 @@
     let hasInspectableGems = false;
 
     const addEntry = (type, tier, qty, meta = {}) => {
-      if (!type || typeof tier !== "number" || Number.isNaN(tier)) return;
+      if (!GEM_ORDER.includes(String(type).toLowerCase()) || !Number.isInteger(tier) || tier < 1 || tier > 6) return;
       const normalizedType = String(type).toLowerCase();
       const amount = typeof qty === "number" && !Number.isNaN(qty) ? qty : 1;
       const key = `${normalizedType}::${tier}`;
@@ -66,6 +66,7 @@
 
     const rawGems = character?.gems ?? character?.character?.gems;
     if (Array.isArray(rawGems)) {
+      hasInspectableGems = true;
       for (const g of rawGems) {
         if (!g || typeof g !== "object") continue;
         addEntry(
@@ -76,6 +77,7 @@
         );
       }
     } else if (rawGems && typeof rawGems === "object") {
+      hasInspectableGems = true;
       for (const [key, val] of Object.entries(rawGems)) {
         const lowerKey = key.toLowerCase();
         if (!GEM_ORDER.includes(lowerKey)) continue;
@@ -106,162 +108,107 @@
       }
     }
 
+    if (!hasInspectableGems && Array.isArray(character?.items)) {
+      for (const item of character.items) {
+        if (!item || item.equipped || !(item.slot === "gem" || item.type === "gem" || item.kind === "gem" || item.gemType)) continue;
+        addEntry(resolveGemTypeFromEntry(item), Number(item.tier ?? item.level ?? item.rarity),
+          Number(item.count ?? item.quantity ?? 1), item);
+      }
+    }
     return { hasInspectableGems, entries };
   }
 
   /**
-   * Converte o parâmetro `fromTier` da API no tier de inventário consumido.
-   * @param {number} fromTier `0` (Perfeita -> Suprema) ou `5` (Suprema -> Prismática).
-   * @returns {number|null} Tier consumido (`4` ou `5`).
-   */
-  function getRequiredInventoryTierForSupremeFromTier(fromTier) {
-    if (fromTier === 0) return 4;
-    if (fromTier === 5) return 5;
-    return null;
-  }
-
-  /**
-   * Executa o loop round-robin de criação de gemas Supremas e Prismáticas.
-   * @param {Object} character Snapshot do personagem.
+   * Executa somente um estágio de fusão em rotação, relendo inventário, filtro e
+   * pergaminhos antes de cada tentativa. Ambos os estágios compartilham a mesma trava.
+   * @param {number} fromTier 0 = Perfeita → Suprema; 5 = Suprema → Prismática.
    * @param {number} epoch Época atual da sessão.
    * @param {Object} ctx Contexto compartilhado do bot.
    * @param {{ isCombiningHighGems: boolean }} locks Controle de concorrência.
    * @returns {Promise<void>}
    */
-  async function runHighTierGemsLoop(character, epoch, ctx, locks) {
-    const state = ctx.getState();
-    if (!state.autoHighTierGems || !ctx.isEpochCurrent(epoch)) return;
-    if (locks.isCombiningHighGems) return;
+  async function runHighGemStage(fromTier, epoch, ctx, locks) {
+    const stage = getHighGemStage(fromTier);
+    if (!stage || !ctx.getState()[stage.enabled] || !ctx.isEpochCurrent(epoch) || locks.isCombiningHighGems) return;
+    const totalGems = GEM_ORDER.length;
+    const startIndex = ctx.getState()[stage.index] || 0;
+    let nextIndex = (startIndex + 1) % totalGems;
 
     locks.isCombiningHighGems = true;
     try {
-      const tiersToAttempt = [0, 5];
-      const totalGems = GEM_ORDER.length;
-      const snap = extractCharacterSnapshot(character) || state.lastCharacterSnapshot;
-      let currentGold = typeof snap?.gold === "number" ? snap.gold : null;
-      const { hasInspectableGems, entries } = collectGemInventoryMap(
-        character || state.lastCharacterSnapshot
-      );
-      const scrollPool = extractAvailableScrollPool(character || state.lastCharacterSnapshot, ctx);
-      const reservedScrollCounts = new Map();
-      const explicitFilter = hasAnyExplicitHighGemSelected(state.highGemsEnabled);
-      const startIndex = state.highGemRoundRobinIndex;
-      let nextRoundRobinIndex = (startIndex + 1) % totalGems;
-
       for (let offset = 0; offset < totalGems; offset++) {
-        if (!ctx.getState().autoHighTierGems || !ctx.isEpochCurrent(epoch)) break;
-
+        const state = ctx.getState();
+        if (!state[stage.enabled] || !ctx.isEpochCurrent(epoch)) break;
         const idx = (startIndex + offset) % totalGems;
         const gemType = GEM_ORDER[idx];
+        if (!isHighGemSelectedForRoundRobin(gemType, state[stage.filter])) continue;
 
-        if (!isHighGemSelectedForRoundRobin(gemType, state.highGemsEnabled)) {
-          if (explicitFilter) {
-            ctx.logInfo(
-              `Gema [${GEM_PT_NAMES[gemType] || gemType}] pulada: não selecionada no filtro de gemas de tier superior.`
-            );
-          }
-          continue;
+        const latest = state.lastCharacterSnapshot;
+        if (!latest) return;
+        const { hasInspectableGems, entries } = collectGemInventoryMap(latest);
+        if (!hasInspectableGems) return;
+        const gemEntry = entries.get(`${gemType}::${stage.inputTier}`);
+        if (!gemEntry || gemEntry.count < REQUIRED_HIGH_GEM_COUNT) continue;
+        if (Number.isFinite(gemEntry.combineCost) && latest.gold < gemEntry.combineCost) continue;
+
+        const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${gemEntry.name || formatGemTierLabel(gemType, stage.inputTier)} -> ${formatGemTierLabel(gemType, stage.outputTier)}`;
+        const reservedScrollCounts = new Map();
+        const pickedScroll = pickScrollFromPool(extractAvailableScrollPool(latest, ctx),
+          getAllowedScrollForHighGem(fromTier, ctx), reservedScrollCounts, ctx);
+        const scrollItemId = pickedScroll?.id || null;
+        const payload = { type: gemType, scrollItemId, fromTier };
+        const scrollNote = pickedScroll ? ` [scroll: ${pickedScroll.name}]` : "";
+
+        const res = await ctx.postAndWait("RIFTSTREAM_GEM_SUPREME_EXECUTE",
+          "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT", { payload }, 10000, epoch);
+        // Libera a reserva somente na mesma época; a troca já limpa a anterior.
+        if (!ctx.isEpochCurrent(epoch)) return;
+        if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
+        if (ctx.checkUnauthorizedResult(res) || res.aborted) return;
+        if (res.error || !res.ok) {
+          ctx.logError(`Fusão de gema [${stageLabel}]${scrollNote} interrompida:`, res.error || res.body);
+          return;
         }
-
-        for (const fromTier of tiersToAttempt) {
-          if (!ctx.getState().autoHighTierGems || !ctx.isEpochCurrent(epoch)) break;
-
-          const invTier = getRequiredInventoryTierForSupremeFromTier(fromTier);
-          const gemEntry =
-            typeof invTier === "number" ? entries.get(`${gemType}::${invTier}`) : null;
-          const sourceName =
-            gemEntry?.name ||
-            (typeof invTier === "number"
-              ? formatGemTierLabel(gemType, invTier)
-              : GEM_PT_NAMES[gemType] || gemType);
-          const targetName =
-            fromTier === 0
-              ? formatGemTierLabel(gemType, 5)
-              : formatGemTierLabel(gemType, 6);
-          const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${sourceName} -> ${targetName}`;
-
-          if (hasInspectableGems && typeof invTier === "number") {
-            const available = gemEntry?.count || 0;
-            if (available < REQUIRED_HIGH_GEM_COUNT) {
-              ctx.logInfo(
-                `Gema [${stageLabel}] pulada (tier ${invTier}): disponíveis=${available}, necessárias=${REQUIRED_HIGH_GEM_COUNT}${currentGold !== null ? `, gold=${currentGold}` : ""}.`
-              );
-              continue;
-            }
-          }
-
-          const combineCost =
-            typeof gemEntry?.combineCost === "number" ? gemEntry.combineCost : null;
-          if (currentGold !== null && combineCost !== null && currentGold < combineCost) {
-            ctx.logInfo(
-              `Gema [${stageLabel}] pulada: gold insuficiente (custo=${combineCost}, disponível=${currentGold}).`
-            );
-            continue;
-          }
-
-          const allowedScrollKey = getAllowedScrollForHighGem(fromTier, ctx);
-          const pickedScroll = pickScrollFromPool(
-            scrollPool,
-            allowedScrollKey,
-            reservedScrollCounts,
-            ctx
-          );
-          const scrollItemId = pickedScroll ? pickedScroll.id : null;
-          const payload = { type: gemType, scrollItemId, fromTier };
-          const scrollNote = pickedScroll ? ` [scroll: ${pickedScroll.name}]` : "";
-
-          const res = await ctx.postAndWait(
-            "RIFTSTREAM_GEM_SUPREME_EXECUTE",
-            "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
-            { payload },
-            10000,
-            epoch
-          );
-
-          if (ctx.checkUnauthorizedResult(res)) {
-            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
-            return;
-          }
-
-          if (!ctx.isEpochCurrent(epoch) || res.aborted) {
-            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
-            ctx.logInfo("Loop de gemas tier alto interrompido.");
-            return;
-          }
-
-          if (res.error) {
-            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
-            ctx.logError(`Falha de rede na fusão de gema [${stageLabel}]${scrollNote}:`, res.error);
-          } else if (res.ok) {
-            if (scrollItemId) ctx.markItemsConsumed([scrollItemId]);
-            if (currentGold !== null && combineCost !== null) {
-              currentGold = Math.max(0, currentGold - combineCost);
-            }
-            nextRoundRobinIndex = (idx + 1) % totalGems;
-            ctx.logInfo(`Fusão de gema [${stageLabel}]${scrollNote} enviada (HTTP ${res.status}):`, {
-              payload,
-              response: res.body
-            });
-          } else {
-            if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
-            ctx.logInfo(
-              `Gema [${stageLabel}]${scrollNote} não fundida/falhou (HTTP ${res.status}${currentGold !== null ? `, gold=${currentGold}` : ""}):`,
-              res.body
-            );
-          }
-        }
-      }
-
-      if (ctx.isEpochCurrent(epoch)) {
-        ctx.setState({ highGemRoundRobinIndex: nextRoundRobinIndex });
+        nextIndex = (idx + 1) % totalGems;
+        ctx.logInfo(`Fusão de gema [${stageLabel}]${scrollNote} enviada (HTTP ${res.status})`, {
+          payload, response: res.body
+        });
+        // A camada de estado já aplicou o snapshot da mutação, quando disponível.
+        if (!ctx.getState().lastCharacterSnapshot) return;
       }
     } finally {
+      if (ctx.isEpochCurrent(epoch)) ctx.setState({ [stage.index]: nextIndex });
       locks.isCombiningHighGems = false;
     }
   }
 
+  /**
+   * Executa exclusivamente Perfeita (4) → Suprema (5).
+   * @param {Object} character Snapshot inicial (a execução lê o mais recente no contexto).
+   * @param {number} epoch Época da sessão.
+   * @param {Object} ctx Contexto do bot.
+   * @param {Object} locks Travas compartilhadas.
+   * @returns {Promise<void>}
+   */
+  function runSupremeGemsLoop(character, epoch, ctx, locks) {
+    return runHighGemStage(0, epoch, ctx, locks);
+  }
+
+  /**
+   * Executa exclusivamente Suprema (5) → Prismática (6).
+   * @param {Object} character Snapshot inicial (a execução lê o mais recente no contexto).
+   * @param {number} epoch Época da sessão.
+   * @param {Object} ctx Contexto do bot.
+   * @param {Object} locks Travas compartilhadas.
+   * @returns {Promise<void>}
+   */
+  function runPrismaticGemsLoop(character, epoch, ctx, locks) {
+    return runHighGemStage(5, epoch, ctx, locks);
+  }
+
   window.RiftStreamGemsHigh = {
     collectGemInventoryMap,
-    runHighTierGemsLoop
+    runSupremeGemsLoop,
+    runPrismaticGemsLoop
   };
 })();

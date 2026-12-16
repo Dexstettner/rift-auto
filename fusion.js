@@ -3,7 +3,7 @@
  * @module RiftStreamFusion
  */
 (() => {
-  const { CELESTIAL_RARITY, DEFAULT_MAX_FUSE_RARITY } = window.RiftStreamConstants;
+  const { EQUIPMENT_SLOTS, DEFAULT_MAX_FUSE_RARITY } = window.RiftStreamConstants;
   const {
     clampRarity,
     supportsRarityForSlot,
@@ -30,10 +30,13 @@
    * Agrupa itens não equipados por slot e raridade normalizada e monta os lotes prontos para disparo.
    * @param {Object|Array} characterOrItems Objeto do personagem ou lista de itens.
    * @param {Object} ctx Contexto de estado e rastreamento do bot.
+   * @param {number} [limit=Infinity] Máximo de lotes a reservar.
    * @returns {FusionBatch[]} Lista de lotes elegíveis para fusão.
    */
-  function buildFusionBatches(characterOrItems, ctx) {
-    const { maxFuseRarity } = ctx.getState();
+  function buildFusionBatches(characterOrItems, ctx, limit = Infinity) {
+    const { maxFuseRarity, fuseSlotsEnabled = {} } = ctx.getState();
+    const explicit = EQUIPMENT_SLOTS.some(slot => fuseSlotsEnabled[slot]);
+    const seen = new Set();
     const items = Array.isArray(characterOrItems)
       ? characterOrItems
       : Array.isArray(characterOrItems?.items)
@@ -44,8 +47,9 @@
     const clampedMaxFuse = clampRarity(maxFuseRarity, DEFAULT_MAX_FUSE_RARITY);
 
     for (const item of items) {
-      if (!item || !item.id || !item.slot) continue;
-      if (item.equipped === true) continue;
+      if (!item || !item.id || !EQUIPMENT_SLOTS.includes(item.slot) || seen.has(item.id)) continue;
+      seen.add(item.id);
+      if (explicit && !fuseSlotsEnabled[item.slot]) continue;
       if (item.equipped === true || item.favorite === true) continue;
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
@@ -54,13 +58,9 @@
       if (Number.isNaN(rawRarity)) continue;
       if (!supportsRarityForSlot(rawRarity, item.slot)) continue;
 
-      const effectiveSlotMax =
-        item.slot === "weapon"
-          ? clampedMaxFuse
-          : Math.min(clampedMaxFuse, CELESTIAL_RARITY - 1);
 
       const fusionRarity = normalizeFusionRarity(rawRarity, item.slot);
-      if (typeof fusionRarity !== "number" || fusionRarity > effectiveSlotMax) continue;
+      if (typeof fusionRarity !== "number" || fusionRarity > clampedMaxFuse) continue;
 
       const requiredCount = getRequiredCountByFusionBucket(fusionRarity);
       if (!requiredCount) continue;
@@ -111,6 +111,7 @@
           scrollItemId,
           scrollName
         });
+        if (batches.length >= limit) break;
       }
     }
 

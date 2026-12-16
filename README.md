@@ -13,13 +13,15 @@ O **RiftStream Watcher** opera em dois contextos isolados que se comunicam via `
 
 ### Principais funcionalidades
 
-* **Fusão automática de itens (`fusion.js` + `helpers-scrolls.js`):** agrupa itens repetidos não equipados por slot (`armor`, `helmet`, `weapon`, `ring`) e raridade normalizada (com raridade *Celestial* restrita a armas e *Evento* agrupada no bucket de *Épico*), respeitando a raridade máxima configurada e permitindo anexar **Pergaminhos de Sorte** a partir de uma raridade mínima ou por mapeamento específico/livre.
+* **Fusão automática de itens (`fusion.js` + `helpers-scrolls.js`):** agrupa itens repetidos não equipados por slot (`armor`, `helmet`, `weapon`, `ring`) e raridade normalizada (com raridade *Celestial* disponível em todos os slots e *Evento* agrupada no bucket de *Épico*), respeitando o filtro independente de slots e a raridade máxima configurada e permitindo anexar **Pergaminhos de Sorte** a partir de uma raridade mínima ou por mapeamento específico/livre.
 * **Fusão automática de gemas (`gems-low.js` + `gems-high.js`):**
   * **Baixo tier (`combine-all`):** verifica se há ao menos 3 gemas iguais do mesmo tipo até o tier 3, consulta o preview e executa a combinação quando houver merges disponíveis e saldo suficiente.
-  * **Tier superior (*Suprema* e *Prismática*):** executa em rotação (*Round Robin*) por tipo de pedra (`topaz`, `sapphire`, `ruby`, `emerald`, `amethyst`), podendo filtrar pedras específicas e anexar **Pergaminhos de Sorte** nos estágios *Suprema* (`fromTier: 0`) e *Prismática* (`fromTier: 5`).
+  * **Supremas:** combina 4 Perfeitas do mesmo tipo (`fromTier: 0`).
+  * **Prismáticas:** combina 4 Supremas do mesmo tipo (`fromTier: 5`).
+  * Os dois estágios têm chaves de ativação, filtros de pedras, rotação e uso de pergaminhos independentes, usando o mesmo endpoint e o inventário atualizado.
 * **Upgrade automático de equipamentos (`enhance.js`):** aprimora itens equipados em rotação por slot (ou nos slots selecionados), consultando preview e sacrificando até 3 itens não equipados e não favoritados do mesmo slot dentro da raridade máxima configurada para doadores.
 * **Level up automático de atributos (`stats.js`):** aplica incrementos em rotação nos atributos selecionados (`str`, `vit`, `def`, `agi`, `luk`) enquanto o saldo de gold cobrir o custo informado em `statCosts`.
-* **Resgate automático de missões (`missions.js`):** identifica missões diárias e semanais concluídas e ainda não resgatadas (`done: true` e `claimed: false`) e dispara o resgate sequencial.
+* **Resgate automático de missões (`missions.js`):** identifica missões diárias e semanais concluídas e ainda não resgatadas (`done: true` e `claimed: false`) e dispara o resgate sequencial. Ao concluir e resgatar todas as diárias e semanais, desativa e persiste a opção.
 * **Polling em segundo plano e modo DEBUG (`content-polling.js`, `content-state.js`, `content-storage.js`):** mantém polling periódico quando a janela/aba perde foco ou fica oculta (incluindo intervalo dedicado para missões quando ativo) e exibe logs detalhados no console quando o **Modo DEBUG** está ligado.
 * **Interface escalável (`popup.html` & `popup.js`):** permite ajustar a escala visual do popup (`90%` a `130%`) e persistir todas as regras com suporte a `browser.storage.local` e fallback para `chrome.storage.local`.
 
@@ -82,3 +84,14 @@ Certifique-se de que todos os arquivos do pacote (`manifest.json`, `popup.html`,
 * `page-hook.js` — script injetado no contexto `MAIN` para interceptar `fetch`/`XMLHttpRequest`, capturar token `Authorization` e disparar chamadas autenticadas.
 * `popup.html` & `popup.js` — interface de configuração e persistência das preferências do usuário.
 * `icon128.png` — ícone da extensão.
+
+### Fusão independente de gemas de tier alto
+
+- Ative apenas **Supremas** para acumular gemas Suprema sem consumi-las na etapa Prismática.
+- Ative apenas **Prismáticas** para consumir as Supremas já existentes, sem fundir Perfeitas.
+- Ative ambos para executar os estágios sequencialmente, reaproveitando o snapshot atualizado de cada resposta.
+- Escolha os tipos de pedra e pergaminhos separadamente. Sem seleção de pedra, todos os tipos participam daquele estágio.
+- Ao atualizar, o antigo toggle e os antigos filtros são usados como valores iniciais de ambos os estágios apenas quando as novas preferências ainda não existem. Alterações novas são independentes.
+- A opção global de qualquer pergaminho respeita o toggle desativado e a escolha "Não usar pergaminho" de cada estágio.
+
+A opção de forja usa seu próprio mapa de slots, independente de aprimoramento. Nenhuma seleção significa todos os slots. Ao concluir as missões, reative a opção manualmente quando houver novas missões.

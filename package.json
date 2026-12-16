@@ -1,7 +1,7 @@
 {
   "name": "riftstream-watcher",
   "private": true,
-  "version": "2.1.2",
+  "version": "2.3.0",
   "description": "Ferramentas auxiliares para a plataforma RiftStream",
   "scripts": {
     "test": "node --test tests/*.test.cjs",

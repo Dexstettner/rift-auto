@@ -10,7 +10,7 @@
     RARITY_LABELS,
     MIN_RARITY,
     MAX_RARITY,
-    CELESTIAL_RARITY,
+    EQUIPMENT_SLOTS,
     DEFAULT_MAX_FUSE_RARITY
   } = window.RiftStreamConstants;
 
@@ -22,21 +22,20 @@
    */
   function clampRarity(value, fallback = DEFAULT_MAX_FUSE_RARITY) {
     const num = Number(value);
-    if (Number.isNaN(num)) return fallback;
-    return Math.min(MAX_RARITY, Math.max(MIN_RARITY, num));
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(MAX_RARITY, Math.max(MIN_RARITY, Math.trunc(num)));
   }
 
   /**
    * Verifica se uma raridade é suportada para determinado slot de equipamento.
-   * Raridade Celestial (8) é exclusiva de armas (`weapon`).
+   * Celestial (8) é permitida em todos os slots de equipamento.
    * @param {number} rarity Raridade do item.
    * @param {string} slot Slot do item (`weapon`, `armor`, `helmet`, `ring`).
    * @returns {boolean} Verdadeiro se o slot suportar a raridade.
    */
   function supportsRarityForSlot(rarity, slot) {
-    if (typeof rarity !== "number" || Number.isNaN(rarity)) return false;
-    if (rarity === CELESTIAL_RARITY) return slot === "weapon";
-    return rarity >= MIN_RARITY && rarity < CELESTIAL_RARITY;
+    return Number.isInteger(rarity) && rarity >= MIN_RARITY && rarity <= MAX_RARITY &&
+      (slot == null || EQUIPMENT_SLOTS.includes(slot));
   }
 
   /**
@@ -65,13 +64,12 @@
   /**
    * Normaliza raridade para agrupamento de fusão (Evento=5 agrupa no bucket de Épico=3).
    * @param {number} rarity Raridade original do item.
-   * @param {string|null} [slot=null] Slot opcional para validar exclusividade de arma.
+   * @param {string|null} [slot=null] Slot opcional para validação de equipamento.
    * @returns {number|null} Raridade de fusão normalizada ou `null` se inválida.
    */
   function normalizeFusionRarity(rarity, slot = null) {
-    if (typeof rarity !== "number" || Number.isNaN(rarity)) return null;
+    if (!supportsRarityForSlot(rarity, slot)) return null;
     if (rarity === 5) return 3;
-    if (rarity === CELESTIAL_RARITY && slot && slot !== "weapon") return null;
     return rarity;
   }
 
@@ -121,6 +119,16 @@
       return data.character;
     }
     return null;
+  }
+
+  /**
+   * Reconhece apenas snapshots completos de inventário, sem confundir respostas de preview.
+   * @param {unknown} data Resposta direta ou envelopada em character.
+   * @returns {Object|null} Snapshot utilizável para operações de inventário.
+   */
+  function extractInventorySnapshot(data) {
+    const snapshot = Array.isArray(data?.items) ? data : data?.character;
+    return snapshot && Number.isFinite(snapshot.gold) && Array.isArray(snapshot.items) ? snapshot : null;
   }
 
   /**
@@ -186,6 +194,7 @@
     getRequiredCountByFusionBucket,
     formatFusionLabel,
     extractCharacterSnapshot,
+    extractInventorySnapshot,
     extractGoldOnly,
     isPageUnfocusedOrHidden,
     resolveGemTypeFromEntry

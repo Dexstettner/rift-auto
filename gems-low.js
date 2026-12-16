@@ -74,7 +74,9 @@
         ? character.character.items
         : [];
 
-    for (const item of items) {
+    // A representação gems é prioritária: items pode repetir a mesma quantidade.
+    if (rawGems && typeof rawGems === "object") hasInspectableEntries = true;
+    for (const item of (hasInspectableEntries ? [] : items)) {
       if (!item || typeof item !== "object" || item.equipped === true) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 

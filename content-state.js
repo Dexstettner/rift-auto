@@ -6,7 +6,7 @@
   const {
     DEFAULT_STATS,
     DEFAULT_SLOTS,
-    DEFAULT_GEMS,
+    resolveHighGemSettings,
     MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
     DEFAULT_ITEM_SCROLL_MAP,
     DEFAULT_GEM_SCROLL_MAP,
@@ -17,16 +17,15 @@
   const state = {
     debug: false,
     autoFuse: false,
+    fuseSlotsEnabled: { ...DEFAULT_SLOTS },
     maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
     useLuckScroll: false,
     minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-    useHighGemLuckScroll: false,
     allowAnyScrollEverywhere: false,
     itemScrollMap: { ...DEFAULT_ITEM_SCROLL_MAP },
     gemScrollMap: { ...DEFAULT_GEM_SCROLL_MAP },
     autoGemCombine: false,
-    autoHighTierGems: false,
-    highGemsEnabled: { ...DEFAULT_GEMS },
+    ...resolveHighGemSettings(),
     autoEnhance: false,
     enhanceSlotsEnabled: { ...DEFAULT_SLOTS },
     maxConsumedRarity: 1,
@@ -35,9 +34,13 @@
     autoMissions: false,
     statRoundRobinIndex: 0,
     enhanceRoundRobinIndex: 0,
-    highGemRoundRobinIndex: 0,
+    supremeGemRoundRobinIndex: 0,
+    prismaticGemRoundRobinIndex: 0,
     characterEpoch: 0,
     isReloadingOn401: false,
+    switching: false,
+    snapshotSeq: -1,
+    snapshotRevision: undefined,
     lastCharacterSnapshot: null
   };
 
@@ -51,6 +54,8 @@
 
   const inflightItemIds = new Set();
   const consumedItemIds = new Set();
+  const rejectedItemIds = new Set();
+  let recoveryTimer = null;
   const inflightTimers = new Map();
   const pendingMessageResolvers = new Map();
   let operationQueue = Promise.resolve();
@@ -92,6 +97,8 @@
   function clearAllTrackingState() {
     inflightItemIds.clear();
     consumedItemIds.clear();
+    rejectedItemIds.clear();
+    clearTimeout(recoveryTimer); recoveryTimer = null;
     for (const timer of inflightTimers.values()) {
       clearTimeout(timer);
     }
@@ -106,6 +113,7 @@
   function cancelPendingWaits(reason = "Operação interrompida") {
     for (const [requestId, pending] of pendingMessageResolvers.entries()) {
       pendingMessageResolvers.delete(requestId);
+      clearTimeout(pending.timer);
       pending.resolve({ status: 0, ok: false, aborted: true, body: null, error: reason });
     }
   }
@@ -160,10 +168,15 @@
         : state.characterEpoch + 1;
 
     state.characterEpoch = nextEpoch;
+    state.switching = true;
+    state.snapshotSeq = -1;
+    state.snapshotRevision = undefined;
+    uncertainMutationPending = false;
     state.lastCharacterSnapshot = null;
     state.statRoundRobinIndex = 0;
     state.enhanceRoundRobinIndex = 0;
-    state.highGemRoundRobinIndex = 0;
+    state.supremeGemRoundRobinIndex = 0;
+    state.prismaticGemRoundRobinIndex = 0;
 
     clearAllTrackingState();
     cancelPendingWaits("Chamada em /api/me/character/switch interrompeu chamadas encadeadas.");
@@ -180,7 +193,7 @@
    * @returns {boolean} Verdadeiro se a época estiver ativa.
    */
   function isEpochCurrent(epoch) {
-    return !state.isReloadingOn401 && epoch === state.characterEpoch;
+    return !state.isReloadingOn401 && !state.switching && epoch === state.characterEpoch;
   }
 
   /**
@@ -190,7 +203,7 @@
    */
   function isItemUnavailable(itemId) {
     if (!itemId) return true;
-    return inflightItemIds.has(itemId) || consumedItemIds.has(itemId);
+    return inflightItemIds.has(itemId) || consumedItemIds.has(itemId) || rejectedItemIds.has(itemId);
   }
 
   /**
@@ -248,13 +261,113 @@
    */
   function syncConsumedIdsWithFreshItems(items) {
     if (!Array.isArray(items)) return;
-    consumedItemIds.clear();
     // Um snapshot obtido novamente do servidor reconcilia operações cujo resultado ficou desconhecido.
     uncertainMutationPending = false;
     const presentIds = new Set(items.filter((i) => i && i.id).map((i) => i.id));
+    consumedItemIds.clear();
+    for (const id of rejectedItemIds) { if (!presentIds.has(id)) rejectedItemIds.delete(id); }
     for (const id of Array.from(inflightItemIds)) {
       if (!presentIds.has(id)) releaseItemsInflight([id]);
     }
+  }
+
+  /** @returns {Object[]} Itens e consumíveis da última resposta válida. */
+  function inventoryEntries() {
+    const snapshot = state.lastCharacterSnapshot;
+    return [...(snapshot?.items || []), ...(Array.isArray(snapshot?.consumables) ? snapshot.consumables : [])];
+  }
+
+  /**
+   * Aplica snapshot completo e atual, inclusive vindo de POST bem-sucedido.
+   * @param {unknown} body Resposta da API.
+   * @param {number} epoch Época de origem.
+   * @param {number} seq Ordem de início da requisição.
+   * @param {number} revision Revisão de inventário do hook.
+   * @returns {boolean} Se o snapshot foi aceito.
+   */
+  function acceptSnapshot(body, epoch, seq, revision) {
+    const snapshot = window.RiftStreamHelpersCore.extractInventorySnapshot(body);
+    if (!snapshot || !isEpochCurrent(epoch) || !Number.isSafeInteger(seq) || seq <= state.snapshotSeq) return false;
+    state.lastCharacterSnapshot = snapshot;
+    state.snapshotSeq = seq;
+    state.snapshotRevision = revision;
+    syncConsumedIdsWithFreshItems(inventoryEntries());
+    return true;
+  }
+
+  /** Invalida inventário quando não há confirmação autoritativa do resultado. */
+  function invalidateSnapshot() {
+    state.lastCharacterSnapshot = null;
+    uncertainMutationPending = true;
+    // Sem snapshot completo, uma única reconciliação adiada; não repete o POST.
+    if (!recoveryTimer && (state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems || state.autoPrismaticGems || state.autoStatLevelUp)) {
+      const epoch = state.characterEpoch;
+      recoveryTimer = setTimeout(() => {
+        recoveryTimer = null;
+        if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot)
+          window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
+      }, 1000);
+    }
+  }
+
+  /**
+   * Revalida IDs e configurações imediatamente antes de enviar, não ao montar a fila.
+   * @param {string} type Comando.
+   * @param {Object} extra Campos do comando.
+   * @returns {boolean} Se ainda pode executar.
+   */
+  function validateOperation(type, extra) {
+    const p = extra.payload || {};
+    const C = window.RiftStreamConstants, H = window.RiftStreamHelpersCore;
+    const flags = { RIFTSTREAM_TRIGGER_FUSE: "autoFuse", RIFTSTREAM_ENHANCE_PREVIEW: "autoEnhance",
+      RIFTSTREAM_ENHANCE_EXECUTE: "autoEnhance", RIFTSTREAM_TRIGGER_STAT_UPGRADE: "autoStatLevelUp",
+      RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW: "autoGemCombine",
+      RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE: "autoGemCombine", RIFTSTREAM_MISSIONS_CLAIM: "autoMissions" };
+    if (flags[type] && !state[flags[type]]) return false;
+    if (type === "RIFTSTREAM_MISSIONS_CLAIM" || type === "RIFTSTREAM_MISSIONS_FETCH") return true;
+    if (!Object.hasOwn(flags, type) && type !== "RIFTSTREAM_GEM_SUPREME_EXECUTE") return false;
+    if (!state.lastCharacterSnapshot || uncertainMutationPending) return false;
+    const items = inventoryEntries();
+    const find = id => items.find(item => item?.id === id);
+    const donor = id => { const i = find(id); return i && !i.equipped && !i.favorite && !consumedItemIds.has(id) && !rejectedItemIds.has(id); };
+    const selected = (map, slot) => !Object.values(map).some(Boolean) || Boolean(map[slot]);
+    if (type === "RIFTSTREAM_TRIGGER_FUSE") {
+      if (!Array.isArray(p.itemIds) || new Set(p.itemIds).size !== p.itemIds.length ||
+          !selected(state.fuseSlotsEnabled, extra.slot) || extra.rarity > state.maxFuseRarity ||
+          p.itemIds.length !== H.getRequiredCountByFusionBucket(extra.rarity) ||
+          !p.itemIds.every(id => donor(id) && find(id).slot === extra.slot &&
+             H.normalizeFusionRarity(Number(find(id).rarity), extra.slot) === extra.rarity)) return false;
+    }
+    if (type.startsWith("RIFTSTREAM_ENHANCE_")) {
+      const target = find(p.targetId);
+      if (!target?.equipped || !selected(state.enhanceSlotsEnabled, target.slot) ||
+          !Array.isArray(p.donorIds) || !p.donorIds.length || p.donorIds.length > C.MAX_CONSUMED_PER_BATCH ||
+          new Set(p.donorIds).size !== p.donorIds.length || !p.donorIds.every(id => donor(id) &&
+            find(id).slot === target.slot && Number(find(id).rarity) <= state.maxConsumedRarity)) return false;
+    }
+    if (p.scrollItemId) {
+      const scroll = find(p.scrollItemId);
+      const S = window.RiftStreamHelpersScrolls;
+      const config = S.resolveLuckScrollConfig(scroll);
+      const allowed = type === "RIFTSTREAM_TRIGGER_FUSE" ? S.getAllowedScrollForItemFusion(extra.rarity, extra.slot, botCtx)
+        : S.getAllowedScrollForHighGem(p.fromTier, botCtx);
+      if (!donor(p.scrollItemId) || !config || Number(scroll.count ?? scroll.quantity ?? 1) <= 0 ||
+          allowed === "none" || (allowed !== "any" && allowed !== config.key)) return false;
+    }
+    if (type === "RIFTSTREAM_GEM_SUPREME_EXECUTE") {
+      const gems = window.RiftStreamGemsHigh.collectGemInventoryMap(state.lastCharacterSnapshot);
+      const stage = C.getHighGemStage(p.fromTier);
+      if (!stage || !state[stage.enabled] || !C.GEM_ORDER.includes(p.type) || !selected(state[stage.filter], p.type)) return false;
+      const entry = gems.entries.get(p.type + "::" + stage.inputTier);
+      if (!entry || entry.count < C.REQUIRED_HIGH_GEM_COUNT ||
+          (Number.isFinite(entry.combineCost) && entry.combineCost > state.lastCharacterSnapshot.gold)) return false;
+    }
+    if (type === "RIFTSTREAM_TRIGGER_STAT_UPGRADE") {
+      const cost = state.lastCharacterSnapshot.statCosts?.[extra.stat];
+      if (!selected(state.statsEnabled, extra.stat) || !Number.isFinite(cost) || cost <= 0 ||
+          cost > state.lastCharacterSnapshot.gold) return false;
+    }
+    return true;
   }
 
   /**
@@ -275,7 +388,7 @@
   ) {
     return enqueueOperation(() => new Promise((resolve) => {
       const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType) || requestType === "RIFTSTREAM_GEM_SUPREME_EXECUTE";
-      if (mutatingRequest && uncertainMutationPending) {
+      if (mutatingRequest && uncertainMutationPending && !requestType.endsWith("CLAIM")) {
         resolve({ status: 0, ok: false, aborted: true, outcomeUnknown: true, error: "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior." });
         return;
       }
@@ -290,15 +403,20 @@
         return;
       }
 
+      if (!validateOperation(requestType, extraPayload)) {
+        resolve({ status: 0, ok: false, aborted: true, error: "Dados ou configuração obsoletos; operação cancelada." });
+        return;
+      }
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-      pendingMessageResolvers.set(requestId, { expectedType: resultType, epoch, resolve });
+      const pending = { expectedType: resultType, epoch, resolve, requestType, mutatingRequest, extraPayload };
+      pendingMessageResolvers.set(requestId, pending);
 
-      window.postMessage({ ...extraPayload, type: requestType, requestId, epoch }, window.location.origin);
+      window.postMessage({ ...extraPayload, type: requestType, requestId, epoch, snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision }, window.location.origin);
 
-      setTimeout(() => {
+      pending.timer = setTimeout(() => {
         if (pendingMessageResolvers.has(requestId)) {
           pendingMessageResolvers.delete(requestId);
-          if (mutatingRequest) uncertainMutationPending = true;
+          if (mutatingRequest) invalidateSnapshot();
           resolve({
             status: 0,
             ok: false,
@@ -326,11 +444,25 @@
         return true;
       }
       pendingMessageResolvers.delete(msg.requestId);
+      clearTimeout(pending.timer);
       if (Number(msg.status) === 401) {
         // Resolve before invalidating the session; otherwise this request can stall the serial queue.
         pending.resolve(msg);
         handleUnauthorized401({ status: 401, body: msg.body, requestType: msg.type });
         return true;
+      }
+      if (isEpochCurrent(pending.epoch)) {
+        if (/item não encontrado|item not found/i.test(String(msg.body?.message ?? msg.body ?? ""))) {
+          const p = pending.extraPayload.payload || {};
+          for (const id of [...(p.itemIds || []), ...(p.donorIds || []), p.scrollItemId, p.targetId].filter(Boolean)) {
+            rejectedItemIds.add(id);
+          }
+          msg = { ...msg, ok: false };
+          invalidateSnapshot();
+        }
+        if (msg.ok && pending.mutatingRequest) {
+          if (!acceptSnapshot(msg.body, msg.epoch, msg.seq, msg.revision) && pending.mutatingRequest) invalidateSnapshot();
+        } else if (pending.mutatingRequest) invalidateSnapshot();
       }
       pending.resolve(msg);
     }
@@ -350,7 +482,10 @@
     markItemsConsumed,
     checkUnauthorizedResult,
     postAndWait,
-    enqueueOperation
+    enqueueOperation,
+    acceptSnapshot,
+    invalidateSnapshot,
+    disableMissions: () => window.RiftStreamContentStorage.disableMissions()
   };
 
   window.RiftStreamContentState = {
@@ -366,6 +501,8 @@
     markItemsConsumed,
     syncConsumedIdsWithFreshItems,
     resolvePendingMessage,
+    acceptSnapshot,
+    invalidateSnapshot,
     enqueueOperation
   };
 })();

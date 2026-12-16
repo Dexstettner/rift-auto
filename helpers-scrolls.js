@@ -17,7 +17,6 @@
     const lowerName = typeof item.name === "string" ? item.name.trim().toLowerCase() : "";
     const isScrollKindOrSlot =
       item.kind === "luckscroll" ||
-      item.slot === "consumable" ||
       lowerName.includes("pergaminho") ||
       lowerName.includes("scroll");
 
@@ -75,14 +74,17 @@
         : [];
 
     const pool = [];
+    const seen = new Set();
     for (const item of [...items, ...extraConsumables]) {
-      if (!item || !item.id || item.equipped === true) continue;
+      if (!item || !item.id || item.equipped || item.favorite || seen.has(item.id)) continue;
+      seen.add(item.id);
       if (ctx.isItemUnavailable(item.id)) continue;
 
       const cfg = resolveLuckScrollConfig(item);
       if (!cfg) continue;
 
-      const count = Math.max(1, Number(item.count ?? item.quantity ?? 1) || 1);
+      const count = Number(item.count ?? item.quantity ?? 1);
+      if (!Number.isFinite(count) || count <= 0) continue;
       pool.push({
         id: item.id,
         name: item.name || cfg.label,
@@ -113,15 +115,13 @@
     const useAny = allowAnyScrollEverywhere || allowedScrollKey === "any";
 
     for (const entry of pool) {
-      if (!entry || !entry.id) continue;
+      if (!entry || !entry.id || ctx.isItemUnavailable(entry.id)) continue;
       const alreadyUsed = reservedCounts.get(entry.id) || 0;
       if (alreadyUsed >= entry.remainingCount) continue;
       if (!useAny && entry.config.key !== allowedScrollKey) continue;
 
       reservedCounts.set(entry.id, alreadyUsed + 1);
-      if (alreadyUsed + 1 >= entry.remainingCount) {
-        ctx.markItemsInflight([entry.id]);
-      }
+      ctx.markItemsInflight([entry.id]);
       return entry;
     }
     return null;
@@ -190,11 +190,12 @@
    * @returns {string} Chave de pergaminho (`"none"`, `"any"` ou específica).
    */
   function getAllowedScrollForHighGem(fromTier, ctx) {
-    const { useHighGemLuckScroll, allowAnyScrollEverywhere, gemScrollMap } = ctx.getState();
-    if (!useHighGemLuckScroll) return "none";
-    if (allowAnyScrollEverywhere) return "any";
-    const stageKey = fromTier === 0 ? "supreme" : "prismatic";
-    return gemScrollMap[stageKey] || "any";
+    const stage = window.RiftStreamConstants.getHighGemStage(fromTier);
+    const state = ctx.getState();
+    if (!stage || !state[stage.scroll]) return "none";
+    const choice = state.gemScrollMap?.[stage.key] || "any";
+    if (choice === "none") return "none";
+    return state.allowAnyScrollEverywhere ? "any" : choice;
   }
 
   window.RiftStreamHelpersScrolls = {

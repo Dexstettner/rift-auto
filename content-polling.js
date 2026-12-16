@@ -32,7 +32,7 @@
    * @returns {void}
    */
   function triggerBackgroundCharacterPoll() {
-    if (state.isReloadingOn401 || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
+    if (state.isReloadingOn401 || state.switching || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
     characterPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
     // The page hook emits a completion/error event; a watchdog prevents a stuck flag.
@@ -45,7 +45,7 @@
    * @returns {void}
    */
   function triggerBackgroundMissionsPoll() {
-    if (state.isReloadingOn401 || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
+    if (!state.autoMissions || state.isReloadingOn401 || state.switching || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
     missionsPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog);
@@ -83,8 +83,11 @@
   function applyBackgroundPollingState() {
     if (state.isReloadingOn401) return;
     const shouldPoll = isPageUnfocusedOrHidden();
+    const characterEnabled = state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems || state.autoPrismaticGems || state.autoStatLevelUp;
+    if (!state.autoMissions) stopMissionsBackgroundPolling();
+    if (!characterEnabled) stopBackgroundPolling();
     if (shouldPoll) {
-      if (!backgroundPollTimer) {
+      if (characterEnabled && !backgroundPollTimer) {
         logInfo("Página inativa/minimizada/sem foco: iniciando poll de 20s em /api/me/character.");
         triggerBackgroundCharacterPoll();
         backgroundPollTimer = setInterval(() => {
@@ -132,17 +135,17 @@
   function observePollResult(event) {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
-    if (msg.type === "RIFTSTREAM_CHARACTER_FETCHED") {
+    if (msg.type === "RIFTSTREAM_CHARACTER_FETCHED" && msg.source === "poll") {
       characterPollInFlight = false; if (characterPollWatchdog) clearTimeout(characterPollWatchdog); characterPollWatchdog = null;
       characterFailureCount = 0; characterNextAllowedAt = 0;
-    } else if (msg.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR") {
+    } else if (msg.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR" && msg.source === "poll") {
       characterPollInFlight = false; if (characterPollWatchdog) clearTimeout(characterPollWatchdog); characterPollWatchdog = null;
       characterFailureCount += 1;
       characterNextAllowedAt = Date.now() + backoffDelay(characterFailureCount);
-    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED") {
+    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && msg.source === "poll") {
       missionsPollInFlight = false; if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog); missionsPollWatchdog = null;
       missionsFailureCount = 0; missionsNextAllowedAt = 0;
-    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCH_RESULT") {
+    } else if (msg.type === "RIFTSTREAM_MISSIONS_FETCH_RESULT" && msg.source === "poll") {
       missionsPollInFlight = false; if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog); missionsPollWatchdog = null;
       if (msg.ok) { missionsFailureCount = 0; missionsNextAllowedAt = 0; }
       else { missionsFailureCount += 1; missionsNextAllowedAt = Date.now() + backoffDelay(missionsFailureCount); }

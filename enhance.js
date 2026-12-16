@@ -56,7 +56,7 @@
       if (item.equipped === true || item.favorite === true) continue;
       if (item.slot !== targetItem.slot) continue;
       if (resolveLuckScrollConfig(item)) continue;
-      if (ctx.isItemUnavailable(item.id) || usedConsumedIds.has(item.id)) continue;
+      if (ctx.isItemUnavailable(item.id) || usedConsumedIds.has(item.id) || consumedItems.some(i => i.id === item.id)) continue;
 
       const rarity = Number(item.rarity);
       if (Number.isNaN(rarity) || rarity > maxConsumedRarity) continue;
@@ -82,18 +82,24 @@
     if (!state.autoEnhance || !ctx.isEpochCurrent(epoch)) return;
     if (locks.isEnhancingItems) return;
 
-    const items = Array.isArray(character?.items) ? character.items : null;
+    let items = Array.isArray(character?.items) ? character.items : null;
     let currentGold = extractGoldOnly(character) ?? extractGoldOnly(state.lastCharacterSnapshot);
     if (!items || typeof currentGold !== "number" || Number.isNaN(currentGold)) return;
 
-    const targets = getEquippedTargets(items, state.enhanceSlotsEnabled);
+    let targets = getEquippedTargets(items, state.enhanceSlotsEnabled);
     if (targets.length === 0) return;
 
     locks.isEnhancingItems = true;
     const usedConsumedIds = new Set();
 
     try {
-      while (ctx.getState().autoEnhance && ctx.isEpochCurrent(epoch)) {
+      for (let pass = 0; pass < 20 && ctx.getState().autoEnhance && ctx.isEpochCurrent(epoch); pass++) {
+        const latest = ctx.getState().lastCharacterSnapshot;
+        if (!latest) break;
+        items = latest.items;
+        currentGold = latest.gold;
+        targets = getEquippedTargets(items, state.enhanceSlotsEnabled);
+        if (!targets.length) break;
         let executedInPass = false;
         const roundRobinBase = ctx.getState().enhanceRoundRobinIndex;
 
@@ -101,6 +107,10 @@
           if (!ctx.getState().autoEnhance || !ctx.isEpochCurrent(epoch)) break;
 
           const idx = (roundRobinBase + offset) % targets.length;
+          const latest = ctx.getState().lastCharacterSnapshot;
+          if (!latest) return;
+          items = latest.items;
+          currentGold = latest.gold;
           const target = targets[idx];
           const consumedItems = pickAvailableConsumedItems(
             items,
@@ -187,25 +197,19 @@
               `Falha ao executar enhance (${target.slot} - ${target.name || target.id}):`,
               execRes.error || execRes.body
             );
-            continue;
+            return;
           }
 
           ctx.markItemsConsumed(payload.donorIds);
           payload.donorIds.forEach((id) => usedConsumedIds.add(id));
-          currentGold = Math.max(0, currentGold - cost);
-          executedInPass = true;
-
           const latestSnap = ctx.getState().lastCharacterSnapshot;
-          ctx.setState({
-            enhanceRoundRobinIndex: (idx + 1) % targets.length,
-            lastCharacterSnapshot:
-              latestSnap && typeof latestSnap.gold === "number"
-                ? { ...latestSnap, gold: currentGold }
-                : latestSnap
-          });
+          if (!latestSnap) return;
+          currentGold = latestSnap.gold;
+          executedInPass = true;
+          ctx.setState({ enhanceRoundRobinIndex: (idx + 1) % targets.length });
 
           ctx.logInfo(
-            `Enhance executado [${target.slot}] ${target.name || target.id} (custo ${cost}, gold restante ~${currentGold}):`,
+            `Enhance executado [${target.slot}] ${target.name || target.id} (custo ${cost}, gold restante ${currentGold}):`,
             execRes.body
           );
         }

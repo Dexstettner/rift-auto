@@ -24,6 +24,10 @@
   let currentEpoch = 0;
   let reloadTriggered = false;
   let capturedAuthHeader = null;
+  let switching = 0;
+  let writes = 0;
+  let revision = 0;
+  let sequence = 0;
 
   const originalFetch = window.fetch;
   const originalXhrOpen = XMLHttpRequest.prototype.open;
@@ -81,13 +85,15 @@
    * @returns {void}
    */
   function maybeCaptureAuthHeader(input, init) {
+    const url = typeof input === "string" ? input : input?.url || String(input);
+    if (!isRiftStreamApiUrl(url)) return;
     const auth =
       extractAuthFromHeaders(init?.headers) ||
       (typeof Request !== "undefined" && input instanceof Request
         ? extractAuthFromHeaders(input.headers)
         : null);
     if (auth && auth.trim()) {
-      capturedAuthHeader = auth.trim();
+      capturedAuthHeader = "Bearer " + auth.replace(/^Bearer\s+/i, "").trim();
       logDebug("Authorization capturado.");
     }
   }
@@ -220,602 +226,200 @@
   }
 
   /**
-   * Incrementa a época local e avisa o content script que uma troca de personagem começou.
-   * @param {Object} [meta={}] Metadados do transporte.
-   * @returns {number} Nova época iniciada.
+   * Registra a época e a revisão ANTES da requisição; snapshots atrasados não
+   * podem substituir o inventário de outro personagem ou anterior a uma mutação.
+   * @param {string} url URL solicitada.
+   * @param {string} method Método HTTP.
+   * @param {boolean} [external=false] Chamada feita pela página.
+   * @returns {Object} Metadados imutáveis da requisição.
    */
-  function notifyCharacterSwitchStarted(meta = {}) {
-    if (reloadTriggered) return currentEpoch;
-    currentEpoch += 1;
-    logDebug(`Switch iniciado (epoch=${currentEpoch}):`, meta);
-    window.postMessage(
-      { type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED", epoch: currentEpoch, ...meta },
-      "*"
-    );
-    return currentEpoch;
+  function beginRequest(url, method, external = false) {
+    const isSwitch = isSwitchUrl(url) && method.toUpperCase() !== "GET";
+    const mutating = isRiftStreamApiUrl(url) && /\/api\/(?:me\/(?:items|gems|character)(?:\/|$)|missions\/claim)/.test(url) && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
+      && !url.split("?")[0].endsWith("/preview");
+    if (isSwitch) {
+      currentEpoch++;
+      switching++;
+      window.postMessage({ type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED", epoch: currentEpoch }, "*");
+    }
+    if (mutating) {
+      writes++;
+      revision++;
+      if (external && !isSwitch) window.postMessage({ type: "RIFTSTREAM_INVENTORY_INVALIDATED", epoch: currentEpoch }, "*");
+    }
+    return { epoch: currentEpoch, revision, seq: ++sequence, isSwitch, mutating,
+      readable: !switching && !writes };
   }
 
   /**
-   * Envia o payload do personagem ao content script via `window.postMessage`.
-   * @param {Object} data Dados do personagem.
-   * @param {string} source Origem da captura (`fetch`, `xhr`, `switch`, `poll`).
-   * @param {number} epoch Época associada ao payload.
+   * Finaliza a contabilidade de requisições inclusive em erro de transporte.
+   * @param {Object} req Metadados de beginRequest.
    * @returns {void}
    */
-  function emitCharacterPayload(data, source, epoch) {
-    if (reloadTriggered) return;
-    if (!data || typeof data !== "object") return;
-    window.postMessage(
-      { type: "RIFTSTREAM_CHARACTER_FETCHED", source, epoch, payload: data },
-      "*"
-    );
+  function endRequest(req) {
+    if (req.mutating) writes--;
+    if (req.isSwitch && --switching === 0) {
+      window.postMessage({ type: "RIFTSTREAM_CHARACTER_SWITCH_FINISHED", epoch: currentEpoch }, "*");
+    }
   }
 
   /**
-   * Executa uma chamada `fetch` interna do hook tratando automaticamente 401 e parse JSON.
-   * @param {string} url Endpoint de destino.
-   * @param {RequestInit} init Opções da requisição.
-   * @param {function(Response, unknown): void} onSuccess Callback de resposta HTTP recebida.
-   * @param {function(unknown): void} [onError] Callback de erro de rede.
+   * Valida se um resultado representa a época e revisão vigentes.
+   * @param {Object} req Metadados de beginRequest.
+   * @returns {boolean}
+   */
+  function isFresh(req) {
+    return !reloadTriggered && !switching && !writes && req.epoch === currentEpoch &&
+      req.revision === revision && (req.mutating || req.readable);
+  }
+
+  /**
+   * Publica snapshots observados sem atribuir a época na chegada.
+   * @param {Object} req Metadados capturados no início.
+   * @param {string} url URL original.
+   * @param {string} method Método HTTP.
+   * @param {unknown} body Resposta JSON.
+   * @param {string} source Transporte.
+   * @returns {void}
+   */
+  function observeResponse(req, url, method, body, source) {
+    if (!isFresh(req)) return;
+    if (isCharacterGetUrl(url, method) || req.isSwitch ||
+        (req.mutating && (Array.isArray(body?.items) || Array.isArray(body?.character?.items)))) {
+      window.postMessage({ type: "RIFTSTREAM_CHARACTER_FETCHED", source, epoch: req.epoch, seq: req.seq, revision: req.revision, payload: body }, "*");
+    } else if (isMissionsGetUrl(url, method) || (req.mutating && url.split("?")[0] === API.missionsClaim && body?.missions)) {
+      window.postMessage({ type: "RIFTSTREAM_MISSIONS_FETCHED", source, epoch: req.epoch, seq: req.seq, revision: req.revision, payload: body }, "*");
+    }
+  }
+
+  const routes = {
+    RIFTSTREAM_MISSIONS_FETCH: [API.missions, "GET", "RIFTSTREAM_MISSIONS_FETCH_RESULT"],
+    RIFTSTREAM_TRIGGER_FUSE: [API.fuse, "POST", "RIFTSTREAM_FUSE_RESULT"],
+    RIFTSTREAM_TRIGGER_STAT_UPGRADE: [API.statBase, "POST", "RIFTSTREAM_STAT_UPGRADE_RESULT"],
+    RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW: [API.gemCombineAll, "GET", "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT"],
+    RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE: [API.gemCombineAll, "POST", "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT"],
+    RIFTSTREAM_GEM_SUPREME_EXECUTE: [API.gemSupreme, "POST", "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT"],
+    RIFTSTREAM_ENHANCE_PREVIEW: [API.enhancePreview, "POST", "RIFTSTREAM_ENHANCE_PREVIEW_RESULT"],
+    RIFTSTREAM_ENHANCE_EXECUTE: [API.enhanceExecute, "POST", "RIFTSTREAM_ENHANCE_EXECUTE_RESULT"],
+    RIFTSTREAM_MISSIONS_CLAIM: [API.missionsClaim, "POST", "RIFTSTREAM_MISSIONS_CLAIM_RESULT"]
+  };
+
+  /** @param {unknown} id Identificador. @returns {boolean} ID válido. */
+  function validId(id) { return typeof id === "string" && id.length > 0 && id.length <= 128; }
+
+  /**
+   * Valida comandos da bridge e constrói rotas fixas. Nunca aceita token ou URL arbitrários.
+   * @param {Object} msg Mensagem do content script.
+   * @returns {Array|null} Rota, método, tipo de resposta e payload.
+   */
+  function resolveRoute(msg) {
+    if (!Object.hasOwn(routes, msg.type) || !validId(msg.requestId) || !Number.isSafeInteger(msg.epoch)) return null;
+    let [url, method, resultType] = routes[msg.type];
+    let payload = msg.payload || {};
+    if (msg.type === "RIFTSTREAM_TRIGGER_FUSE" &&
+        (!Array.isArray(payload.itemIds) || payload.itemIds.length < 3 || payload.itemIds.length > 4 ||
+         !payload.itemIds.every(validId) || new Set(payload.itemIds).size !== payload.itemIds.length)) return null;
+    if (msg.type === "RIFTSTREAM_TRIGGER_STAT_UPGRADE") {
+      if (!["str", "vit", "def", "agi", "luk"].includes(msg.stat)) return null;
+      url += "/" + encodeURIComponent(msg.stat);
+    }
+    if (msg.type === "RIFTSTREAM_GEM_SUPREME_EXECUTE" &&
+        (![0, 5].includes(payload.fromTier) || !["topaz", "sapphire", "ruby", "emerald", "amethyst"].includes(payload.type))) return null;
+    return [url, method, resultType, payload];
+  }
+
+  /**
+   * Executa somente endpoints conhecidos, com token já capturado da API oficial.
+   * @param {Object} msg Comando.
    * @returns {Promise<void>}
    */
-  async function runHookFetch(url, init, onSuccess, onError) {
-    if (reloadTriggered) return;
+  async function dispatch(msg) {
+    const poll = msg.type === "RIFTSTREAM_POLL_CHARACTER" || msg.type === "RIFTSTREAM_POLL_MISSIONS";
+    const route = poll ? [msg.type.endsWith("CHARACTER") ? API.target : API.missions, "GET", null, {}] : resolveRoute(msg);
+    if (!route) return;
+    const [url, method, resultType, payload] = route;
+    const reply = (result) => {
+      if (!poll) window.postMessage({ type: resultType, requestId: msg.requestId, epoch: msg.epoch, ...result }, "*");
+      else if (!result.ok) window.postMessage({ type: url === API.target ? "RIFTSTREAM_CHARACTER_FETCH_ERROR" : "RIFTSTREAM_MISSIONS_FETCH_RESULT", source: "poll", epoch: currentEpoch, error: result.error, status: result.status, ok: false }, "*");
+    };
+    if (reloadTriggered || switching || writes || (!poll && msg.epoch !== currentEpoch) || !capturedAuthHeader ||
+        (!poll && msg.snapshotRevision !== undefined && msg.snapshotRevision !== revision)) {
+      reply({ status: 0, ok: false, aborted: true, error: "Sessão indisponível, troca ou operação em andamento." });
+      return;
+    }
+    const req = beginRequest(url, method);
+    let result;
     try {
-      const response = await originalFetch.call(window, url, init);
-      if (Number(response.status) === 401 && isRiftStreamApiUrl(url)) {
-        triggerReloadOn401({ url, status: 401 });
-        return;
-      }
-      if (reloadTriggered) return;
-      const rawText = await response.text();
-      const parsedBody = parseJsonSafely(rawText);
-      onSuccess(response, parsedBody);
+      const response = await originalFetch.call(window, url, buildRequestInit(method, method === "POST",
+        method === "POST" ? JSON.stringify(payload) : undefined));
+      const body = parseJsonSafely(await response.text());
+      result = { status: response.status, ok: response.ok, body, seq: req.seq, revision: req.revision };
+      if (response.status === 401 && req.epoch === currentEpoch) triggerReloadOn401({ url });
     } catch (err) {
-      if (reloadTriggered) return;
-      if (onError) onError(err);
+      result = { status: 0, ok: false, outcomeUnknown: req.mutating, error: String(err) };
+    } finally {
+      endRequest(req);
     }
+    if (!isFresh(req)) result = { status: 0, ok: false, aborted: true, outcomeUnknown: req.mutating, error: "Resposta obsoleta." };
+    if (poll && result.ok) observeResponse(req, url, method, result.body, "poll");
+    else reply(result);
   }
 
-  const ALLOWED_BRIDGE_COMMANDS = new Set([
-    "RIFTSTREAM_SET_DEBUG", "RIFTSTREAM_FORCE_RELOAD_401", "RIFTSTREAM_POLL_CHARACTER",
-    "RIFTSTREAM_POLL_MISSIONS", "RIFTSTREAM_MISSIONS_FETCH", "RIFTSTREAM_TRIGGER_FUSE",
-    "RIFTSTREAM_TRIGGER_STAT_UPGRADE", "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW",
-    "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE", "RIFTSTREAM_GEM_SUPREME_EXECUTE",
-    "RIFTSTREAM_ENHANCE_PREVIEW", "RIFTSTREAM_ENHANCE_EXECUTE", "RIFTSTREAM_MISSIONS_CLAIM"
-  ]);
-
-  function isValidBridgeMessage(msg) {
-    if (!msg || typeof msg !== "object" || !ALLOWED_BRIDGE_COMMANDS.has(msg.type)) return false;
-    if (msg.type === "RIFTSTREAM_SET_DEBUG" || msg.type === "RIFTSTREAM_FORCE_RELOAD_401" ||
-        msg.type === "RIFTSTREAM_POLL_CHARACTER" || msg.type === "RIFTSTREAM_POLL_MISSIONS") return true;
-    if (msg.epoch !== undefined && (!Number.isSafeInteger(msg.epoch) || msg.epoch < 0)) return false;
-    if (msg.requestId !== undefined && (typeof msg.requestId !== "string" || msg.requestId.length > 100)) return false;
-    if (msg.type === "RIFTSTREAM_TRIGGER_FUSE") {
-      return msg.payload && Array.isArray(msg.payload.itemIds) && msg.payload.itemIds.length >= 2 &&
-        msg.payload.itemIds.length <= 10 && msg.payload.itemIds.every(id => typeof id === "string" && id.length <= 128);
-    }
-    if (msg.payload !== undefined && (typeof msg.payload !== "object" || msg.payload === null || Array.isArray(msg.payload))) return false;
-    return true;
-  }
-
-  window.addEventListener("message", (event) => {
-    if (event.source !== window || event.origin !== window.location.origin || !isValidBridgeMessage(event.data)) return;
+  window.addEventListener("message", event => {
+    if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
-
-    if (msg.type === "RIFTSTREAM_SET_DEBUG") {
-      debug = Boolean(msg.debug);
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_FORCE_RELOAD_401") {
-      triggerReloadOn401({ source: "content" });
-      return;
-    }
-
-    if (reloadTriggered) return;
-
-    if (msg.type === "RIFTSTREAM_POLL_CHARACTER") {
-      const pollEpoch = currentEpoch;
-      runHookFetch(
-        API.target,
-        buildRequestInit("GET", false),
-        (res, body) => {
-          if (res.ok) {
-            emitCharacterPayload(body, "poll", pollEpoch);
-          } else {
-            window.postMessage(
-              { type: "RIFTSTREAM_CHARACTER_FETCH_ERROR", error: { status: res.status, body } },
-              "*"
-            );
-          }
-        },
-        (err) => {
-          window.postMessage(
-            { type: "RIFTSTREAM_CHARACTER_FETCH_ERROR", error: String(err) },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_POLL_MISSIONS" || msg.type === "RIFTSTREAM_MISSIONS_FETCH") {
-      runHookFetch(
-        API.missions,
-        buildRequestInit("GET", false),
-        (res, body) => {
-          if (msg.requestId) {
-            window.postMessage(
-              {
-                type: "RIFTSTREAM_MISSIONS_FETCH_RESULT",
-                requestId: msg.requestId,
-                epoch: msg.epoch,
-                status: res.status,
-                ok: res.ok,
-                body
-              },
-              "*"
-            );
-          } else {
-            window.postMessage(
-              res.ok
-                ? { type: "RIFTSTREAM_MISSIONS_FETCHED", source: "poll", epoch: currentEpoch, payload: body }
-                : { type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", epoch: currentEpoch, status: res.status, ok: false, body },
-              "*"
-            );
-          }
-        },
-        (err) => {
-          if (msg.requestId) {
-            window.postMessage(
-              {
-                type: "RIFTSTREAM_MISSIONS_FETCH_RESULT",
-                requestId: msg.requestId,
-                epoch: msg.epoch,
-                status: 0,
-                ok: false,
-                body: null,
-                error: String(err)
-              },
-              "*"
-            );
-          } else {
-            window.postMessage({ type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", epoch: currentEpoch, status: 0, ok: false, error: String(err) }, "*");
-          }
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_TRIGGER_FUSE") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.fuse,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_FUSE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              slot: msg.slot,
-              rarity: msg.rarity,
-              payload: msg.payload,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_FUSE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              slot: msg.slot,
-              rarity: msg.rarity,
-              payload: msg.payload,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_TRIGGER_STAT_UPGRADE") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-       const endpoint = `${API.statBase}/${encodeURIComponent(msg.stat)}`;
-      runHookFetch(
-        endpoint,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_STAT_UPGRADE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              payload: msg.payload,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_STAT_UPGRADE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              payload: msg.payload,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.gemCombineAll,
-        buildRequestInit("GET", false),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.gemCombineAll,
-        buildRequestInit("POST", true, JSON.stringify({})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_GEM_SUPREME_EXECUTE") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.gemSupreme,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_ENHANCE_PREVIEW") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.enhancePreview,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_ENHANCE_PREVIEW_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_ENHANCE_PREVIEW_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_ENHANCE_EXECUTE") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.enhanceExecute,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_ENHANCE_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_ENHANCE_EXECUTE_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-      return;
-    }
-
-    if (msg.type === "RIFTSTREAM_MISSIONS_CLAIM") {
-      if (typeof msg.epoch === "number" && msg.epoch !== currentEpoch) return;
-      runHookFetch(
-        API.missionsClaim,
-        buildRequestInit("POST", true, JSON.stringify(msg.payload || {})),
-        (res, body) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: res.status,
-              ok: res.ok,
-              body
-            },
-            "*"
-          );
-        },
-        (err) => {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
-              requestId: msg.requestId,
-              epoch: msg.epoch,
-              status: 0,
-              ok: false,
-              body: null,
-              error: err instanceof Error ? err.message : String(err)
-            },
-            "*"
-          );
-        }
-      );
-    }
+    if (msg.type === "RIFTSTREAM_SET_DEBUG") { debug = Boolean(msg.debug); return; }
+    if (msg.type === "RIFTSTREAM_FORCE_RELOAD_401") { triggerReloadOn401({ source: "content" }); return; }
+    void dispatch(msg);
   });
 
   window.fetch = async function (...args) {
     const [input, init] = args;
     maybeCaptureAuthHeader(input, init);
-
-    const url =
-      typeof input === "string"
-        ? input
-        : input && typeof input.url === "string"
-          ? input.url
-          : "";
-    const method = init?.method || (input && input.method) || "GET";
-
-    const isSwitch = isSwitchUrl(url);
-    const switchEpoch = isSwitch
-      ? notifyCharacterSwitchStarted({ transport: "fetch", method, url })
-      : currentEpoch;
-
-    const response = await originalFetch.apply(this, args);
-
-    if (Number(response.status) === 401 && isRiftStreamApiUrl(url)) {
-      triggerReloadOn401({ transport: "fetch", method, url, status: 401 });
-      return response;
-    }
-
-    if (reloadTriggered) return response;
-
+    const url = typeof input === "string" ? input : input?.url || String(input);
+    const method = init?.method || input?.method || "GET";
+    if (!isRiftStreamApiUrl(url)) return originalFetch.apply(this, args);
+    const req = beginRequest(url, method, true);
+    let response, body;
     try {
-      if (isSwitch && response.ok) {
-        const cloned = response.clone();
-        const text = await cloned.text();
-        emitCharacterPayload(parseJsonSafely(text), "switch", switchEpoch);
-      } else if (isCharacterGetUrl(url, method) && response.ok) {
-        const cloned = response.clone();
-        const text = await cloned.text();
-        emitCharacterPayload(parseJsonSafely(text), "fetch", currentEpoch);
-      } else if (isMissionsGetUrl(url, method) && response.ok) {
-        const cloned = response.clone();
-        const text = await cloned.text();
-        window.postMessage(
-          {
-            type: "RIFTSTREAM_MISSIONS_FETCHED",
-            source: "fetch",
-            url,
-            epoch: currentEpoch,
-            payload: parseJsonSafely(text)
-          },
-          "*"
-        );
+      response = await originalFetch.apply(this, args);
+      if (response.status === 401 && req.epoch === currentEpoch) triggerReloadOn401({ url });
+      if (response.ok && (req.mutating || isCharacterGetUrl(url, method) || isMissionsGetUrl(url, method))) {
+        try { body = parseJsonSafely(await response.clone().text()); } catch (err) { logError("Leitura de snapshot:", err); }
       }
-    } catch (err) {
-      logError("Erro ao ler resposta do fetch:", err);
-    }
-
+    } finally { endRequest(req); }
+    if (response?.ok) observeResponse(req, url, method, body, "fetch");
     return response;
   };
 
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
     this.__riftstreamMethod = method;
-    this.__riftstreamUrl = typeof url === "string" ? url : String(url || "");
+    this.__riftstreamUrl = String(url);
     return originalXhrOpen.call(this, method, url, ...rest);
   };
-
   XMLHttpRequest.prototype.setRequestHeader = function (header, value) {
-    if (typeof header === "string" && header.toLowerCase() === "authorization" && value) {
-      capturedAuthHeader = String(value).trim();
-    }
+    if (isRiftStreamApiUrl(this.__riftstreamUrl) && String(header).toLowerCase() === "authorization" && value)
+      capturedAuthHeader = "Bearer " + String(value).replace(/^Bearer\s+/i, "").trim();
     return originalXhrSetRequestHeader.call(this, header, value);
   };
-
   XMLHttpRequest.prototype.send = function (body) {
-    const url = this.__riftstreamUrl || "";
+    const url = this.__riftstreamUrl;
     const method = this.__riftstreamMethod || "GET";
-    const isSwitch = isSwitchUrl(url);
-    const switchEpoch = isSwitch
-      ? notifyCharacterSwitchStarted({ transport: "xhr", method, url })
-      : currentEpoch;
-
-    this.addEventListener("load", function () {
-      if (Number(this.status) === 401 && isRiftStreamApiUrl(url)) {
-        triggerReloadOn401({ transport: "xhr", method, url, status: 401 });
-        return;
-      }
-      if (reloadTriggered) return;
-
-      if (this.status >= 200 && this.status < 300) {
-        const data = parseJsonSafely(this.responseText);
-        if (isSwitch) {
-          emitCharacterPayload(data, "switch", switchEpoch);
-        } else if (isCharacterGetUrl(url, method)) {
-          emitCharacterPayload(data, "xhr", currentEpoch);
-        } else if (isMissionsGetUrl(url, method)) {
-          window.postMessage(
-            {
-              type: "RIFTSTREAM_MISSIONS_FETCHED",
-              source: "xhr",
-              url,
-              epoch: currentEpoch,
-              payload: data
-            },
-            "*"
-          );
-        }
-      } else if (isCharacterGetUrl(url, method)) {
-        window.postMessage(
-          {
-            type: "RIFTSTREAM_CHARACTER_FETCH_ERROR",
-            source: "xhr",
-            url,
-            error: `HTTP ${this.status}`
-          },
-          "*"
-        );
-      }
-    });
-
-    this.addEventListener("error", function () {
-      if (isCharacterGetUrl(url, method)) {
-        window.postMessage(
-          {
-            type: "RIFTSTREAM_CHARACTER_FETCH_ERROR",
-            source: "xhr",
-            url,
-            error: "XHR network error"
-          },
-          "*"
-        );
-      }
-    });
-
-    return originalXhrSend.call(this, body);
+    if (!isRiftStreamApiUrl(url)) return originalXhrSend.call(this, body);
+    const req = beginRequest(url, method, true);
+    const finish = () => {
+      endRequest(req);
+      if (this.status === 401 && req.epoch === currentEpoch) triggerReloadOn401({ url });
+      if (this.status < 200 || this.status >= 300) return;
+      try {
+        const data = this.responseType === "json" ? this.response :
+          (!this.responseType || this.responseType === "text") ? parseJsonSafely(this.responseText) : null;
+        observeResponse(req, url, method, data, "xhr");
+      } catch (err) { logError("Leitura XHR:", err); }
+    };
+    this.addEventListener("loadend", finish, { once: true });
+    try { return originalXhrSend.call(this, body); }
+    catch (err) { this.removeEventListener("loadend", finish); endRequest(req); throw err; }
   };
-
-  logDebug("Page hook inicializado. Alvo:", API.target, "| Missões:", API.missions);
+  logDebug("Page hook inicializado.");
 })();

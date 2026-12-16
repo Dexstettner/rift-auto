@@ -1,118 +1,80 @@
 /**
- * @fileoverview Consulta e resgate automático de missões diárias e semanais concluídas.
+ * @fileoverview Resgate sequencial de missões e desativação persistente ao concluir todos os períodos.
  * @module RiftStreamMissions
  */
 (() => {
   /**
-   * Filtra missões diárias e semanais prontas para resgate (`done === true && claimed === false`).
-   * @param {Object} data Payload de `/api/missions`.
-   * @returns {Array<Object>} Lista de missões resgatáveis.
+   * Normaliza respostas de GET /missions e POST /claim, exigindo ambas as listas.
+   * @param {Object} data Resposta da API.
+   * @returns {Object|null} Listas válidas ou null.
+   */
+  function extractMissions(data) {
+    const missions = data?.missions ?? data;
+    return Array.isArray(missions?.daily) && Array.isArray(missions?.weekly) ? missions : null;
+  }
+
+  /**
+   * Seleciona missões concluídas ainda não coletadas.
+   * @param {Object} data Resposta da API.
+   * @returns {Object[]} Missões elegíveis.
    */
   function extractClaimableMissionsFromData(data) {
-    if (!data || typeof data !== "object") return [];
-    const daily = Array.isArray(data?.daily) ? data.daily : [];
-    const weekly = Array.isArray(data?.weekly) ? data.weekly : [];
-
-    return [...daily, ...weekly].filter(
-      (m) => m && m.done === true && m.claimed === false && m.period && typeof m.slot === "number"
-    );
+    const missions = extractMissions(data);
+    return missions ? [...missions.daily, ...missions.weekly].filter(m =>
+      m?.done === true && m.claimed === false && m.period &&
+      Number.isSafeInteger(m.slot) && m.slot >= 0) : [];
   }
 
   /**
-   * Envia o resgate sequencial de cada missão elegível.
-   * @param {Array<Object>} claimable Missões prontas para resgate.
-   * @param {number} epoch Época atual da sessão.
-   * @param {Object} ctx Contexto compartilhado do bot.
-   * @returns {Promise<void>}
+   * Confirma que todas as missões dos dois períodos foram concluídas e resgatadas.
+   * Não confia em ready nem em respostas vazias/incompletas.
+   * @param {Object} data Resposta da API.
+   * @returns {boolean} Se não resta nenhuma missão.
    */
-  async function claimMissionList(claimable, epoch, ctx) {
-    if (!Array.isArray(claimable) || claimable.length === 0) {
-      ctx.logInfo("Nenhuma missão pronta para resgate (done=true e claimed=false).");
-      return;
-    }
-
-    for (const mission of claimable) {
-      if (!ctx.isEpochCurrent(epoch)) {
-        ctx.logInfo("Resgate de missões interrompido.");
-        return;
-      }
-
-      const payload = { period: mission.period, slot: mission.slot };
-      const claimRes = await ctx.postAndWait(
-        "RIFTSTREAM_MISSIONS_CLAIM",
-        "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
-        { payload },
-        10000,
-        epoch
-      );
-
-      if (ctx.checkUnauthorizedResult(claimRes)) return;
-      if (!ctx.isEpochCurrent(epoch) || claimRes.aborted) {
-        ctx.logInfo("Resgate de missão interrompido.");
-        return;
-      }
-
-      if (claimRes.error || !claimRes.ok) {
-        ctx.logError(
-          `Falha ao resgatar missão [${mission.period}:${mission.slot}] ${mission.title || ""}:`,
-          claimRes.error || claimRes.body
-        );
-      } else {
-        ctx.logInfo(
-          `Missão resgatada [${mission.period}:${mission.slot}] ${mission.title || ""}:`,
-          claimRes.body
-        );
-      }
-    }
+  function allMissionsClaimed(data) {
+    const missions = extractMissions(data);
+    return Boolean(missions?.daily.length && missions?.weekly.length &&
+      [...missions.daily, ...missions.weekly].every(m => m?.done === true && m.claimed === true));
   }
 
   /**
-   * Busca missões (quando necessário) e executa o resgate automático das concluídas.
-   * @param {Object|null} preFetchedMissionsData Payload já interceptado ou `null`.
-   * @param {number} epoch Época atual da sessão.
-   * @param {Object} ctx Contexto compartilhado do bot.
-   * @param {{ isClaimingMissions: boolean }} locks Controle de concorrência.
+   * Atualiza as missões a cada resgate e interrompe imediatamente se desativado ou se mudar o personagem.
+   * @param {Object|null} data Snapshot interceptado, ou null para consultar a API.
+   * @param {number} epoch Época do personagem.
+   * @param {Object} ctx Contexto de execução.
+   * @param {Object} locks Travas de execução.
    * @returns {Promise<void>}
    */
-  async function runAutoMissions(preFetchedMissionsData, epoch, ctx, locks) {
-    const state = ctx.getState();
-    if (!state.autoMissions || !ctx.isEpochCurrent(epoch)) return;
-    if (locks.isClaimingMissions) return;
-
+  async function runAutoMissions(data, epoch, ctx, locks) {
+    const active = () => ctx.getState().autoMissions && ctx.isEpochCurrent(epoch);
+    if (!active() || locks.isClaimingMissions) return;
     locks.isClaimingMissions = true;
     try {
-      let data = preFetchedMissionsData;
-      if (!data) {
-        const fetchRes = await ctx.postAndWait(
-          "RIFTSTREAM_MISSIONS_FETCH",
-          "RIFTSTREAM_MISSIONS_FETCH_RESULT",
-          {},
-          10000,
-          epoch
-        );
-
-        if (ctx.checkUnauthorizedResult(fetchRes)) return;
-        if (!ctx.isEpochCurrent(epoch) || fetchRes.aborted) {
-          ctx.logInfo("Busca de missões interrompida.");
+      const attempted = new Set();
+      while (active()) {
+        if (!extractMissions(data)) {
+          const result = await ctx.postAndWait("RIFTSTREAM_MISSIONS_FETCH", "RIFTSTREAM_MISSIONS_FETCH_RESULT", {}, 10000, epoch);
+          if (ctx.checkUnauthorizedResult(result) || !result.ok || !active()) return;
+          data = result.body;
+          if (!extractMissions(data)) return;
+        }
+        if (allMissionsClaimed(data)) {
+          ctx.setState({ autoMissions: false });
+          await ctx.disableMissions();
+          ctx.logInfo("Todas as missões diárias e semanais resgatadas. Automação desativada.");
           return;
         }
-
-        if (fetchRes.error || !fetchRes.ok || !fetchRes.body) {
-          ctx.logError("Falha ao buscar missões (GET /api/missions):", fetchRes.error || fetchRes.body);
-          return;
-        }
-        data = fetchRes.body;
+        const mission = extractClaimableMissionsFromData(data).find(m => !attempted.has(m.period + ":" + m.slot));
+        if (!mission) return;
+        attempted.add(mission.period + ":" + mission.slot);
+        const result = await ctx.postAndWait("RIFTSTREAM_MISSIONS_CLAIM", "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
+          { payload: { period: mission.period, slot: mission.slot } }, 10000, epoch);
+        if (ctx.checkUnauthorizedResult(result) || !active() || result.aborted || result.outcomeUnknown) return;
+        if (!result.ok) { ctx.logError("Falha ao resgatar missão:", result.body || result.error); return; }
+        data = extractMissions(result.body); // caso ausente, reconcilia com GET antes de outro claim
       }
-
-      const claimable = extractClaimableMissionsFromData(data);
-      await claimMissionList(claimable, epoch, ctx);
-    } finally {
-      locks.isClaimingMissions = false;
-    }
+    } finally { locks.isClaimingMissions = false; }
   }
 
-  window.RiftStreamMissions = {
-    extractClaimableMissionsFromData,
-    runAutoMissions
-  };
+  window.RiftStreamMissions = { extractMissions, extractClaimableMissionsFromData, allMissionsClaimed, runAutoMissions };
 })();
