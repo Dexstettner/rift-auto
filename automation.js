@@ -1,0 +1,89 @@
+/** @fileoverview Execução compartilhada das automações de uma aba. */
+(() => {
+  /**
+   * Impede ciclos simultâneos da mesma família e libera a trava inclusive em exceções.
+   * @param {object} locks Travas da aba.
+   * @param {string} key Nome da trava.
+   * @param {Function} task Trabalho assíncrono.
+   * @returns {Promise<void>}
+   */
+  async function exclusive(locks, key, task) {
+    if (locks[key]) return;
+    locks[key] = true;
+    try {
+      await task();
+    } finally {
+      locks[key] = false;
+    }
+  }
+
+  /**
+   * Percorre cada posição uma vez, mesmo quando o conjunto diminuiu.
+   * @param {Array} items Candidatos em ordem de preferência.
+   * @param {number} start Índice salvo no ciclo anterior.
+   * @yields {{value:unknown,next:number}} Elemento atual e posição seguinte.
+   */
+  function* roundRobin(items, start = 0) {
+    if (!items.length) return;
+    const first = Number.isSafeInteger(start) && start >= 0 ? start % items.length : 0;
+    for (let offset = 0; offset < items.length; offset++) {
+      const index = (first + offset) % items.length;
+      yield { value: items[index], next: (index + 1) % items.length };
+    }
+  }
+
+  /**
+   * Usa o contrato do catálogo e interrompe resultados obsoletos antes de atualizar os ciclos.
+   * @param {object} ctx Contexto da automação.
+   * @param {number} epoch Sessão de origem.
+   * @param {string} op Comando sem prefixo.
+   * @param {object} [extra] Parâmetros validados novamente pela fila.
+   * @param {number} [timeout] Limite em milissegundos.
+   * @returns {Promise<object>} Resultado com ok falso em cancelamento ou falha.
+   */
+  async function request(ctx, epoch, op, extra = {}, timeout = 10000) {
+    const type = "RIFTSTREAM_" + op;
+    const { commands, history } = globalThis.RiftRoutes;
+    const route = commands[type];
+    if (!route?.resultType) throw Error("Comando de automação inválido");
+    const label = history[route.metric][0];
+    if (!ctx.isEpochCurrent(epoch)) return { ok: false, aborted: true };
+    const result = await ctx.postAndWait(type, route.resultType, extra, timeout, epoch);
+    if (!ctx.isEpochCurrent(epoch)) return { ...result, ok: false, aborted: true };
+    if (ctx.checkUnauthorizedResult(result) || result.aborted) return { ...result, ok: false, aborted: true };
+    if (!result.ok || result.error || result.outcomeUnknown) {
+      ctx.logError(
+        label,
+        result.outcomeUnknown ? "Resultado incerto" : "Falha",
+        result.status,
+        result.error || result.body?.message
+      );
+      return { ...result, ok: false };
+    }
+    ctx.logInfo(label, "HTTP", result.status);
+    return result;
+  }
+
+  /**
+   * Finaliza reservas da sessão de origem. Um envio incerto mantém a proteção até a reconciliação ou TTL.
+   * @param {object} ctx Contexto da automação.
+   * @param {number} epoch Sessão que reservou os itens.
+   * @param {Function} ids Lê as reservas atuais, incluindo eventual troca de pergaminho.
+   * @param {Function} task Operação que devolve o resultado do envio ou null se não enviado.
+   * @returns {Promise<object|null>} Resultado da operação.
+   */
+  async function withReservations(ctx, epoch, ids, task) {
+    let result;
+    try {
+      result = await task();
+      return result;
+    } finally {
+      if (ctx.isEpochCurrent(epoch) && !result?.outcomeUnknown) {
+        const reserved = ids().filter(Boolean);
+        if (reserved.length) ctx.releaseItemsInflight(reserved);
+      }
+    }
+  }
+
+  window.RiftAutomation = Object.freeze({ exclusive, roundRobin, request, withReservations });
+})();

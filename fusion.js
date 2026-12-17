@@ -10,17 +10,13 @@
    * @param {number} status Código HTTP da resposta.
    */
   function noteRejection(batch, status) {
-    if (batch.rarity === 7 && ["helmet", "armor"].includes(batch.slot) && [400,422].includes(status))
+    if (batch.rarity === 7 && ["helmet", "armor"].includes(batch.slot) && [400, 422].includes(status))
       retryAfter.set(batch.slot, Date.now() + 300000);
   }
 
   const { EQUIPMENT_SLOTS, DEFAULT_MAX_FUSE_RARITY } = window.RiftStreamConstants;
-  const {
-    clampRarity,
-    supportsRarityForSlot,
-    normalizeFusionRarity,
-    getRequiredCountByFusionBucket
-  } = window.RiftStreamHelpersCore;
+  const { clampRarity, supportsRarityForSlot, normalizeFusionRarity, getRequiredCountByFusionBucket } =
+    window.RiftStreamHelpersCore;
   const {
     resolveLuckScrollConfig,
     extractAvailableScrollPool,
@@ -70,7 +66,6 @@
       if (Number.isNaN(rawRarity)) continue;
       if (!supportsRarityForSlot(rawRarity, item.slot)) continue;
 
-
       const fusionRarity = normalizeFusionRarity(rawRarity, item.slot);
       if (typeof fusionRarity !== "number" || fusionRarity > clampedMaxFuse) continue;
 
@@ -98,7 +93,9 @@
     for (const group of groupedBySlotAndRarity.values()) {
       const availableGroupItems = group.items.filter((i) => !ctx.isItemUnavailable(i.id));
       if (availableGroupItems.length >= group.requiredCount) {
-        availableGroupItems.sort((a,b)=>(ctx.getState().options?.cheap ? 1 : -1)*(a.itemLevel-b.itemLevel));
+        availableGroupItems.sort(
+          (a, b) => (ctx.getState().options?.cheap ? 1 : -1) * (a.itemLevel - b.itemLevel)
+        );
         const selected = availableGroupItems.slice(0, group.requiredCount);
         const selectedIds = selected.map((i) => i.id);
 
@@ -106,13 +103,9 @@
 
         let scrollItemId = null;
         let scrollName = null;
-        const allowedScrollKey = group.rarity<3 ? "none" : getAllowedScrollForItemFusion(group.rarity, group.slot, ctx);
-        const pickedScroll = pickScrollFromPool(
-          scrollPool,
-          allowedScrollKey,
-          reservedScrollCounts,
-          ctx
-        );
+        const allowedScrollKey =
+          group.rarity < 3 ? "none" : getAllowedScrollForItemFusion(group.rarity, group.slot, ctx);
+        const pickedScroll = pickScrollFromPool(scrollPool, allowedScrollKey, reservedScrollCounts, ctx);
         if (pickedScroll) {
           scrollItemId = pickedScroll.id;
           scrollName = pickedScroll.name;
@@ -132,7 +125,56 @@
     return batches;
   }
 
+  /**
+   * Recalcula um lote após cada resposta, sem reutilizar insumos de um inventário anterior.
+   * @param {number} epoch Sessão do personagem.
+   * @param {object} ctx Contexto do bot.
+   * @param {object} locks Travas da aba.
+   * @returns {Promise<void>}
+   */
+  function runForgeLoop(epoch, ctx, locks) {
+    const { exclusive, request, withReservations } = window.RiftAutomation;
+    return exclusive(locks, "isForging", async () => {
+      for (let i = 0; i < 20 && ctx.isEpochCurrent(epoch); i++) {
+        const state = ctx.getState();
+        if (!state.autoFuse || !state.lastCharacterSnapshot) break;
+        const batch = buildFusionBatches(state.lastCharacterSnapshot, ctx, 1)[0];
+        if (!batch) break;
+        const result = await withReservations(
+          ctx,
+          epoch,
+          () => [...batch.itemIds, batch.scrollItemId],
+          async () => {
+            if (!(await window.RiftPlan.plan(ctx, epoch, batch)) || !ctx.getState().autoFuse) return null;
+            const { slot, rarity, estimatedChance, cost, seq, itemIds, scrollItemId } = batch;
+            return request(
+              ctx,
+              epoch,
+              "TRIGGER_FUSE",
+              { slot, rarity, estimatedChance, cost, seq, payload: { itemIds, scrollItemId } },
+              15000
+            );
+          }
+        );
+        if (!result || result.aborted || !ctx.isEpochCurrent(epoch)) break;
+        if (!result.ok) {
+          noteRejection(batch, result.status);
+          break;
+        }
+        ctx.markItemsConsumed(batch.itemIds);
+        const outcome = window.RiftStreamHelpersCore.outcome(result.body);
+        ctx.logInfo("Forja", outcome, result.body?.chance);
+        if (outcome === "indeterminado") {
+          ctx.invalidateSnapshot();
+          break;
+        }
+      }
+    });
+  }
+
   window.RiftStreamFusion = {
-    noteRejection, buildFusionBatches
+    runForgeLoop,
+    noteRejection,
+    buildFusionBatches
   };
 })();

@@ -20,9 +20,12 @@
    */
   function extractClaimableMissionsFromData(data) {
     const missions = extractMissions(data);
-    return missions ? [...missions.daily, ...missions.weekly].filter(m =>
-      m?.done === true && m.claimed === false && m.period &&
-      Number.isSafeInteger(m.slot) && m.slot >= 0) : [];
+    return missions
+      ? [...missions.daily, ...missions.weekly].filter(
+          (m) =>
+            m?.done === true && m.claimed === false && m.period && Number.isSafeInteger(m.slot) && m.slot >= 0
+        )
+      : [];
   }
 
   /**
@@ -33,8 +36,11 @@
    */
   function allMissionsClaimed(data) {
     const missions = extractMissions(data);
-    return Boolean(missions?.daily.length && missions?.weekly.length &&
-      [...missions.daily, ...missions.weekly].every(m => m?.done === true && m.claimed === true));
+    return Boolean(
+      missions?.daily.length &&
+      missions?.weekly.length &&
+      [...missions.daily, ...missions.weekly].every((m) => m?.done === true && m.claimed === true)
+    );
   }
 
   /**
@@ -47,14 +53,14 @@
    */
   async function runAutoMissions(data, epoch, ctx, locks) {
     const active = () => ctx.getState().autoMissions && ctx.isEpochCurrent(epoch);
-    if (!active() || locks.isClaimingMissions) return;
-    locks.isClaimingMissions = true;
-    try {
+    if (!active()) return;
+    const { request, exclusive } = window.RiftAutomation;
+    return exclusive(locks, "isClaimingMissions", async () => {
       const attempted = new Set();
       while (active()) {
         if (!extractMissions(data)) {
-          const result = await ctx.postAndWait("RIFTSTREAM_MISSIONS_FETCH", "RIFTSTREAM_MISSIONS_FETCH_RESULT", {}, 10000, epoch);
-          if (ctx.checkUnauthorizedResult(result) || !result.ok || !active()) return;
+          const result = await request(ctx, epoch, "MISSIONS_FETCH");
+          if (!result.ok || !active()) return;
           data = result.body;
           if (!extractMissions(data)) return;
         }
@@ -64,17 +70,24 @@
           ctx.logInfo("Todas as missões diárias e semanais resgatadas. Automação desativada.");
           return;
         }
-        const mission = extractClaimableMissionsFromData(data).find(m => !attempted.has(m.period + ":" + m.slot));
+        const mission = extractClaimableMissionsFromData(data).find(
+          (m) => !attempted.has(m.period + ":" + m.slot)
+        );
         if (!mission) return;
         attempted.add(mission.period + ":" + mission.slot);
-        const result = await ctx.postAndWait("RIFTSTREAM_MISSIONS_CLAIM", "RIFTSTREAM_MISSIONS_CLAIM_RESULT",
-          { payload: { period: mission.period, slot: mission.slot } }, 10000, epoch);
-        if (ctx.checkUnauthorizedResult(result) || !active() || result.aborted || result.outcomeUnknown) return;
-        if (!result.ok) { ctx.logError("Falha ao resgatar missão:", result.body || result.error); return; }
+        const result = await request(ctx, epoch, "MISSIONS_CLAIM", {
+          payload: { period: mission.period, slot: mission.slot }
+        });
+        if (!result.ok || !active()) return;
         data = extractMissions(result.body); // caso ausente, reconcilia com GET antes de outro claim
       }
-    } finally { locks.isClaimingMissions = false; }
+    });
   }
 
-  window.RiftStreamMissions = { extractMissions, extractClaimableMissionsFromData, allMissionsClaimed, runAutoMissions };
+  window.RiftStreamMissions = {
+    extractMissions,
+    extractClaimableMissionsFromData,
+    allMissionsClaimed,
+    runAutoMissions
+  };
 })();

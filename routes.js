@@ -17,9 +17,14 @@
    * @param {object} [options] Categoria, nome estatístico e regras de consulta.
    */
   function register(op, label, path, method = "GET", options = {}) {
-    const { category = method === "GET" ? "read" : "write", metric = op, poll = false, empty = false } = options;
+    const {
+      category = method === "GET" ? "read" : "write",
+      metric = op,
+      poll = false,
+      empty = false
+    } = options;
     const resultType = poll ? null : "RIFTSTREAM_" + op.replace(/^TRIGGER_/, "") + "_RESULT";
-    commands["RIFTSTREAM_" + op] = Object.freeze({ op, method, path, resultType, poll, empty });
+    commands["RIFTSTREAM_" + op] = Object.freeze({ op, method, path, resultType, poll, empty, metric });
     history[metric] = Object.freeze([label, method + " " + path, category]);
   }
 
@@ -51,12 +56,16 @@
   register("GEM_COMBINE_ALL_EXECUTE", "Gemas em lote", combine, "POST", { empty: true });
   register("GEM_SUPREME_EXECUTE", "Gema Suprema", "/api/me/gems/supreme", "POST");
   alias("PRISMATIC", "Gema Prismática", "GEM_SUPREME_EXECUTE");
-  register("ENHANCE_PREVIEW", "Prévia de aprimoramento", "/api/me/items/enhance/preview", "POST", { category: "read" });
+  register("ENHANCE_PREVIEW", "Prévia de aprimoramento", "/api/me/items/enhance/preview", "POST", {
+    category: "read"
+  });
   register("ENHANCE_EXECUTE", "Aprimoramento", "/api/me/items/enhance", "POST");
   register("MISSIONS_CLAIM", "Resgatar missão", missions + "/claim", "POST");
 
   /** @param {unknown} id Identificador. @returns {boolean} Valor textual dentro do limite. */
-  function validId(id) { return typeof id === "string" && id.length > 0 && id.length <= 128; }
+  function validId(id) {
+    return typeof id === "string" && id.length > 0 && id.length <= 128;
+  }
 
   /** @param {object} msg Comando recebido. @returns {object|null} Rota validada, sem aceitar URLs externas. */
   function resolve(msg) {
@@ -75,26 +84,36 @@
         path = path.replace("{atributo}", msg.stat);
         break;
       case "RECYCLE_EXECUTE":
-        if (!Array.isArray(payload.itemIds) || payload.itemIds.length !== 1 || !validId(payload.itemIds[0])) return null;
+        if (!Array.isArray(payload.itemIds) || payload.itemIds.length !== 1 || !validId(payload.itemIds[0]))
+          return null;
         break;
       case "ORGANIZE_EXECUTE":
-        if (!["level","type","recent","rarity"].includes(payload.by)) return null;
+        if (!["level", "type", "recent", "rarity"].includes(payload.by)) return null;
         break;
       case "CRAFT_EXECUTE":
-        if (!["armor","helmet","weapon","ring"].includes(payload.slot) ||
-            ![0,1,2,3,4,6,7,8].includes(payload.rarity)) return null;
+        if (
+          !["armor", "helmet", "weapon", "ring"].includes(payload.slot) ||
+          ![0, 1, 2, 3, 4, 6, 7, 8].includes(payload.rarity)
+        )
+          return null;
         break;
       case "LOW_EXECUTE":
-        if (![1,2,3].includes(payload.tier) || !gems.includes(payload.type)) return null;
+        if (![1, 2, 3].includes(payload.tier) || !gems.includes(payload.type)) return null;
         break;
       case "TRIGGER_FUSE": {
         const ids = payload.itemIds;
-        if (!Array.isArray(ids) || ids.length < 3 || ids.length > 4 ||
-            !ids.every(validId) || new Set(ids).size !== ids.length) return null;
+        if (
+          !Array.isArray(ids) ||
+          ids.length < 3 ||
+          ids.length > 4 ||
+          !ids.every(validId) ||
+          new Set(ids).size !== ids.length
+        )
+          return null;
         break;
       }
       case "GEM_SUPREME_EXECUTE":
-        if (![0,5].includes(payload.fromTier) || !gems.includes(payload.type)) return null;
+        if (![0, 5].includes(payload.fromTier) || !gems.includes(payload.type)) return null;
         break;
     }
     return { ...route, url: origin + path, payload };
@@ -105,11 +124,24 @@
     try {
       const url = new URL(value, window.location.href);
       return url.origin === origin && url.pathname.startsWith("/api/") ? url.pathname : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
-  const paths = Object.freeze({ character, missions, switch: character + "/switch", claim: commands.RIFTSTREAM_MISSIONS_CLAIM.path });
+  const paths = Object.freeze({
+    character,
+    missions,
+    switch: character + "/switch",
+    claim: commands.RIFTSTREAM_MISSIONS_CLAIM.path
+  });
   Object.defineProperty(globalThis, "RiftRoutes", {
-    value: Object.freeze({ commands: Object.freeze(commands), history: Object.freeze(history), resolve, apiPath, paths })
+    value: Object.freeze({
+      commands: Object.freeze(commands),
+      history: Object.freeze(history),
+      resolve,
+      apiPath,
+      paths
+    })
   });
 })();

@@ -30,11 +30,7 @@
       return null;
     }
 
-    const total = STAT_ORDER.length;
-    for (let offset = 0; offset < total; offset++) {
-      const idx = (roundRobinIndex + offset) % total;
-      const stat = STAT_ORDER[idx];
-
+    for (const { value: stat, next } of window.RiftAutomation.roundRobin(STAT_ORDER, roundRobinIndex)) {
       if (stat === "luk" && character.statLevels?.luk >= (character.lukCap ?? 100)) continue;
       if (!isStatSelectedForRoundRobin(stat, statsEnabled)) continue;
 
@@ -42,28 +38,11 @@
       if (typeof cost !== "number" || Number.isNaN(cost) || cost <= 0) continue;
 
       if (gold >= cost) {
-        return { stat, cost, gold, nextIndex: (idx + 1) % total };
+        return { stat, cost, gold, nextIndex: next };
       }
     }
 
     return null;
-  }
-
-  /**
-   * Dispara a requisição POST de incremento de atributo via bridge do `page-hook.js`.
-   * @param {string} stat Identificador do atributo.
-   * @param {number} epoch Época atual da sessão.
-   * @param {Object} ctx Contexto compartilhado do bot.
-   * @returns {Promise<Object>} Resposta da requisição.
-   */
-  async function requestStatUpgrade(stat, epoch, ctx) {
-    return ctx.postAndWait(
-      "RIFTSTREAM_TRIGGER_STAT_UPGRADE",
-      "RIFTSTREAM_STAT_UPGRADE_RESULT",
-      { stat, payload: { amount: ctx.getState().options?.reserve ? 1 : UPGRADE_AMOUNT } },
-      10000,
-      epoch
-    );
   }
 
   /**
@@ -75,81 +54,37 @@
    * @returns {Promise<void>}
    */
   async function runStatUpgradeLoop(initialCharacter, epoch, ctx, locks) {
-    const state = ctx.getState();
-    if (!state.autoStatLevelUp || !ctx.isEpochCurrent(epoch)) return;
-    if (locks.isUpgradingStats) return;
-
-    let currentCharacter = extractCharacterSnapshot(initialCharacter) || state.lastCharacterSnapshot;
-    if (!currentCharacter) return;
-
-    locks.isUpgradingStats = true;
-    try {
-      for (let attempt = 0; attempt < 50 && ctx.getState().autoStatLevelUp && ctx.isEpochCurrent(epoch); attempt++) {
-        if (!ctx.getState().lastCharacterSnapshot) break;
-        currentCharacter = ctx.getState().lastCharacterSnapshot;
-        const currentState = ctx.getState();
+    const { exclusive, request } = window.RiftAutomation;
+    if (!ctx.getState().autoStatLevelUp || !ctx.isEpochCurrent(epoch)) return;
+    if (!extractCharacterSnapshot(initialCharacter) && !ctx.getState().lastCharacterSnapshot) return;
+    return exclusive(locks, "isUpgradingStats", async () => {
+      for (let attempt = 0; attempt < 50 && ctx.isEpochCurrent(epoch); attempt++) {
+        const state = ctx.getState();
+        const current = state.lastCharacterSnapshot;
+        if (!state.autoStatLevelUp || !current) break;
         const candidate = pickNextAffordableStat(
-          {...currentCharacter,gold:currentCharacter.gold-(currentState.options?.reserve||0)},
-          currentState.statsEnabled,
-          currentState.statRoundRobinIndex
+          { ...current, gold: window.RiftPlan.available(state) },
+          state.statsEnabled,
+          state.statRoundRobinIndex
         );
-        if (!candidate) {
-          ctx.logInfo("Level up de stats encerrado: sem gold suficiente ou nenhum atributo elegível.", {
-            gold: currentCharacter.gold,
-            statCosts: currentCharacter.statCosts,
-            statsEnabled: currentState.statsEnabled
-          });
-          break;
-        }
-
-        ctx.setState({ statRoundRobinIndex: candidate.nextIndex });
-
-        const result = await requestStatUpgrade(candidate.stat, epoch, ctx);
-        if (ctx.checkUnauthorizedResult(result)) break;
-        if (!ctx.isEpochCurrent(epoch) || result.aborted) {
-          ctx.logInfo("Loop de stats interrompido.");
-          break;
-        }
-
-        const label = `stat ${candidate.stat} (custo ${candidate.cost}, gold ${candidate.gold})`;
-
-        if (result.error) {
-          ctx.logError(`Falha de rede no upgrade (${label}):`, {
-            payload: result.payload,
-            error: result.error
-          });
-          break;
-        }
-
-        if (!result.ok) {
-          ctx.logError(`Upgrade (${label}) retornou erro (HTTP ${result.status}):`, {
-            payload: result.payload,
-            response: result.body
-          });
-          break;
-        }
-
-        ctx.logInfo(`Upgrade (${label}) enviado (HTTP ${result.status}):`, {
-          payload: result.payload,
-          response: result.body
+        if (!candidate) break;
+        const amount = state.options?.reserve ? 1 : UPGRADE_AMOUNT;
+        const result = await request(ctx, epoch, "TRIGGER_STAT_UPGRADE", {
+          stat: candidate.stat,
+          payload: { amount },
+          seq: state.snapshotSeq
         });
-
-        const updatedCharacter = ctx.getState().lastCharacterSnapshot;
-        if (!updatedCharacter) {
-          ctx.logInfo(
-            "Resposta do upgrade não trouxe snapshot atualizado de gold/statCosts; aguardando próximo GET."
-          );
+        if (!result.ok) break;
+        ctx.setState({ statRoundRobinIndex: candidate.nextIndex });
+        const updated = ctx.getState().lastCharacterSnapshot;
+        if (
+          !updated ||
+          (updated.gold === current.gold &&
+            JSON.stringify(updated.statCosts) === JSON.stringify(current.statCosts))
+        )
           break;
-        }
-
-        if (updatedCharacter.gold === currentCharacter.gold &&
-            JSON.stringify(updatedCharacter.statCosts) === JSON.stringify(currentCharacter.statCosts)) break;
-        currentCharacter = updatedCharacter;
-
       }
-    } finally {
-      locks.isUpgradingStats = false;
-    }
+    });
   }
 
   window.RiftStreamStats = {

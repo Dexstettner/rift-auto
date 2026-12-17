@@ -16,6 +16,7 @@
   };
 
   const locks = {
+    isForging: false,
     isUpgradingStats: false,
     isCombiningGems: false,
     isCombiningHighGems: false,
@@ -42,16 +43,28 @@
   }
 
   const session = window.createCharacterSession({
-    state, logInfo, logError,
+    state,
+    logInfo,
+    logError,
     cancel(reason) {
       inventory.clearAllTrackingState();
       requests.cancelPendingWaits(reason);
     }
   });
-  const inventory = window.createInventoryTracker({ state, isEpochCurrent: session.isEpochCurrent, logError });
+  const inventory = window.createInventoryTracker({
+    state,
+    isEpochCurrent: session.isEpochCurrent,
+    logError
+  });
   const requests = window.createRequestManager({ state, session, inventory, logError });
-  const { isItemUnavailable, markItemsInflight, releaseItemsInflight, markItemsConsumed,
-    acceptSnapshot, invalidateSnapshot } = inventory;
+  const {
+    isItemUnavailable,
+    markItemsInflight,
+    releaseItemsInflight,
+    markItemsConsumed,
+    acceptSnapshot,
+    invalidateSnapshot
+  } = inventory;
 
   /** Interface compartilhada pelos ciclos de automação. */
   const botCtx = {
@@ -78,8 +91,6 @@
     logInfo,
     logError,
     ...session,
-    releaseItemsInflight,
-    markItemsConsumed,
     acceptSnapshot,
     invalidateSnapshot,
     resolvePendingMessage: requests.resolvePendingMessage

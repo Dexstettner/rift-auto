@@ -4,7 +4,7 @@
  */
 (() => {
   const { GEM_ORDER, REQUIRED_LOW_GEM_COUNT, MAX_LOW_GEM_TIER } = window.RiftStreamConstants;
-  const { extractCharacterSnapshot, resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;
+  const { resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;
 
   /**
    * Verifica no inventário/gemas se há pelo menos `REQUIRED_LOW_GEM_COUNT` unidades de mesma pedra até `MAX_LOW_GEM_TIER`.
@@ -76,15 +76,12 @@
 
     // A representação gems é prioritária: items pode repetir a mesma quantidade.
     if (rawGems && typeof rawGems === "object") hasInspectableEntries = true;
-    for (const item of (hasInspectableEntries ? [] : items)) {
+    for (const item of hasInspectableEntries ? [] : items) {
       if (!item || typeof item !== "object" || item.equipped === true) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 
       const isGemSlotOrType =
-        item.slot === "gem" ||
-        item.type === "gem" ||
-        item.kind === "gem" ||
-        typeof item.gemType === "string";
+        item.slot === "gem" || item.type === "gem" || item.kind === "gem" || typeof item.gemType === "string";
 
       const gType = resolveGemTypeFromEntry(item);
       if (!isGemSlotOrType && !gType) continue;
@@ -120,116 +117,32 @@
    * @returns {Promise<void>}
    */
   async function runGemCombineAll(character, epoch, ctx, locks) {
+    const { exclusive, request } = window.RiftAutomation;
     const state = ctx.getState();
-    if (!state.autoGemCombine || !ctx.isEpochCurrent(epoch)) return;
-    if (locks.isCombiningGems) return;
-
-    if (state.options?.single) {
-      locks.isCombiningGems=true;
-      try {
-        for(let i=0;i<20 && state.autoGemCombine && state.options.single && ctx.isEpochCurrent(epoch);i++) {
-          const g=window.RiftPlan.low(state);
-          if (!g) break;
-          const res=await ctx.postAndWait("RIFTSTREAM_LOW_EXECUTE","RIFTSTREAM_LOW_EXECUTE_RESULT",
-            {payload:{type:g.type,tier:g.tier}},10000,epoch);
-          if(!res.ok || !state.lastCharacterSnapshot) break;
+    const active = () => state.autoGemCombine && ctx.isEpochCurrent(epoch);
+    if (!active()) return;
+    return exclusive(locks, "isCombiningGems", async () => {
+      if (state.options?.single) {
+        for (let i = 0; i < 20 && active() && state.options?.single; i++) {
+          const gem = window.RiftPlan.low(state);
+          if (!gem) break;
+          const result = await request(ctx, epoch, "LOW_EXECUTE", {
+            payload: { type: gem.type, tier: gem.tier },
+            seq: state.snapshotSeq
+          });
+          if (!result.ok || !state.lastCharacterSnapshot) break;
         }
-      } finally { locks.isCombiningGems=false; }
-      return;
-    }
-    const seq=state.snapshotSeq;
-    const check = hasLowTierTripleMatch(character || state.lastCharacterSnapshot, ctx);
-    if (!check.shouldRun) {
-      ctx.logInfo(
-        `Combine-all de gemas (baixo tier) ignorado: necessário ao menos ${REQUIRED_LOW_GEM_COUNT} gemas iguais de tier até ${MAX_LOW_GEM_TIER}.`
-      );
-      return;
-    }
-
-    if (check.inspected) {
-      ctx.logInfo("Gemas de baixo tier elegíveis para combine-all encontradas:", check.matches);
-    }
-
-    locks.isCombiningGems = true;
-    try {
-      const preview = await ctx.postAndWait(
-        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW",
-        "RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW_RESULT",
-        {},
-        10000,
-        epoch
-      );
-
-      if (ctx.checkUnauthorizedResult(preview)) return;
-      if (!ctx.isEpochCurrent(epoch) || preview.aborted) {
-        ctx.logInfo("Combine-all de gemas interrompido.");
         return;
       }
-
-      if (preview.error) {
-        ctx.logError("Falha de rede ao consultar combine-all de gemas:", preview.error);
+      const seq = state.snapshotSeq;
+      if (!hasLowTierTripleMatch(state.lastCharacterSnapshot ?? character, ctx).shouldRun) return;
+      const preview = await request(ctx, epoch, "GEM_COMBINE_ALL_PREVIEW");
+      if (!preview.ok || !active() || state.options?.single || seq !== state.snapshotSeq) return;
+      const { cost, merges, canAfford } = preview.body ?? {};
+      if (!canAfford || !Number.isFinite(merges) || merges <= 0 || !window.RiftPlan.canSpend(state, cost))
         return;
-      }
-
-      if (!preview.ok) {
-        ctx.logError(`GET combine-all de gemas retornou erro (HTTP ${preview.status}):`, preview.body);
-        return;
-      }
-
-      const info = preview.body && typeof preview.body === "object" ? preview.body : null;
-      const merges = typeof info?.merges === "number" ? info.merges : 0;
-      const cost = typeof info?.cost === "number" ? info.cost : 0;
-      const canAfford = Boolean(info?.canAfford);
-
-      ctx.logInfo("Preview combine-all de gemas:", { cost, merges, canAfford, raw: info });
-
-      if (!canAfford || merges <= 0 || !Number.isFinite(info?.cost) || seq!==state.snapshotSeq || cost>window.RiftPlan.available(state)) {
-        ctx.logInfo("Nenhuma fusão de gemas executada (canAfford ou merges insuficientes).");
-        return;
-      }
-
-      const snap = extractCharacterSnapshot(character) || ctx.getState().lastCharacterSnapshot;
-      if (snap && typeof snap.gold === "number" && cost > 0 && snap.gold < cost) {
-        ctx.logInfo("Fusão de gemas ignorada: gold do personagem abaixo do custo informado.", {
-          gold: snap.gold,
-          cost
-        });
-        return;
-      }
-
-      const execResult = await ctx.postAndWait(
-        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE",
-        "RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE_RESULT",
-        {cost,seq},
-        10000,
-        epoch
-      );
-
-      if (ctx.checkUnauthorizedResult(execResult)) return;
-      if (!ctx.isEpochCurrent(epoch) || execResult.aborted) {
-        ctx.logInfo("Execução de combine-all interrompida.");
-        return;
-      }
-
-      if (execResult.error) {
-        ctx.logError("Falha de rede ao executar POST combine-all de gemas:", execResult.error);
-        return;
-      }
-
-      if (execResult.ok) {
-        ctx.logInfo(`Fusão de gemas (combine-all) executada (HTTP ${execResult.status}):`, {
-          preview: info,
-          response: execResult.body
-        });
-      } else {
-        ctx.logError(`POST combine-all de gemas retornou erro (HTTP ${execResult.status}):`, {
-          preview: info,
-          response: execResult.body
-        });
-      }
-    } finally {
-      locks.isCombiningGems = false;
-    }
+      await request(ctx, epoch, "GEM_COMBINE_ALL_EXECUTE", { cost, seq });
+    });
   }
 
   window.RiftStreamGemsLow = {

@@ -4,7 +4,8 @@
  */
 (() => {
   const { LUCK_SCROLL_CONFIGS, MIN_ELIGIBLE_ITEM_SCROLL_RARITY } = window.RiftStreamConstants;
-  const { supportsRarityForSlot, normalizeFusionRarity, normalizeScrollRarity } = window.RiftStreamHelpersCore;
+  const { supportsRarityForSlot, normalizeFusionRarity, normalizeScrollRarity } =
+    window.RiftStreamHelpersCore;
 
   /**
    * Identifica a configuração de Pergaminho de Sorte correspondente a um item do inventário.
@@ -16,9 +17,7 @@
 
     const lowerName = typeof item.name === "string" ? item.name.trim().toLowerCase() : "";
     const isScrollKindOrSlot =
-      item.kind === "luckscroll" ||
-      lowerName.includes("pergaminho") ||
-      lowerName.includes("scroll");
+      item.kind === "luckscroll" || lowerName.includes("pergaminho") || lowerName.includes("scroll");
 
     if (!isScrollKindOrSlot) return null;
 
@@ -29,9 +28,7 @@
     const bonusNum = Number(item.bonus);
     if (!Number.isNaN(bonusNum) && bonusNum > 0) {
       const normalizedBonus = bonusNum > 1 ? bonusNum / 100 : bonusNum;
-      const byBonus = LUCK_SCROLL_CONFIGS.find(
-        (cfg) => Math.abs(cfg.bonus - normalizedBonus) < 0.001
-      );
+      const byBonus = LUCK_SCROLL_CONFIGS.find((cfg) => Math.abs(cfg.bonus - normalizedBonus) < 0.001);
       if (byBonus) return byBonus;
     }
 
@@ -80,7 +77,7 @@
       seen.add(item.id);
       if (ctx.isItemUnavailable(item.id)) continue;
 
-      if (item.slot!=="consumable" || item.kind!=="luckscroll") continue;
+      if (item.slot !== "consumable" || item.kind !== "luckscroll") continue;
       const cfg = resolveLuckScrollConfig(item);
       if (!cfg) continue;
 
@@ -129,24 +126,6 @@
   }
 
   /**
-   * Libera a reserva de um pergaminho caso a requisição falhe ou seja abortada.
-   * @param {string} scrollId ID do pergaminho reservado.
-   * @param {Map<string, number>} reservedCounts Mapa de reservas ativas.
-   * @param {Object} ctx Contexto de execução do bot.
-   * @returns {void}
-   */
-  function releaseScrollReservation(scrollId, reservedCounts, ctx) {
-    if (!scrollId || !reservedCounts) return;
-    const prev = reservedCounts.get(scrollId) || 0;
-    if (prev <= 1) {
-      reservedCounts.delete(scrollId);
-      ctx.releaseItemsInflight([scrollId]);
-    } else {
-      reservedCounts.set(scrollId, prev - 1);
-    }
-  }
-
-  /**
    * Verifica se uma fusão de item é elegível ao uso de Pergaminho de Sorte.
    * @param {number} batchRarity Raridade do lote.
    * @param {string|null} [slot=null] Slot do equipamento.
@@ -167,8 +146,7 @@
    * @returns {string} Chave de pergaminho (`"none"`, `"any"` ou específica).
    */
   function getAllowedScrollForItemFusion(batchRarity, slot, ctx) {
-    const { useLuckScroll, minScrollRarity, allowAnyScrollEverywhere, itemScrollMap } =
-      ctx.getState();
+    const { useLuckScroll, minScrollRarity, allowAnyScrollEverywhere, itemScrollMap } = ctx.getState();
 
     if (!useLuckScroll) return "none";
     if (!isItemFusionEligibleForScroll(batchRarity, slot)) return "none";
@@ -199,7 +177,6 @@
     resolveLuckScrollConfig,
     extractAvailableScrollPool,
     pickScrollFromPool,
-    releaseScrollReservation,
     isItemFusionEligibleForScroll,
     getAllowedScrollForItemFusion,
     getAllowedScrollForHighGem

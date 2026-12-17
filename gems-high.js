@@ -5,12 +5,8 @@
 (() => {
   const { GEM_ORDER, REQUIRED_HIGH_GEM_COUNT, getHighGemStage } = window.RiftStreamConstants;
   const { formatGemTierLabel, resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;
-  const {
-    extractAvailableScrollPool,
-    pickScrollFromPool,
-    releaseScrollReservation,
-    getAllowedScrollForHighGem
-  } = window.RiftStreamHelpersScrolls;
+  const { extractAvailableScrollPool, pickScrollFromPool, getAllowedScrollForHighGem } =
+    window.RiftStreamHelpersScrolls;
 
   /**
    * Mapeia o inventário de gemas por `tipo::tier` com contagem e custo de combinação.
@@ -22,7 +18,8 @@
     let hasInspectableGems = false;
 
     const addEntry = (type, tier, qty, meta = {}) => {
-      if (!GEM_ORDER.includes(String(type).toLowerCase()) || !Number.isInteger(tier) || tier < 1 || tier > 6) return;
+      if (!GEM_ORDER.includes(String(type).toLowerCase()) || !Number.isInteger(tier) || tier < 1 || tier > 6)
+        return;
       const normalizedType = String(type).toLowerCase();
       const amount = typeof qty === "number" && !Number.isNaN(qty) ? qty : 1;
       const key = `${normalizedType}::${tier}`;
@@ -90,9 +87,18 @@
 
     if (!hasInspectableGems && Array.isArray(character?.items)) {
       for (const item of character.items) {
-        if (!item || item.equipped || !(item.slot === "gem" || item.type === "gem" || item.kind === "gem" || item.gemType)) continue;
-        addEntry(resolveGemTypeFromEntry(item), Number(item.tier ?? item.level ?? item.rarity),
-          Number(item.count ?? item.quantity ?? 1), item);
+        if (
+          !item ||
+          item.equipped ||
+          !(item.slot === "gem" || item.type === "gem" || item.kind === "gem" || item.gemType)
+        )
+          continue;
+        addEntry(
+          resolveGemTypeFromEntry(item),
+          Number(item.tier ?? item.level ?? item.rarity),
+          Number(item.count ?? item.quantity ?? 1),
+          item
+        );
       }
     }
     return { hasInspectableGems, entries };
@@ -109,18 +115,13 @@
    */
   async function runHighGemStage(fromTier, epoch, ctx, locks) {
     const stage = getHighGemStage(fromTier);
-    if (!stage || !ctx.getState()[stage.enabled] || !ctx.isEpochCurrent(epoch) || locks.isCombiningHighGems) return;
-    const totalGems = GEM_ORDER.length;
-    const startIndex = ctx.getState()[stage.index] || 0;
-    let nextIndex = (startIndex + 1) % totalGems;
-
-    locks.isCombiningHighGems = true;
-    try {
-      for (let offset = 0; offset < totalGems; offset++) {
+    if (!stage || !ctx.getState()[stage.enabled] || !ctx.isEpochCurrent(epoch)) return;
+    const { exclusive, roundRobin, request, withReservations } = window.RiftAutomation;
+    return exclusive(locks, "isCombiningHighGems", async () => {
+      const startIndex = ctx.getState()[stage.index];
+      for (const { value: gemType, next } of roundRobin(GEM_ORDER, startIndex)) {
         const state = ctx.getState();
         if (!state[stage.enabled] || !ctx.isEpochCurrent(epoch)) break;
-        const idx = (startIndex + offset) % totalGems;
-        const gemType = GEM_ORDER[idx];
         if (!state[stage.filter]?.[gemType]) continue;
 
         const latest = state.lastCharacterSnapshot;
@@ -129,40 +130,35 @@
         if (!hasInspectableGems) return;
         const gemEntry = entries.get(`${gemType}::${stage.inputTier}`);
         if (!gemEntry || gemEntry.count < REQUIRED_HIGH_GEM_COUNT) continue;
-        if ((state.options?.reserve && !Number.isFinite(gemEntry.combineCost)) || (Number.isFinite(gemEntry.combineCost) && latest.gold-(state.options?.reserve||0) < gemEntry.combineCost)) continue;
+        if (!window.RiftPlan.canSpend(state, gemEntry.combineCost, true)) continue;
 
         const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${gemEntry.name || formatGemTierLabel(gemType, stage.inputTier)} -> ${formatGemTierLabel(gemType, stage.outputTier)}`;
-        const reservedScrollCounts = new Map();
-        const pickedScroll = pickScrollFromPool(extractAvailableScrollPool(latest, ctx),
-          getAllowedScrollForHighGem(fromTier, ctx), reservedScrollCounts, ctx);
+
+        const pickedScroll = pickScrollFromPool(
+          extractAvailableScrollPool(latest, ctx),
+          getAllowedScrollForHighGem(fromTier, ctx),
+          new Map(),
+          ctx
+        );
         const scrollItemId = pickedScroll?.id || null;
         const payload = { type: gemType, scrollItemId, fromTier };
-        const scrollNote = pickedScroll ? ` [scroll: ${pickedScroll.name}]` : "";
-
-        const res = await ctx.postAndWait("RIFTSTREAM_GEM_SUPREME_EXECUTE",
-          "RIFTSTREAM_GEM_SUPREME_EXECUTE_RESULT", { payload }, 10000, epoch);
-        // Libera a reserva somente na mesma época; a troca já limpa a anterior.
-        if (!ctx.isEpochCurrent(epoch)) return;
-        if (scrollItemId) releaseScrollReservation(scrollItemId, reservedScrollCounts, ctx);
-        if (ctx.checkUnauthorizedResult(res) || res.aborted) return;
-        if (res.error || !res.ok) {
-          ctx.logError(`Fusão de gema [${stageLabel}]${scrollNote} interrompida:`, res.error || res.body);
-          return;
-        }
+        const res = await withReservations(
+          ctx,
+          epoch,
+          () => [scrollItemId],
+          () => request(ctx, epoch, "GEM_SUPREME_EXECUTE", { payload, seq: state.snapshotSeq })
+        );
+        if (!res.ok || !ctx.isEpochCurrent(epoch)) return;
         const outcome = window.RiftStreamHelpersCore.outcome(res.body);
         ctx.logInfo(stageLabel, outcome, res.body?.chance);
-        if (outcome === "indeterminado") { ctx.invalidateSnapshot?.(); return; }
-        nextIndex = (idx + 1) % totalGems;
-        ctx.logInfo(`Fusão de gema [${stageLabel}]${scrollNote} enviada (HTTP ${res.status})`, {
-          payload, response: res.body
-        });
-        // A camada de estado já aplicou o snapshot da mutação, quando disponível.
+        if (outcome === "indeterminado") {
+          ctx.invalidateSnapshot?.();
+          return;
+        }
+        ctx.setState({ [stage.index]: next });
         if (!ctx.getState().lastCharacterSnapshot) return;
       }
-    } finally {
-      if (ctx.isEpochCurrent(epoch)) ctx.setState({ [stage.index]: nextIndex });
-      locks.isCombiningHighGems = false;
-    }
+    });
   }
 
   /**

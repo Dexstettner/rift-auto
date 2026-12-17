@@ -1,3 +1,11 @@
+# Rift Auto 3.6.5
+
+- Compartilha travas, rotação de candidatos, tratamento HTTP e logs entre automações.
+- Centraliza a validação do saldo disponível e da reserva de ouro.
+- Move a execução da forja para o módulo que monta os lotes e preserva as reservas de itens quando o resultado é incerto.
+- Interrompe o aprimoramento quando os dados da prévia ficam desatualizados. A rotação dos atributos avança após sucesso.
+- Adota indentação de dois espaços nos módulos refatorados e verifica a formatação na pipeline.
+
 # Rift Auto 3.6.4
 
 - Separa sessão do personagem, rastreamento de inventário e fila de requisições em três módulos.
