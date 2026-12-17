@@ -539,3 +539,26 @@ test('histórico reenvia só o evento com a mesma chave após falha do serviço'
  await tick();await tick();await tick();
  assert.equal(sent.length,2);assert.ok(sent[0].key);assert.deepEqual(sent[0],sent[1]);
 });
+
+test('forja classifica por chance, previsão e raridade sem alterar o POST',async()=>{
+ for(const [rarity,estimatedChance,body,status,op,lost] of [
+   [2,undefined,{success:true},200,'FORGE',false],
+   [3,undefined,{success:true},200,'HIGH_FORGE',false],
+   [4,1,{success:true},200,'FORGE',false],
+   [6,0.6,{success:true,chance:1},200,'FORGE',false],
+   [7,1,{success:true,chance:0.7},200,'HIGH_FORGE',false],
+   [3,1,{success:false},200,'HIGH_FORGE',true],
+   [7,undefined,{message:'Erro'},400,'HIGH_FORGE',false],
+   [undefined,undefined,{success:true},200,'TRIGGER_FUSE',false]
+ ]){
+   const h=setupHook(()=>response(body,status));
+   await h.w.fetch(api+'/me/character',{headers:{Authorization:'Bearer mock'}});
+   const payload={itemIds:['a','b','c','d'],scrollItemId:null};
+   h.send({type:'RIFTSTREAM_TRIGGER_FUSE',requestId:'test',epoch:0,rarity,estimatedChance,payload});
+   await tick();
+   const events=h.sent.filter(m=>m.type==='RIFTSTREAM_CALL_RECORDED');
+   assert.equal(events.length,1);assert.equal(events[0].event.op,op);
+   assert.equal(events[0].event.lost,lost);
+   assert.deepEqual(JSON.parse(h.calls[1][1].body),payload);
+ }
+});

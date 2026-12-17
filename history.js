@@ -8,7 +8,7 @@
     168:{step:21600000,count:28,unit:"6 h",label:"7 dias"}
   };
   /** @param {string} op Código da operação. @returns {boolean} Usa roleta no hook do jogo. */
-  const rolls=op=>["TRIGGER_FUSE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
+  const rolls=op=>["HIGH_FORGE","TRIGGER_FUSE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
   // Nome, rota sem identificadores pessoais e categoria para os filtros.
   const routes = {
     REFRESH:["Atualizar personagem","GET /api/me/character","read"],
@@ -25,7 +25,9 @@
     STREAKS:["Histórico de forja","GET /api/me/items/fuse-streaks","read"],
     LOW_EXECUTE:["Gemas individuais","POST /api/me/gems/combine","write"],
     MISSIONS_FETCH:["Listar missões","GET /api/missions","read"],
-    TRIGGER_FUSE:["Forja","POST /api/me/items/fuse","write"],
+    FORGE:["Forja","POST /api/me/items/fuse","write"],
+    HIGH_FORGE:["Forja Superior","POST /api/me/items/fuse","write"],
+    OTHER:["Outros","Rota não identificada","other"],
     TRIGGER_STAT_UPGRADE:["Atributos","POST /api/me/character/stats/{atributo}","write"],
     GEM_COMBINE_ALL_PREVIEW:["Prévia de gemas","GET /api/me/gems/combine-all","read"],
     GEM_COMBINE_ALL_EXECUTE:["Gemas em lote","POST /api/me/gems/combine-all","write"],
@@ -45,10 +47,11 @@
   /** @param {object} input Dados da chamada. @param {number} now Hora local em ms.
    * @returns {object|null} Registro estrito, sem URLs livres, corpos, tokens ou IDs de conta. */
   function normalize(input, now=Date.now()) {
-    if(!input || !Object.hasOwn(routes,input.op) || typeof input.op!=="string" ||
+    if(!input || typeof input.op!=="string" || !input.op.trim() ||
        !Number.isInteger(input.status) || input.status<0 || input.status>599 ||
        !Number.isFinite(input.ms) || input.ms<0) return null;
-    const {op,status}=input;
+    const status=input.status;
+    const op=input.op==="TRIGGER_FUSE" || Object.hasOwn(routes,input.op) ? input.op : "OTHER";
     let result="ok", reason="";
     if(status<200 || status>=300 || input.unknown===true) {
       result="error";
@@ -65,8 +68,15 @@
    * @returns {object} Gráficos da amostra e eventos do período inteiro em ordem decrescente. */
   function summarize(rows,filter="all",limit=100,now=Date.now(),hours=24) {
     const {step,count}=windows[hours];
-    const matching=rows.filter(r=>r.at>now-step*count && r.at<=now &&
-      (filter==="all" || r.op===filter || routes[r.op][2]===filter));
+    const matching=[];
+    for(const row of rows){
+      if(row.at<=now-step*count || row.at>now) continue;
+      const legacy=row.op==="TRIGGER_FUSE";
+      const op=Object.hasOwn(routes,row.op) ? row.op : "OTHER";
+      const category=legacy ? "write" : routes[op][2];
+      if(filter!=="all" && filter!==op && filter!==category) continue;
+      matching.push(row.op===op ? row : {...row,op,legacyForge:legacy});
+    }
     const sample=matching.slice(-Math.max(0,Math.trunc(limit)));
     const counts={ok:0,error:0,loss:0}, groups=new Map();
     const buckets=Array.from({length:count},()=>({ok:0,error:0,loss:0}));
@@ -76,7 +86,7 @@
       groups.get(row.op)[row.result]++;
       const bucket=buckets[count-1-Math.floor((now-row.at)/step)];
       bucket[row.result]++;
-      if(rolls(row.op)) bucket.roll=true;
+      if(rolls(row.op) || row.result==="loss") bucket.roll=true;
     }
     return {counts,groups,buckets,matched:matching.length,last:matching.at(-1)?.at,total:sample.length,events:matching.slice().reverse(),errors:matching.filter(r=>r.result==="error").reverse()};
   }
@@ -108,9 +118,18 @@
       const store=tx.objectStore("calls"), index=store.index("at"), cutoff=Date.now()-(action==="read"?hours*3600000:7*DAY);
       let read;
       if(action==="read") read=index.getAll(IDBKeyRange.lowerBound(cutoff,true));
-      else if(action==="append") {
-        if(key) store.put(row,key);
-        else store.add(row);
+      else if(action==="clear") {
+        // Sem o campo "at", o marcador fica fora do índice de eventos.
+        store.clear();
+        store.put({clearedAt:Date.now()},"last-clear");
+      } else if(action==="append") {
+        // Um reenvio atrasado não deve restaurar eventos que o usuário apagou.
+        const marker=store.get("last-clear");
+        marker.onsuccess=()=>{
+          if(row.at<=marker.result?.clearedAt) return;
+          if(key) store.put(row,key);
+          else store.add(row);
+        };
       }
       else if(action==="expire") {
         const cursor=index.openCursor(IDBKeyRange.upperBound(cutoff));

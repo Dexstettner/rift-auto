@@ -32,6 +32,7 @@
    * @typedef {Object} FusionBatch
    * @property {string} slot Slot dos itens do lote.
    * @property {number} rarity Raridade normalizada do lote.
+   * @property {number|null} [estimatedChance] Previsão de sucesso de 0 a 1 para classificar a chamada localmente.
    * @property {string[]} itemIds IDs dos itens selecionados para fusão.
    * @property {string|null} scrollItemId ID do pergaminho anexado ou `null`.
    * @property {string|null} scrollName Nome do pergaminho anexado ou `null`.

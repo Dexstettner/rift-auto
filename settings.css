@@ -93,9 +93,13 @@ main{min-width:0}
 .operation .series{align-items:center;margin:0 0 7px}
 .series b{margin-right:auto}
 .badge{border-radius:6px;font-size:12px;padding:3px 7px;font-weight:600}
+#estatisticas .forgeRates{display:inline-block;color:var(--loss);background:#ffc16e14;border-radius:6px;padding:3px 7px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}
 .badge.error{background:#ff858d1c}
 .badge.loss{background:#ffc16e1c}
 #eventHistory{scroll-margin-top:20px;outline:none}
 #estatisticas td:nth-child(1),#estatisticas td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums}
 #estatisticas tbody tr:hover{background:#ffffff05}
 @media(max-width:600px){.details{order:3;width:100%;font-size:12px}.plot,#timeAxis{margin-left:40px}#timeAxis span:nth-child(2){display:none}}
+#estatisticas #clearHistory{color:#ffb6bd;background:transparent;border-color:#88505a}
+#estatisticas #clearHistory:hover:enabled{background:#502b36}
+#clearStatus:not(:empty){margin-bottom:8px}

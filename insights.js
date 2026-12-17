@@ -108,7 +108,7 @@
     const offset=page*size;
     const rows=list.slice(offset,offset+size).map(e=>{
       const [name,path]=H.routes[e.op],tr=node("tr"),op=node("td",name);
-      op.append(node("small",path));
+      op.append(node("small",e.legacyForge ? H.routes.FORGE[1] : path));
       const result=node("td",{ok:"Sucesso",error:"Erro",loss:"Perda na roleta"}[e.result],e.result);
       if(e.reason) result.append(node("small",e.reason));
       tr.append(node("td",date(e.at)),op,node("td",e.status || "Sem HTTP"),node("td",format(e.ms)+" ms"),result);
@@ -138,21 +138,36 @@
       return bar(c,max,date(start)+" – "+date(start+step)+" · "+description(c,c.roll===true),true);
     }));
   }
+  /**
+   * @param {object} c Contagens da Forja Superior. Erros sem resultado ficam fora da taxa.
+   * @returns {string} Frequências observadas nas roletas resolvidas.
+   */
+  function forgeRates(c){
+    const resolved=c.ok+c.loss;
+    if(!resolved) return "Nenhuma roleta concluída";
+    return format(resolved)+" roletas concluídas · "+percent(c.ok,resolved)+" de sucesso · "+
+      percent(c.loss,resolved)+" de perda";
+  }
+
   /** @param {object} data Amostra por operação. */
   function breakdown(data){
     const groups=[...data.groups].sort((a,b)=>total(b[1])-total(a[1]));
     el("breakdown").replaceChildren(...groups.map(([op,c])=>{
-      const name=H.routes[op][0],n=total(c),desc=description(c,H.rolls(op));
+      const name=H.routes[op][0],n=total(c),desc=description(c,H.rolls(op) || c.loss>0);
       const row=button("",scope.value===op,async()=>{
         scope.value=op;page=0;
-        if(kind==="loss"&&!H.rolls(op)) kind="all";
+        if(kind==="loss"&&!H.rolls(op)&&!c.loss) kind="all";
         await refresh();jump();
       });
       row.className="operation";
       const heading=node("span","","series");
       heading.append(node("b",name+" · "+format(n)),node("span",desc,"details"));
-      for(const k of ["error","loss"]) if(c[k]) heading.append(node("span",percent(c[k],n)+(k==="loss"?" perda":" erro"),"badge "+k));
+      for(const k of ["error","loss"]) if(c[k] && !(op==="HIGH_FORGE" && k==="loss")) heading.append(node("span",percent(c[k],n)+(k==="loss"?" perda":" erro"),"badge "+k));
       row.append(heading,bar(c,total(groups[0][1]),name+" · "+desc,false));
+      if(op==="HIGH_FORGE"){
+        const rates=node("span",forgeRates(c),"forgeRates");
+        row.append(rates);
+      }
       return row;
     }));
   }
@@ -166,7 +181,7 @@
       const now=Date.now(),limit=Math.max(0,Math.floor(sample.valueAsNumber || 0));
       const data=H.summarize(rows,scope.value,limit,now,hours);
       events=data.events;
-      eligible=events.some(e=>H.rolls(e.op)) || H.rolls(scope.value);
+      eligible=events.some(e=>H.rolls(e.op) || e.result==="loss") || H.rolls(scope.value);
       if(!eligible && kind==="loss") kind="all";
       el("summary").textContent=format(data.matched)+" chamadas em "+H.windows[hours].label+
         (limit?" · "+format(data.total)+" na amostra":"")+
@@ -174,7 +189,9 @@
       el("outcomes").replaceChildren(...keys.filter(k=>eligible||k!=="loss").map(k=>{
         const card=button(labels[k],kind===k,()=>{selectResult(k);jump();});
         card.value=k;card.className=k;
-        card.append(node("strong",format(data.counts[k])),node("span",percent(data.counts[k],data.total)));
+        const resolvedOnly=scope.value==="HIGH_FORGE" && k!=="error";
+        const base=resolvedOnly ? data.counts.ok+data.counts.loss : data.total;
+        card.append(node("strong",format(data.counts[k])),node("span",percent(data.counts[k],base)+(resolvedOnly?" das roletas concluídas":"")));
         return card;
       }));
       timeline(data,now);breakdown(data);
@@ -195,6 +212,24 @@
     });
     el("period").append(choice);
   }
+  /** Apaga o histórico inteiro deste perfil somente após confirmação explícita.
+   * @returns {Promise<void>} Conclui após atualizar a visualização.
+   */
+  async function clearHistory(){
+    const button=el("clearHistory");
+    if(button.disabled || !confirm("Apagar o histórico de todas as abas deste perfil, inclusive fora dos filtros atuais? Esta ação não pode ser desfeita. As configurações serão mantidas.")) return;
+    button.disabled=true;
+    ++revision;
+    try{
+      await H.transact("clear");
+      kind="all";page=0;
+      el("clearStatus").textContent="Histórico apagado às "+new Date().toLocaleTimeString("pt-BR")+". Novas chamadas continuam sendo registradas.";
+      await refresh();
+    } catch {
+      el("clearStatus").textContent="Não foi possível apagar o histórico. Tente novamente.";
+    } finally {button.disabled=false;}
+  }
+  el("clearHistory").onclick=clearHistory;
   el("clearScope").onclick=()=>{scope.value="all";page=0;refresh();};
   el("prevEvents").onclick=()=>{page--;renderEvents();};
   el("nextEvents").onclick=()=>{page++;renderEvents();};

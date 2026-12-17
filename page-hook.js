@@ -349,6 +349,24 @@
   }
 
   /**
+   * Classifica a chamada para o histórico, sem modificar o corpo enviado à API.
+   * @param {object} msg Lote com raridade de entrada e previsão opcional de 0 a 1.
+   * @param {object} result Resposta HTTP ou falha de transporte.
+   * @returns {string} Categoria estatística. Sem dados suficientes, mantém a categoria antiga.
+   */
+  function forgeOperation(msg,result) {
+    const body=result.ok ? result.body : null;
+    if(body?.success===false) return "HIGH_FORGE";
+    for(const chance of [body?.chance,msg.estimatedChance]){
+      if(Number.isFinite(chance) && chance>=0 && chance<=1)
+        return chance<1 ? "HIGH_FORGE" : "FORGE";
+    }
+    if([0,1,2].includes(msg.rarity)) return "FORGE";
+    if([3,4,5,6,7].includes(msg.rarity)) return "HIGH_FORGE";
+    return "TRIGGER_FUSE";
+  }
+
+  /**
    * Executa somente endpoints conhecidos, com token já capturado da API oficial.
    * @param {Object} msg Comando.
    * @returns {Promise<void>}
@@ -377,10 +395,12 @@
       const body=result.body, text=String(body?.message ?? body?.title ?? "");
       let op=msg.type.slice("RIFTSTREAM_".length);
       if(op==="GEM_SUPREME_EXECUTE" && payload.fromTier===5) op="PRISMATIC";
-      const roll=["TRIGGER_FUSE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
+      const forge=op==="TRIGGER_FUSE";
+      if(forge) op=forgeOperation(msg,result);
+      const roll=["HIGH_FORGE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
       const reason=result.timeout ? "timeout" : /item não encontrado|item not found/i.test(text) ? "missing" :
         /ouro insuficiente|insufficient gold/i.test(text) ? "gold" : body?.errors ? "validation" : "";
-      const unknown=result.ok && (reason!=="" || (roll && typeof body?.success!=="boolean" && !body?.result) ||
+      const unknown=result.ok && (reason!=="" || ((forge || roll) && typeof body?.success!=="boolean" && !body?.result) ||
         (result.status!==204 && body==null));
       window.postMessage({type:"RIFTSTREAM_CALL_RECORDED",event:{op,status:result.status,
         ms:Math.max(0,Date.now()-start),reason,unknown,lost:roll && body?.success===false}},window.location.origin);

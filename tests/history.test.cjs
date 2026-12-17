@@ -14,8 +14,8 @@ test('histórico aceita somente operações conhecidas, sem dados livres',()=>{
  const r=event('TRIGGER_FUSE',404,0,{reason:'missing',url:'private',payload:'private',token:'sensitive'});
  assert.deepEqual(Object.keys(r),['at','op','status','ms','result','reason']);
  assert.equal(r.reason,'Item não encontrado');
- assert.equal(event('toString',200),null);
- assert.equal(event('unknown',200),null);
+ assert.equal(event('toString',200).op,'OTHER');
+ assert.equal(event('unknown',200).op,'OTHER');
  assert.equal(event('TRIGGER_FUSE',701),null);
  assert.doesNotMatch(event('REFRESH',400,0,{reason:'private'}).reason,/private/);
 });
@@ -41,7 +41,7 @@ test('filtra antes de aplicar N, mantém erros do tipo além da amostra',()=>{
  const s=H.summarize(rows,'write',2,now);
  assert.deepEqual(s.counts,{ok:1,loss:1,error:0});assert.equal(s.errors.length,1);
  assert.equal(s.groups.get('PRISMATIC').loss,1);
- assert.equal(H.summarize(rows,'TRIGGER_FUSE',1,now).total,1);
+ assert.equal(H.summarize(rows,'OTHER',1,now).total,1);
  assert.equal(H.summarize(rows,'read',0,now).total,2);
 });
 test('cada opção possui ajuda vinculada e todos os arquivos da interface estão presentes',()=>{
@@ -58,7 +58,7 @@ test('cada opção possui ajuda vinculada e todos os arquivos da interface estã
 test('todos os comandos HTTP têm rótulo e método no catálogo',()=>{
  const keys=[...read('page-hook.js').matchAll(/^    RIFTSTREAM_(\w+):\s*\[/gm)];
  assert.ok(keys.length>15);
- for(const [,op] of keys) assert.match(H.routes[op][1],/^(GET|POST) \/api\//);
+ for(const [,op] of keys) assert.match(H.routes[op==='TRIGGER_FUSE'?'FORGE':op][1],/^(GET|POST) \/api\//);
 });
 test('interface apresenta totais, barras, erros paginados e troca de filtro',async()=>{
  class Element {
@@ -124,7 +124,7 @@ test('proteção contra descarte respeita abas já protegidas ao pausar o bot',a
 
 test('somente operações com roleta aceitam perda em uma resposta válida',()=>{
  for(const op of Object.keys(H.routes)){
-   const roll=['TRIGGER_FUSE','PRISMATIC','GEM_SUPREME_EXECUTE'].includes(op);
+   const roll=['HIGH_FORGE','TRIGGER_FUSE','PRISMATIC','GEM_SUPREME_EXECUTE'].includes(op);
    assert.equal(event(op,200,0,{lost:true}).result,roll?'loss':'ok');
    assert.equal(event(op,400,0,{lost:true}).result,'error');
  }
@@ -149,7 +149,7 @@ test('500 chamadas, seis perdas, filtro de Forja e seleção de período',async(
  }
  const nodes={},get=id=>nodes[id]??=new Element();
  get('scope').value='all';get('sample').valueAsNumber=0;
- const rows=Array.from({length:500},(_,i)=>event(i<357?'REFRESH':i<496?'TRIGGER_FUSE':'GEM_SUPREME_EXECUTE',
+ const rows=Array.from({length:500},(_,i)=>event(i<357?'REFRESH':i<496?'HIGH_FORGE':'GEM_SUPREME_EXECUTE',
    200,(499-i)*10000,{lost:i>=491&&i<=495||i===499}));
  let selected;
  vm.runInNewContext(read('insights.js'),{
@@ -163,13 +163,19 @@ test('500 chamadas, seis perdas, filtro de Forja e seleção de período',async(
  assert.equal(get('eventFilters').children[1].textContent,'Erros (0)');
  assert.equal(get('outcomes').children[2].children[0].textContent,'6');
  assert.doesNotMatch(get('breakdown').children[0].children[1].title,/roleta/);
- assert.equal(get('breakdown').children[1].children[0].children[2].textContent,'3,6% perda');
+ assert.match(get('breakdown').children[1].children[2].textContent,/3,6% de perda/);
  get('outcomes').children[2].onclick();
  assert.equal(get('eventRows').children.length,6);
  assert.equal(get('eventRows').children[0].children[1].textContent,'Gema Suprema');
  await get('breakdown').children[1].onclick();
- assert.equal(get('scope').value,'TRIGGER_FUSE');assert.equal(get('eventHistory').scrolled,true);
+ assert.equal(get('scope').value,'HIGH_FORGE');assert.equal(get('eventHistory').scrolled,true);
  assert.equal(get('eventRows').children.length,5);
+ rows.push(event('HIGH_FORGE',500));
+ await get('updateHistory').onclick();await new Promise(setImmediate);
+ assert.match(get('breakdown').children[0].children[2].textContent,/139 roletas concluídas/);
+ assert.match(get('outcomes').children[0].children[1].textContent,/96,4%/);
+ assert.match(get('outcomes').children[2].children[1].textContent,/3,6%/);
+ assert.equal(get('outcomes').children[1].children[0].textContent,'1');
  get('scope').value='REFRESH';get('scope').onchange();await new Promise(setImmediate);
  assert.equal(get('outcomes').children.length,2);
  assert.equal(get('eventFilters').children.length,3);
@@ -194,4 +200,70 @@ test('IndexedDB lê a janela escolhida e só expira chamadas com sete dias ou ma
  await context.RiftHistory.transact('read',undefined,undefined,168);
  await context.RiftHistory.transact('expire');
  assert.deepEqual(cutoffs,[[now-3600000,true],[now-day*7,true],[now-day*7]]);
+});
+
+test('Forja Superior mantém erros separados de perdas e exclui forjas antigas e garantidas',()=>{
+ const rows=[event('TRIGGER_FUSE',200),event('FORGE',200),event('HIGH_FORGE',200),
+   event('HIGH_FORGE',200,0,{lost:true}),event('HIGH_FORGE',500,0,{lost:true})];
+ const s=H.summarize(rows,'HIGH_FORGE',0,now);
+ assert.equal(s.total,3);assert.deepEqual(s.counts,{ok:1,error:1,loss:1});
+ assert.equal(H.rolls('FORGE'),false);
+ assert.equal(H.summarize(rows,'write',0,now).total,5);
+});
+
+test('Outros agrupa eventos antigos e desconhecidos sem expor o nome recebido',()=>{
+ const rows=[event('TRIGGER_FUSE',200,10,{lost:true}),event('private-name',200),event('HIGH_FORGE',200)];
+ const data=H.summarize(rows,'OTHER',0,now);
+ assert.equal(data.matched,2);
+ assert.equal(data.groups.size,1);
+ assert.equal(data.counts.loss,1);
+ assert.equal(data.events[1].legacyForge,true);
+ assert.equal(H.routes.OTHER[0],'Outros');
+ assert.equal(H.routes.HIGH_FORGE[0],'Forja Superior');
+ assert.doesNotMatch(JSON.stringify(data.events),/private-name/);
+ assert.equal(H.summarize(rows,'HIGH_FORGE',0,now).matched,1);
+});
+
+test('limpeza impede reenvio de registros antigos e permite novas chamadas',async()=>{
+ const records=new Map([['old',event('REFRESH',200,100)]]);
+ const store={index:()=>({}),clear:()=>records.clear(),put:(row,key)=>records.set(key,row),
+   get(key){const req={result:records.get(key)};queueMicrotask(()=>req.onsuccess());return req}};
+ const db={transaction(){const tx={objectStore:()=>store};setImmediate(()=>tx.oncomplete());return tx}};
+ const context={Date:{now:()=>now},indexedDB:{open(){
+   const req={result:db};setImmediate(()=>req.onsuccess());return req;
+ }}};
+ vm.runInNewContext(read('history.js'),context);
+ const {transact}=context.RiftHistory;
+ await transact('clear');
+ await transact('append',event('REFRESH',200,100),'old');
+ await transact('append',event('REFRESH',200,-1),'new');
+ assert.equal(records.has('old'),false);
+ assert.equal(records.get('new').at,now+1);
+ assert.equal(records.get('last-clear').at,undefined);
+});
+
+test('limpar histórico exige confirmação e atualiza o painel sem alterar o período',async()=>{
+ class Element{
+  constructor(){this.children=[];this.style={}}
+  add(){}
+  setAttribute(){}
+  append(...a){this.children.push(...a)}
+  replaceChildren(...a){this.children=a}
+ }
+ const nodes={},get=id=>nodes[id]??=new Element();
+ get('scope').value='all';get('sample').valueAsNumber=0;
+ let allow=false,clears=0;
+ const rows=[H.normalize({op:'REFRESH',status:200,ms:10})];
+ vm.runInNewContext(read('insights.js'),{
+  document:{getElementById:get,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){}},
+  window:{addEventListener(){}},location:{hash:'#estatisticas'},Option:class {},setInterval(){},confirm:()=>allow,
+  RiftHistory:{...H,transact:async action=>{if(action==='clear'){clears++;rows.length=0;}return rows}}
+ });
+ await new Promise(setImmediate);
+ await get('clearHistory').onclick();
+ assert.equal(clears,0);assert.equal(get('eventRows').children.length,1);
+ allow=true;await get('clearHistory').onclick();
+ assert.equal(clears,1);assert.equal(get('eventRows').children.length,0);
+ assert.equal(get('clearHistory').disabled,false);
+ assert.equal(get('timeline').children.length,24);
 });

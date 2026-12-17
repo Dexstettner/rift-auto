@@ -750,7 +750,9 @@
     <label>Operações<select id="scope"><option value="all">Todas as chamadas</option><option value="write">Ações do bot</option><option value="read">Consultas e prévias</option></select></label>
     <label>Amostra (0 = todas)<input id="sample" type="number" min="0" step="1" value="0" title="Limita os cartões e gráficos. Use 0 para todo o período."></label>
     <button id="updateHistory">Atualizar</button>
+    <button type="button" id="clearHistory">Limpar histórico</button>
   </div>
+  <p id="clearStatus" role="status"></p>
   <p id="summary" role="status"></p>
   <div id="outcomes"></div>
   <div class="card">
@@ -760,7 +762,7 @@
     <div class="plot"><div id="grid" aria-hidden="true"></div><div id="timeline"></div></div>
     <div class="axis" id="timeAxis"></div>
     <h3>Resultados por operação</h3>
-    <p>Clique em uma operação para ver o histórico. As taxas usam o total de chamadas de cada linha.</p>
+    <p>Clique em uma operação para ver o histórico. Forja Superior inclui as tentativas com roleta. As taxas de sucesso e perda dessa linha excluem erros. A taxa de erro usa todas as chamadas da linha.</p>
     <div id="breakdown"></div>
   </div>
   <div class="card" id="eventHistory" tabindex="-1">

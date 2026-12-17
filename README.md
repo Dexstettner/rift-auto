@@ -1,4 +1,4 @@
-# Rift Auto 3.1.0
+# Rift Auto 3.3.0
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
@@ -36,9 +36,17 @@ Os 28 controles em **Orçamento e estratégias** e **Inventário e alquimia** t�
 A aba **Estatísticas** mostra as chamadas da extensão nas últimas 1, 6 ou 24 horas ou nos últimos 7 dias, agregadas entre as abas deste perfil. A contagem começa ao instalar a versão 3.0.0. Uma operação equivale a uma chamada HTTP enviada pela extensão. Uma prévia e sua execução contam separadamente. Requisições independentes do site e comandos bloqueados antes do envio ficam de fora.
 
 - Selecione todas as chamadas, somente ações, somente consultas e prévias ou uma operação específica. O filtro é aplicado antes do limite N. O padrão é 0, que inclui todas as chamadas disponíveis. A janela inicial é de 24 horas.
-- Os cartões e os dois gráficos usam a mesma amostra. O gráfico usa intervalos de 5 minutos, 15 minutos, 1 hora ou 6 horas, conforme a janela escolhida. A marca cinza de 2 px indica volume zero. As barras por operação comparam volumes. Os percentuais de erro e perda são calculados sobre todas as chamadas da linha.
+- Os cartões e os dois gráficos usam a mesma amostra. O gráfico usa intervalos de 5 minutos, 15 minutos, 1 hora ou 6 horas, conforme a janela escolhida. A marca cinza de 2 px indica volume zero. As barras por operação comparam volumes. As taxas de erro usam o total de chamadas da linha.
 - Sucessos representam respostas HTTP bem-sucedidas sem falha identificada. Perdas de roleta em forjas e gemas altas aparecem separadamente. Erros incluem falhas HTTP, rede, tempo limite e resultados não reconhecidos. Um timeout não comprova que a ação foi desfeita. Um retorno tardio não conta novamente.
-- Clique em um cartão para filtrar o histórico por resultado. Clique em uma linha para selecionar a operação e ir ao histórico. A tabela inclui todo o período, mesmo com limite N nos gráficos. As perdas aparecem apenas para Forja, Gema Suprema e Gema Prismática. Navegue de dez em dez registros. A aba visível é atualizada a cada 15 segundos ou pelo botão Atualizar.
+- Clique em um cartão para filtrar o histórico por resultado. Clique em uma linha para selecionar a operação e ir ao histórico. A tabela inclui todo o período, mesmo com limite N nos gráficos. A roleta aparece em Forja Superior, Gema Suprema, Gema Prismática e no histórico antigo de forjas. Navegue de dez em dez registros. A aba visível é atualizada a cada 15 segundos ou pelo botão Atualizar.
+
+### Forja e Forja Superior
+
+**Forja** reúne tentativas garantidas. **Forja Superior** reúne as que podem falhar. A classificação usa a chance informada pelo servidor, depois a previsão com bônus e pergaminho. Sem ambas, usa a raridade de saída a partir de Lendário como indicação de roleta. Uma perda explícita sempre entra em Forja Superior. As tentativas antigas ficam em **Outros** até expirarem.
+
+A linha Forja Superior e os cartões de sucesso e perda com esse filtro usam apenas roletas concluídas. Por exemplo, 8 sucessos, 2 perdas e 1 erro representam 80% de sucesso e 20% de perda em 10 roletas, com 1 erro em 11 chamadas. As barras representam o volume total, incluindo erros.
+
+**Limpar histórico** pede confirmação e apaga os eventos de todas as abas deste perfil, inclusive os que estiverem fora dos filtros atuais. As configurações são preservadas. Se a automação estiver ativa, novas chamadas voltarão a aparecer.
 
 A extensão usa IndexedDB local para manter os dados após fechar a aba. Cada entrada contém horário, operação, status, duração, resultado e motivo padronizado. A interface monta a rota a partir de um catálogo fixo. O histórico não armazena tokens, IDs de equipamentos, corpos ou parâmetros livres. Não há envio de estatísticas para serviços externos.
 
@@ -48,4 +56,4 @@ A permissão adicional alarms agenda a limpeza local a cada minuto. Os registros
 
 A extensão acompanha respostas HTTP de fetch e XHR e reaproveita os dados de personagem das operações confirmadas. Quando há automações ativas e os dados estão antigos, verifica periodicamente o personagem. A página do jogo continua responsável pelas próprias conexões. Após 401, faça login e recarregue a aba.
 
-Com Node.js 20 ou posterior, execute npm run check, npm run validate:manifest e npm test. Os testes usam dados locais simulados.
+Com Node.js 24, execute npm run check, npm run validate:manifest e npm test. Os testes usam dados locais simulados.

@@ -62,6 +62,7 @@
     }
     const bonus=snap.items.find(i=>i.id===batch.scrollItemId)?.bonus ?? 0;
     const total=base==null ? null : Math.min(1,base+(Number.isFinite(bonus)&&bonus<=1?bonus:0));
+    batch.estimatedChance=total;
     ctx.logInfo("Previsão da forja",{target,cost:batch.cost,chance:total});
     return !min || total>=min;
   }

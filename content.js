@@ -121,7 +121,7 @@
           }
           const payload = { itemIds: batch.itemIds, scrollItemId: batch.scrollItemId };
           const result = await botCtx.postAndWait("RIFTSTREAM_TRIGGER_FUSE", "RIFTSTREAM_FUSE_RESULT",
-            { slot: batch.slot, rarity: batch.rarity, cost:batch.cost, seq:batch.seq, payload }, 15000, epoch);
+            { slot: batch.slot, rarity: batch.rarity, estimatedChance:batch.estimatedChance, cost:batch.cost, seq:batch.seq, payload }, 15000, epoch);
           if (!isEpochCurrent(epoch)) break;
           releaseItemsInflight([...batch.itemIds, batch.scrollItemId]);
           if (!result.ok) window.RiftStreamFusion.noteRejection(batch,result.status);
