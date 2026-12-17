@@ -1,3 +1,11 @@
+# Rift Auto 3.6.2
+
+- Centraliza os valores padrão, a leitura de preferências e as regras de raridade na interface e na automação.
+- Corrige diferenças ao tratar raridades fracionárias, inválidas e de Evento para pergaminhos.
+- Preserva alterações recebidas durante a leitura inicial e grava somente o campo ou grupo editado.
+- Migra a escala e as chaves antigas de gemas. A assinatura das preferências pode mudar pela renomeação das chaves.
+- Remove código sem uso e adiciona ESLint à validação e à publicação com Node.js 24.
+
 # Rift Auto 3.6.1
 
 - Promove a versão homologada 3.6.1-beta.2 ao canal estável, sem novas permissões ou mudanças nas automações.

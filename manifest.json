@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
@@ -40,6 +40,7 @@
         "presence-tab.js",
         "workshop.js",
         "content-polling.js",
+        "storage.js",
         "content-storage.js",
         "content.js"
       ],

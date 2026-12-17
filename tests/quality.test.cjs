@@ -11,7 +11,7 @@ function run(env,...names){
 /** @returns {object} Simula armazenamento local e de sessão com eventos. */
 function fixture(){
  const local={},session={},f={local,session,now:1000000};
- const area=values=>({get:async()=>({...values}),set:async data=>Object.assign(values,data),remove:async k=>delete values[k]});
+ const area=values=>({get:async()=>({...values}),set:async data=>Object.assign(values,data),remove:async keys=>{for(const k of [keys].flat()) delete values[k]}});
  const chrome={runtime:{getManifest:()=>manifest,onInstalled:{addListener:fn=>f.install=fn}},
   storage:{local:area(local),session:area(session),onChanged:{addListener:fn=>f.changed=fn}}};
  f.env={chrome,Date:class extends Date{static now(){return f.now}}};
@@ -40,7 +40,7 @@ test('primeira instalação não anuncia atualização e upgrade da 3.6.0 usa pr
 });
 test('popup mostra versão beta, hora acumulada e filtros sem contar pergaminhos ou flags duplicadas',async()=>{
  const f=fixture(),ui={};let tick;
- Object.assign(f.local,{masterEnabled:true,autoHighTierGems:true,autoPrismaticGems:false,
+ Object.assign(f.local,{masterEnabled:true,autoSupremeGems:true,autoPrismaticGems:false,
    autoFuse:true,advanced:{recycle:true,autoAlchemyLevel:true},useLuckScroll:true,debug:true});
  f.now=360000000;f.session.riftStartedAt=f.now-90061000;
  run({...f.env,window:{},setInterval:fn=>tick=fn,document:{getElementById:id=>ui[id]??={}}},'constants','updates','popup');
@@ -103,4 +103,51 @@ test('falha de armazenamento é exibida sem indicar histórico vazio',async()=>{
   RiftHistory:{transact:async()=>{throw Error("fail")}}},'local-summary');
  await ui.inspectData.onclick();assert.match(ui.localSummary.textContent,/Falha/);
  assert.equal(ui.copyData.hidden,true);assert.equal(ui.inspectData.disabled,false);
+});
+
+test('atualização converte preferências antigas sem sobrescrever as escolhas atuais', async () => {
+ const f=fixture();
+ Object.assign(f.local,{popupScale:115,autoHighTierGems:true,highGemsEnabled:{ruby:true},
+   useHighGemLuckScroll:true,autoSupremeGems:false,usePrismaticGemLuckScroll:false,
+   supremeGemsEnabled:{},riftUpdates:{beta:true},masterEnabled:true,advanced:{tier:5}});
+ run(f.env,'updates','session');
+ f.install({reason:'update',previousVersion:'3.6.0'});await flush();
+ assert.equal(f.local.settingsScale,115);
+ assert.equal(f.local.autoSupremeGems,false);
+ assert.equal(f.local.autoPrismaticGems,true);
+ assert.equal(f.local.useSupremeGemLuckScroll,true);
+ assert.equal(f.local.usePrismaticGemLuckScroll,false);
+ assert.deepEqual(f.local.supremeGemsEnabled,{});
+ assert.deepEqual(f.local.prismaticGemsEnabled,{ruby:true});
+ assert.deepEqual(f.local.advanced,{tier:5});
+ assert.deepEqual(f.local.riftUpdates,{beta:true});
+ assert.equal(f.local.masterEnabled,true);
+ for(const key of ['popupScale','autoHighTierGems','highGemsEnabled','useHighGemLuckScroll'])
+   assert.equal(Object.hasOwn(f.local,key),false);
+ const before=structuredClone(f.local);
+ f.install({reason:'update',previousVersion:'3.6.0'});await flush();
+ assert.equal(JSON.stringify(f.local),JSON.stringify(before));
+});
+
+test('migração mantém a origem quando o armazenamento falha', async () => {
+ const f=fixture();
+ f.local.popupScale=120;
+ f.env.chrome.storage.local.set=async()=>{throw Error('quota')};
+ run({...f.env,console:{warn(){}}},'updates','session');
+ f.install({reason:'update',previousVersion:'3.6.0'});await flush();
+ assert.equal(f.local.popupScale,120);
+});
+
+test('recarga da 3.6.1 para a 3.6.2 migra escala sem depender da ordem de onInstalled',async()=>{
+ const f=fixture();
+ f.env.chrome.runtime.getManifest=()=>({version:'3.6.2'});
+ Object.assign(f.local,{riftVersion:{current:'3.6.1'},popupScale:115,settingsScale:125,
+   maxDonorRarity:3,riftUpdates:{manual:true}});
+ run(f.env,'updates','session');await flush();
+ assert.equal(Object.hasOwn(f.local,'popupScale'),false);
+ assert.equal(f.local.settingsScale,125);
+ assert.equal(f.local.maxDonorRarity,3);
+ assert.equal(f.local.riftUpdates.manual,true);
+ assert.equal(f.local.riftVersion.current,'3.6.2');
+ assert.equal(f.local.riftVersion.from,'3.6.1');
 });

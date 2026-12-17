@@ -1,8 +1,8 @@
 /** @fileoverview Preferências avançadas da página de configuração, gravadas em uma chave independente. */
 (async () => {
-  const storage=(globalThis.browser || chrome).storage.local;
+  const storage=window.RiftStreamStorage;
   const root=document.getElementById("advanced");
-  const options=(await storage.get("advanced")).advanced || {};
+  const options=(await storage.get({advanced:{}})).advanced || {};
   for(const input of root.querySelectorAll("[data-pref]")) {
     const key=input.dataset.pref;
     if(input.type==="checkbox") input.checked=options[key]===true;

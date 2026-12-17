@@ -16,7 +16,7 @@
       --accent-soft: rgba(79, 140, 255, 0.14);
       --tooltip-bg: #0b0e14;
       --tooltip-border: #3c4b66;
-      --popup-scale: 1;
+      --settings-scale: 1;
     }
 
     * {
@@ -306,15 +306,15 @@
       <div class="card">
         <div class="scale-header">
           <span class="label-with-info">
-            <label class="sub-label" for="popupScaleRange" style="cursor: pointer;">Escala da página</label>
+            <label class="sub-label" for="settingsScaleRange" style="cursor: pointer;">Escala da página</label>
             <span class="info-wrap" tabindex="0">
               <i class="info-icon" aria-hidden="true">i</i>
               <span class="tooltip-box align-left">Ajusta o tamanho dos controles em tempo real.</span>
             </span>
           </span>
-          <span class="scale-value" id="popupScaleValue">100%</span>
+          <span class="scale-value" id="settingsScaleValue">100%</span>
         </div>
-        <input type="range" id="popupScaleRange" min="90" max="130" step="5" value="100" />
+        <input type="range" id="settingsScaleRange" min="90" max="130" step="5" value="100" />
       </div>
 
       <div class="card">
@@ -359,13 +359,13 @@
 
         <div class="field-group">
           <div class="field-label-row">
-            <label class="field-label" for="maxConsumedRaritySelect">Raridade máxima dos itens consumidos</label>
+            <label class="field-label" for="maxDonorRaritySelect">Raridade máxima dos itens consumidos</label>
             <span class="info-wrap" tabindex="0">
               <i class="info-icon" aria-hidden="true">i</i>
               <span class="tooltip-box align-left">Itens com raridade acima deste limite não serão consumidos no upgrade.</span>
             </span>
           </div>
-          <select id="maxConsumedRaritySelect">
+          <select id="maxDonorRaritySelect">
             <option value="0">Comum</option>
             <option value="1">Incomum</option>
             <option value="2">Raro</option>
@@ -851,6 +851,8 @@
 </section>
 </main></div>
 <script src="constants.js"></script>
+<script src="helpers-core.js"></script>
+<script src="storage.js"></script>
 <script src="settings.js"></script>
 <script src="options.js"></script>
 <script src="dashboard.js"></script>

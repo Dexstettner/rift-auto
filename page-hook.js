@@ -321,7 +321,8 @@
    */
   function resolveRoute(msg) {
     if (!Object.hasOwn(routes, msg.type) || !validId(msg.requestId) || !Number.isSafeInteger(msg.epoch)) return null;
-    let [url, method, resultType] = routes[msg.type];
+    const [baseUrl, method, resultType] = routes[msg.type];
+    let url = baseUrl;
     let payload = msg.payload || {};
     if(msg.type==="RIFTSTREAM_COMPARE"){
       if(!validId(msg.id) || !/^[a-zA-Z0-9_-]+$/.test(msg.id)) return null;

@@ -3,36 +3,10 @@
  * @module RiftStreamContentState
  */
 (() => {
-  const {
-    DEFAULT_STATS,
-    DEFAULT_SLOTS,
-    resolveHighGemSettings,
-    MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-    DEFAULT_ITEM_SCROLL_MAP,
-    DEFAULT_GEM_SCROLL_MAP,
-    DEFAULT_MAX_FUSE_RARITY,
-    INFLIGHT_TTL_MS
-  } = window.RiftStreamConstants;
-
+  const { INFLIGHT_TTL_MS } = window.RiftStreamConstants;
   const state = {
     masterEnabled: false,
-    debug: false,
-    autoFuse: false,
-    fuseSlotsEnabled: { ...DEFAULT_SLOTS },
-    maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
-    useLuckScroll: false,
-    minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-    allowAnyScrollEverywhere: false,
-    itemScrollMap: { ...DEFAULT_ITEM_SCROLL_MAP },
-    gemScrollMap: { ...DEFAULT_GEM_SCROLL_MAP },
-    autoGemCombine: false,
-    ...resolveHighGemSettings(),
-    autoEnhance: false,
-    enhanceSlotsEnabled: { ...DEFAULT_SLOTS },
-    maxConsumedRarity: 1,
-    autoStatLevelUp: false,
-    statsEnabled: { ...DEFAULT_STATS },
-    autoMissions: false,
+    ...window.RiftStreamHelpersCore.normalizeSettings(),
     statRoundRobinIndex: 0,
     enhanceRoundRobinIndex: 0,
     supremeGemRoundRobinIndex: 0,
@@ -123,10 +97,9 @@
 
   /**
    * Trata respostas HTTP 401 invalidando a época atual e suspendendo a automação.
-   * @param {Object} [detail={}] Metadados da ocorrência de 401.
    * @returns {void}
    */
-  function handleUnauthorized401(detail = {}) {
+  function handleUnauthorized401() {
     if (state.isReloadingOn401) return;
     state.isReloadingOn401 = true;
     window.RiftPresenceTab?.reset();
@@ -145,7 +118,7 @@
    */
   function checkUnauthorizedResult(result) {
     if (result && Number(result.status) === 401) {
-      handleUnauthorized401({ status: 401, body: result.body });
+      handleUnauthorized401();
       return true;
     }
     return false;
@@ -357,7 +330,7 @@
       if (!target?.equipped || !selected(state.enhanceSlotsEnabled, target.slot) ||
           !Array.isArray(p.donorIds) || !p.donorIds.length || p.donorIds.length > Math.min(30,state.options?.batch || C.MAX_CONSUMED_PER_BATCH) ||
           new Set(p.donorIds).size !== p.donorIds.length || !p.donorIds.every(id => donor(id) && !window.RiftWorkshop?.blocked(id) && H.safeDonor(find(id)) &&
-            find(id).slot === target.slot && Number(find(id).rarity) <= state.maxConsumedRarity)) return false;
+            find(id).slot === target.slot && Number(find(id).rarity) <= state.maxDonorRarity)) return false;
     }
     if (p.scrollItemId) {
       const scroll = find(p.scrollItemId);
@@ -465,7 +438,7 @@
       if (Number(msg.status) === 401) {
         // Resolve before invalidating the session; otherwise this request can stall the serial queue.
         pending.resolve(msg);
-        handleUnauthorized401({ status: 401, body: msg.body, requestType: msg.type });
+        handleUnauthorized401();
         return true;
       }
       if (isEpochCurrent(pending.epoch)) {

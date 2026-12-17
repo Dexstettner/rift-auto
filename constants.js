@@ -3,43 +3,23 @@
  * @module RiftStreamConstants
  */
 (() => {
-  /** @type {readonly string[]} */
-  const STAT_ORDER = ["str", "vit", "def", "agi", "luk"];
+  /** @param {string[]} keys Opções disponíveis. @returns {Readonly<Record<string, boolean>>} Mapa inicial. */
+  function createDisabledMap(keys) {
+    return Object.freeze(Object.fromEntries(keys.map(key => [key, false])));
+  }
 
-  /** @type {Record<string, boolean>} */
-  const DEFAULT_STATS = { str: false, vit: false, def: false, agi: false, luk: false };
-
-  /** @type {readonly string[]} */
-  const EQUIPMENT_SLOTS = ["armor", "helmet", "weapon", "ring"];
-
-  /** @type {Record<string, boolean>} */
-  const DEFAULT_SLOTS = { armor: false, helmet: false, weapon: false, ring: false };
-
-  /** @type {readonly string[]} */
-  const GEM_ORDER = ["topaz", "sapphire", "ruby", "emerald", "amethyst"];
-
-  /** @type {Record<string, boolean>} */
-  const DEFAULT_GEMS = {
-    topaz: false,
-    sapphire: false,
-    ruby: false,
-    emerald: false,
-    amethyst: false
-  };
+  const STAT_ORDER = Object.freeze(["str", "vit", "def", "agi", "luk"]);
+  const EQUIPMENT_SLOTS = Object.freeze(["armor", "helmet", "weapon", "ring"]);
+  const GEM_ORDER = Object.freeze(["topaz", "sapphire", "ruby", "emerald", "amethyst"]);
+  const DEFAULT_STATS = createDisabledMap(STAT_ORDER);
+  const DEFAULT_SLOTS = createDisabledMap(EQUIPMENT_SLOTS);
+  const DEFAULT_GEMS = createDisabledMap(GEM_ORDER);
 
   /** Configurações independentes dos dois estágios do endpoint /gems/supreme. */
   const HIGH_GEM_STAGES = Object.freeze({
     0: Object.freeze({ key: "supreme", inputTier: 4, outputTier: 5, enabled: "autoSupremeGems", filter: "supremeGemsEnabled", scroll: "useSupremeGemLuckScroll", index: "supremeGemRoundRobinIndex" }),
     5: Object.freeze({ key: "prismatic", inputTier: 5, outputTier: 6, enabled: "autoPrismaticGems", filter: "prismaticGemsEnabled", scroll: "usePrismaticGemLuckScroll", index: "prismaticGemRoundRobinIndex" })
   });
-
-  /** Chaves anteriores são lidas apenas para migração de preferências existentes. */
-  const HIGH_GEM_STORAGE_DEFAULTS = {
-    autoHighTierGems: false, highGemsEnabled: DEFAULT_GEMS, useHighGemLuckScroll: false,
-    autoSupremeGems: null, autoPrismaticGems: null,
-    supremeGemsEnabled: null, prismaticGemsEnabled: null,
-    useSupremeGemLuckScroll: null, usePrismaticGemLuckScroll: null
-  };
 
   /**
    * Identifica o estágio pelo valor exato esperado no payload da API.
@@ -48,23 +28,6 @@
    */
   function getHighGemStage(fromTier) {
     return fromTier === 0 || fromTier === 5 ? HIGH_GEM_STAGES[fromTier] : null;
-  }
-
-  /**
-   * Resolve as preferências novas sem perder a configuração anterior.
-   * Valores explícitos (inclusive false e mapas vazios) têm precedência.
-   * @param {Object} [stored={}] Configurações persistidas.
-   * @returns {Object} Flags e filtros independentes, prontos para uso.
-   */
-  function resolveHighGemSettings(stored = {}) {
-    const settings = {};
-    for (const stage of Object.values(HIGH_GEM_STAGES)) {
-      settings[stage.enabled] = Boolean(stored[stage.enabled] ?? stored.autoHighTierGems);
-      settings[stage.scroll] = Boolean(stored[stage.scroll] ?? stored.useHighGemLuckScroll);
-      const source = stored[stage.filter] ?? stored.highGemsEnabled ?? {};
-      settings[stage.filter] = Object.fromEntries(GEM_ORDER.map(gem => [gem, Boolean(source[gem])]));
-    }
-    return settings;
   }
 
   /** @type {Record<string, string>} */
@@ -101,7 +64,6 @@
 
   const MIN_RARITY = 0;
   const MAX_RARITY = 8;
-  const CELESTIAL_RARITY = 8;
 
   /**
    * @typedef {Object} LuckScrollConfig
@@ -144,10 +106,10 @@
   const MIN_ELIGIBLE_ITEM_SCROLL_RARITY = 3;
 
   /** @type {Record<number, string>} */
-  const DEFAULT_ITEM_SCROLL_MAP = { 3: "any", 4: "any", 6: "any", 7: "any", 8: "any" };
+  const DEFAULT_ITEM_SCROLL_MAP = Object.freeze({ 3: "any", 4: "any", 6: "any", 7: "any", 8: "any" });
 
   /** @type {Record<string, string>} */
-  const DEFAULT_GEM_SCROLL_MAP = { supreme: "any", prismatic: "any" };
+  const DEFAULT_GEM_SCROLL_MAP = Object.freeze({ supreme: "any", prismatic: "any" });
 
   const UPGRADE_AMOUNT = 10;
   const MAX_CONSUMED_PER_BATCH = 3;
@@ -173,27 +135,32 @@
   const MISSIONS_URL = `${API_BASE_URL}/api/missions`;
   const MISSIONS_CLAIM_URL = `${API_BASE_URL}/api/missions/claim`;
 
+  /** Valores persistidos em comum entre a interface e o jogo. Mapas são copiados ao carregar. */
+  const DEFAULT_SETTINGS = Object.freeze({
+    autoFuse: false, fuseSlotsEnabled: DEFAULT_SLOTS, maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
+    useLuckScroll: false, minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+    allowAnyScrollEverywhere: false, itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
+    gemScrollMap: DEFAULT_GEM_SCROLL_MAP, autoGemCombine: false,
+    ...Object.fromEntries(Object.values(HIGH_GEM_STAGES).flatMap(stage => [
+      [stage.enabled, false], [stage.filter, DEFAULT_GEMS], [stage.scroll, false]
+    ])),
+    autoEnhance: false, enhanceSlotsEnabled: DEFAULT_SLOTS, maxDonorRarity: 1,
+    autoStatLevelUp: false, statsEnabled: DEFAULT_STATS, autoMissions: false, debug: false
+  });
+
   window.RiftStreamConstants = {
     STAT_ORDER,
-    DEFAULT_STATS,
     EQUIPMENT_SLOTS,
-    DEFAULT_SLOTS,
     GEM_ORDER,
-    DEFAULT_GEMS,
-    HIGH_GEM_STAGES,
-    HIGH_GEM_STORAGE_DEFAULTS,
+    DEFAULT_SETTINGS,
     getHighGemStage,
-    resolveHighGemSettings,
     GEM_PT_NAMES,
     GEM_TIER_LABELS,
     RARITY_LABELS,
     MIN_RARITY,
     MAX_RARITY,
-    CELESTIAL_RARITY,
     LUCK_SCROLL_CONFIGS,
     MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-    DEFAULT_ITEM_SCROLL_MAP,
-    DEFAULT_GEM_SCROLL_MAP,
     UPGRADE_AMOUNT,
     MAX_CONSUMED_PER_BATCH,
     REQUIRED_LOW_GEM_COUNT,
@@ -204,7 +171,6 @@
     MISSIONS_BACKGROUND_POLL_INTERVAL_MS,
     FOCUS_DEBOUNCE_MS,
     INFLIGHT_TTL_MS,
-    API_BASE_URL,
     TARGET_URL,
     CHARACTER_SWITCH_URL,
     FUSE_ENDPOINT,

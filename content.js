@@ -145,7 +145,7 @@
       void saveMetric(msg.event).catch(()=>logError("Histórico indisponível."));
       return;
     }
-    if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") { handleUnauthorized401(msg); return; }
+    if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") { handleUnauthorized401(); return; }
     if (state.isReloadingOn401) return;
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") { handleCharacterSwitchDetected(msg); return; }
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_FINISHED" && msg.epoch === state.characterEpoch) {

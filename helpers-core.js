@@ -11,7 +11,7 @@
     MIN_RARITY,
     MAX_RARITY,
     EQUIPMENT_SLOTS,
-    DEFAULT_MAX_FUSE_RARITY
+    DEFAULT_MAX_FUSE_RARITY, DEFAULT_SETTINGS, MIN_ELIGIBLE_ITEM_SCROLL_RARITY
   } = window.RiftStreamConstants;
 
   /**
@@ -73,6 +73,33 @@
     return rarity;
   }
 
+  /** @param {unknown} value Limite salvo. @returns {number} Evento usa o mesmo grupo de Épico. */
+  function normalizeScrollRarity(value) {
+    const rarity = clampRarity(value, MIN_ELIGIBLE_ITEM_SCROLL_RARITY);
+    return Math.max(MIN_ELIGIBLE_ITEM_SCROLL_RARITY, normalizeFusionRarity(rarity));
+  }
+
+  /**
+   * Converte somente preferências conhecidas e cria mapas independentes para cada automação.
+   * @param {object} [stored] Dados locais, possivelmente parciais.
+   * @returns {object} Preferências normalizadas para a interface e o estado em memória.
+   */
+  function normalizeSettings(stored = {}) {
+    const settings = {};
+    for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS)) {
+      const value = stored[key] ?? fallback;
+      if (typeof fallback === "boolean") settings[key] = value === true;
+      else if (typeof fallback === "number") {
+        settings[key] = key === "minScrollRarity" ? normalizeScrollRarity(value) : clampRarity(value, fallback);
+      } else {
+        settings[key] = Object.fromEntries(Object.entries(fallback).map(([name, initial]) => [
+          name, typeof initial === "boolean" ? value[name] === true : value[name] ?? initial
+        ]));
+      }
+    }
+    return settings;
+  }
+
   /**
    * Retorna a quantidade de itens exigida para fundir determinado bucket de raridade.
    * @param {number} fusionRarity Raridade normalizada de fusão.
@@ -83,20 +110,6 @@
     if (fusionRarity >= 0 && fusionRarity <= 1) return 3;
     if (Number.isInteger(fusionRarity) && fusionRarity >= 2 && fusionRarity <= 7) return 4;
     return null;
-  }
-
-  /**
-   * Formata rótulo de log para uma operação de fusão.
-   * @param {string} slot Slot do equipamento.
-   * @param {number} fusionRarity Raridade normalizada da fusão.
-   * @returns {string} Rótulo formatado.
-   */
-  function formatFusionLabel(slot, fusionRarity) {
-    const slotLabel = slot || "?";
-    if (fusionRarity === 3) {
-      return `${slotLabel} | ${getRarityName(3)} / ${getRarityName(5)}`;
-    }
-    return `${slotLabel} | ${getRarityName(fusionRarity)}`;
   }
 
   /**
@@ -205,13 +218,12 @@
   }
   window.RiftStreamHelpersCore = {
     safeDonor, forgeTarget, outcome,
-    clampRarity,
+    clampRarity, normalizeScrollRarity, normalizeSettings,
     supportsRarityForSlot,
     getRarityName,
     formatGemTierLabel,
     normalizeFusionRarity,
     getRequiredCountByFusionBucket,
-    formatFusionLabel,
     extractCharacterSnapshot,
     extractInventorySnapshot,
     extractGoldOnly,

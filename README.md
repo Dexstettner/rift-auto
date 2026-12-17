@@ -1,12 +1,12 @@
-# Rift Auto 3.6.1
+# Rift Auto 3.6.2
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Na versão 3.6.0 ou em uma das betas da 3.6.1, abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta da extensão instalada. Após a recarga, abra as configurações e confira a versão 3.6.1. Recarregue a aba do jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.2, a escala da página e os filtros de gemas. Recarregue o jogo antes de religar o bot.
 
-A versão estável aparece nos dois canais. Se você participou da beta e deseja receber apenas versões finais daqui em diante, selecione **Estável**. O atualizador reconhece que 3.6.1 é posterior a 3.6.1-beta.2, mesmo que as duas tenham o mesmo campo numérico no manifesto.
+A versão 3.6.2 renomeia `popupScale` para `settingsScale` e converte as preferências antigas de gemas em escolhas independentes para Suprema e Prismática. As escolhas mais recentes, inclusive filtros vazios e opções desligadas, têm prioridade. O serviço remove apenas as chaves substituídas após concluir a gravação. A assinatura das preferências pode mudar com a troca de chaves. Confira os valores na página. O histórico de estatísticas continua no mesmo banco.
 
 ### Conferência de dados locais
 
@@ -84,7 +84,7 @@ A permissão adicional alarms agenda a limpeza local a cada minuto. Os registros
 
 A extensão acompanha respostas HTTP de fetch e XHR e reaproveita os dados de personagem das operações confirmadas. Quando há automações ativas e os dados estão antigos, verifica periodicamente o personagem. A página do jogo continua responsável pelas próprias conexões. Após 401, faça login e recarregue a aba.
 
-Com Node.js 24, execute npm run check, npm run validate:manifest e npm test. Os testes usam dados locais simulados.
+Com Node.js 24, execute `npm ci --ignore-scripts`, `npm run lint`, `npm run check`, `npm run validate:manifest` e `npm test`. O ESLint verifica os scripts próprios e os testes. A biblioteca fflate fica fora da análise. Os testes usam dados locais simulados.
 
 ## Sobre e atualizações
 
@@ -119,4 +119,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.1 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.2 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.

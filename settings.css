@@ -1,4 +1,4 @@
-body{margin:0 auto;padding:0 24px 60px;max-width:1100px;color:var(--text);font:15px/1.55 system-ui,sans-serif;zoom:var(--popup-scale);color-scheme:dark}
+body{margin:0 auto;padding:0 24px 60px;max-width:1100px;color:var(--text);font:15px/1.55 system-ui,sans-serif;zoom:var(--settings-scale);color-scheme:dark}
 header{display:flex;gap:12px;align-items:center;font-size:20px;font-weight:700;border-bottom:1px solid var(--border);padding:22px 0}
 #power{margin-left:auto;font-size:11px}
 #power.on{background:#13362e;color:#74e9bf;border-color:#226351}

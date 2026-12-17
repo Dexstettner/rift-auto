@@ -4,7 +4,7 @@
  */
 (() => {
   const { LUCK_SCROLL_CONFIGS, MIN_ELIGIBLE_ITEM_SCROLL_RARITY } = window.RiftStreamConstants;
-  const { supportsRarityForSlot, normalizeFusionRarity } = window.RiftStreamHelpersCore;
+  const { supportsRarityForSlot, normalizeFusionRarity, normalizeScrollRarity } = window.RiftStreamHelpersCore;
 
   /**
    * Identifica a configuração de Pergaminho de Sorte correspondente a um item do inventário.
@@ -174,11 +174,7 @@
     if (!isItemFusionEligibleForScroll(batchRarity, slot)) return "none";
 
     const normalizedBatchRarity = normalizeFusionRarity(batchRarity, slot);
-    const effectiveMinRarity = Math.max(
-      MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-      normalizeFusionRarity(minScrollRarity, slot) ?? MIN_ELIGIBLE_ITEM_SCROLL_RARITY
-    );
-
+    const effectiveMinRarity = normalizeScrollRarity(minScrollRarity);
     if (normalizedBatchRarity < effectiveMinRarity) return "none";
     if (allowAnyScrollEverywhere) return "any";
     return itemScrollMap[normalizedBatchRarity] || "any";

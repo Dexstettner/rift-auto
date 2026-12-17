@@ -6,7 +6,7 @@
   const current=globalThis.RiftUpdates.installed(api.runtime.getManifest());
   const flags={autoFuse:"Forja",autoEnhance:"Aprimoramento",autoGemCombine:"Gemas baixas",
     autoSupremeGems:"Supremas",autoPrismaticGems:"Prismáticas",autoStatLevelUp:"Atributos",autoMissions:"Missões"};
-  const keys=[...Object.keys(flags),"autoHighTierGems","advanced","masterEnabled","riftUpdates"];
+  const keys=[...Object.keys(flags),"advanced","masterEnabled","riftUpdates"];
   let state={},started=0;
   el("popupVersion").textContent="v"+current;
   /** Usa o relógio absoluto para que fechar o popup não reinicie a contagem. */
@@ -15,12 +15,11 @@
     el("uptime").textContent=!state.masterEnabled?"Pausado":!started?"—":
       [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,"0")).join(":");
   }
-  /** Conta cada automação uma vez, incluindo as duas opções de alquimia e preferências legadas. */
+  /** Conta cada automação uma vez, incluindo as duas opções de alquimia. */
   function render(){
     master.checked=state.masterEnabled===true;
     el("status").textContent=master.checked?"Bot ligado":"Bot desligado";
-    const values={...state,...window.RiftStreamConstants.resolveHighGemSettings(state)};
-    const enabled=Object.keys(flags).filter(k=>values[k]===true).map(k=>flags[k]);
+    const enabled=Object.keys(flags).filter(k=>state[k]===true).map(k=>flags[k]);
     if(state.advanced?.recycle) enabled.push("Reciclagem");
     if(state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
     el("automationCount").textContent=String(enabled.length);

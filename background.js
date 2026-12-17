@@ -54,7 +54,7 @@
     for(const id of ids) syncTab(id);
   }
   api.tabs.onRemoved.addListener(id=>syncTab(id));
-  api.tabs.onUpdated.addListener((id,change,tab)=>{
+  api.tabs.onUpdated.addListener((id,change)=>{
     if(change.status==="complete" || change.url || change.discarded===false) syncTab(id);
   });
   api.storage.onChanged.addListener((changes,area)=>{

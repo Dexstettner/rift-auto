@@ -40,11 +40,11 @@
    * @param {Array<Object>} items Inventário completo.
    * @param {Object} targetItem Item equipado alvo.
    * @param {Set<string>} usedConsumedIds IDs já consumidos nesta execução.
-   * @param {number} maxConsumedRarity Raridade máxima permitida para doadores.
+   * @param {number} maxDonorRarity Raridade máxima permitida para doadores.
    * @param {Object} ctx Contexto compartilhado do bot.
    * @returns {Array<Object>} Itens doadores selecionados.
    */
-  function pickAvailableConsumedItems(items, targetItem, usedConsumedIds, maxConsumedRarity, ctx) {
+  function pickAvailableConsumedItems(items, targetItem, usedConsumedIds, maxDonorRarity, ctx) {
     if (!Array.isArray(items) || !targetItem || !targetItem.id || !targetItem.slot) return [];
     const consumedItems = [];
 
@@ -57,7 +57,7 @@
       if (ctx.isItemUnavailable(item.id) || usedConsumedIds.has(item.id) || consumedItems.some(i => i.id === item.id)) continue;
 
       const rarity = Number(item.rarity);
-      if (Number.isNaN(rarity) || rarity > maxConsumedRarity) continue;
+      if (Number.isNaN(rarity) || rarity > maxDonorRarity) continue;
       if (!supportsRarityForSlot(rarity, item.slot)) continue;
 
       consumedItems.push(item);
@@ -114,7 +114,7 @@
             items,
             target,
             usedConsumedIds,
-            state.maxConsumedRarity,
+            state.maxDonorRarity,
             ctx
           );
 
@@ -215,7 +215,7 @@
 
         if (!executedInPass) {
           ctx.logInfo(
-            `Ciclo de enhance encerrado (gold=${currentGold}, raridade máx consumidos=${getRarityName(state.maxConsumedRarity)}).`
+            `Ciclo de enhance encerrado (gold=${currentGold}, raridade máx consumidos=${getRarityName(state.maxDonorRarity)}).`
           );
           break;
         }

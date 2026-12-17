@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: 24
 
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+
       - name: Validar manifest.json e arquivos referenciados
         run: npm run validate:manifest
 

@@ -3,7 +3,7 @@
  * @module RiftStreamGemsHigh
  */
 (() => {
-  const { GEM_ORDER, GEM_PT_NAMES, REQUIRED_HIGH_GEM_COUNT, getHighGemStage } = window.RiftStreamConstants;
+  const { GEM_ORDER, REQUIRED_HIGH_GEM_COUNT, getHighGemStage } = window.RiftStreamConstants;
   const { formatGemTierLabel, resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;
   const {
     extractAvailableScrollPool,
@@ -11,26 +11,6 @@
     releaseScrollReservation,
     getAllowedScrollForHighGem
   } = window.RiftStreamHelpersScrolls;
-
-  /**
-   * Verifica se há filtro explícito de pedras habilitadas para tier superior.
-   * @param {Record<string, boolean>} highGemsEnabled Mapa de pedras habilitadas.
-   * @returns {boolean} Verdadeiro se ao menos uma pedra estiver marcada.
-   */
-  function hasAnyExplicitHighGemSelected(highGemsEnabled) {
-    return GEM_ORDER.some((k) => Boolean(highGemsEnabled[k]));
-  }
-
-  /**
-   * Indica se uma gema deve participar do round-robin de tier superior.
-   * @param {string} gemType Identificador da gema.
-   * @param {Record<string, boolean>} highGemsEnabled Mapa de pedras habilitadas.
-   * @returns {boolean} Verdadeiro se elegível.
-   */
-  function isHighGemSelectedForRoundRobin(gemType, highGemsEnabled) {
-
-    return Boolean(highGemsEnabled[gemType]);
-  }
 
   /**
    * Mapeia o inventário de gemas por `tipo::tier` com contagem e custo de combinação.
@@ -141,7 +121,7 @@
         if (!state[stage.enabled] || !ctx.isEpochCurrent(epoch)) break;
         const idx = (startIndex + offset) % totalGems;
         const gemType = GEM_ORDER[idx];
-        if (!isHighGemSelectedForRoundRobin(gemType, state[stage.filter])) continue;
+        if (!state[stage.filter]?.[gemType]) continue;
 
         const latest = state.lastCharacterSnapshot;
         if (!latest) return;

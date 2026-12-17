@@ -222,22 +222,6 @@ test('remoção experimental: comando antigo é rejeitado pelo estado e pelo hoo
   assert.doesNotMatch(html,/unsocket|Remover gema/i);
 });
 
-test('migração: configurações antigas são copiadas para ambos os estágios; valores novos têm precedência',()=>{
-  const w=load(['constants.js']);
-  const resolve=w.RiftStreamConstants.resolveHighGemSettings;
-  const old={autoHighTierGems:true, highGemsEnabled:{ruby:true}, useHighGemLuckScroll:true};
-  const migrated=resolve(old);
-  assert.equal(migrated.autoSupremeGems,true);assert.equal(migrated.autoPrismaticGems,true);
-  assert.equal(migrated.supremeGemsEnabled.ruby,true);assert.equal(migrated.prismaticGemsEnabled.ruby,true);
-  assert.notEqual(migrated.supremeGemsEnabled,migrated.prismaticGemsEnabled);
-  migrated.supremeGemsEnabled.ruby=false;assert.equal(migrated.prismaticGemsEnabled.ruby,true);
-  const mixed=resolve({...old,autoSupremeGems:false,usePrismaticGemLuckScroll:false,supremeGemsEnabled:{}});
-  assert.equal(mixed.autoSupremeGems,false);assert.equal(mixed.autoPrismaticGems,true);
-  assert.equal(mixed.useSupremeGemLuckScroll,true);assert.equal(mixed.usePrismaticGemLuckScroll,false);
-  assert.equal(mixed.supremeGemsEnabled.ruby,false);
-  assert.equal(resolve({}).autoSupremeGems,false);assert.equal(resolve({}).autoPrismaticGems,false);
-});
-
 test('pergaminhos de estágio alto são independentes e respeitam não usar mesmo com override global',()=>{
   const w=load(['constants.js','helpers-core.js','helpers-scrolls.js']);
   const state={useSupremeGemLuckScroll:true,usePrismaticGemLuckScroll:false,gemScrollMap:{supreme:'normal_10',prismatic:'supreme_25'}};
@@ -252,7 +236,7 @@ test('pergaminhos de estágio alto são independentes e respeitam não usar mesm
 /** Contexto simulado de um ciclo alto, atualizando o snapshot após cada combinação. */
 function setupGemLoop(options = {}) {
   const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js']);
-  const state={...w.RiftStreamConstants.resolveHighGemSettings(),supremeGemRoundRobinIndex:0,prismaticGemRoundRobinIndex:0,
+  const state={...w.RiftStreamHelpersCore.normalizeSettings(),supremeGemRoundRobinIndex:0,prismaticGemRoundRobinIndex:0,
     lastCharacterSnapshot:{...snapshot([]),gems:[
       {type:'ruby',tier:4,count:4},{type:'ruby',tier:5,count:3},
       {type:'topaz',tier:4,count:4},{type:'topaz',tier:5,count:4}]},...options};
@@ -317,7 +301,7 @@ test('configuração: controles independentes de ambos os estágios, cinco pedra
   assert.ok(html.indexOf('src="constants.js"')>=0 && html.indexOf('src="constants.js"')<html.indexOf('src="settings.js"'));
 });
 
-test('configuração: restaura preferências antigas e persiste apenas a opção do estágio alterado',async()=>{
+test('configuração: restaura preferências independentes e persiste apenas a opção do estágio alterado',async()=>{
   const html=fs.readFileSync(path.join(root,'settings.html'),'utf8');
   const nodes=Array.from(html.matchAll(/<(input|select|span|div)\b([^>]+)>/g),m=>{
     const attrs=Object.fromEntries(Array.from(m[2].matchAll(/([\w-]+)="([^"]*)"/g),a=>[a[1],a[2]]));
@@ -327,7 +311,7 @@ test('configuração: restaura preferências antigas e persiste apenas a opção
     return {id:attrs.id,dataset,checked:false,value:attrs.value||'',events,addEventListener:(type,fn)=>events[type]=fn};
   });
   const find=id=>nodes.find(n=>n.id===id);
-  const stored={autoHighTierGems:true,highGemsEnabled:{ruby:true},useHighGemLuckScroll:true};
+  const stored={autoSupremeGems:true,autoPrismaticGems:true,supremeGemsEnabled:{ruby:true},prismaticGemsEnabled:{ruby:true}};
   const writes=[];
   const chrome={runtime:{},storage:{local:{
     get:(defaults,cb)=>cb({...defaults,...stored}),
@@ -340,7 +324,7 @@ test('configuração: restaura preferências antigas e persiste apenas a opção
       const key=attr[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
       return nodes.filter(n=>key in n.dataset && (!attr[2]||n.dataset[key]===attr[2]));
     }};
-  load(['constants.js','settings.js'],{chrome,document});
+  load(['constants.js','helpers-core.js','storage.js','settings.js'],{chrome,document});
   await tick();
   assert.equal(find('autoSupremeGemToggle').checked,true);
   assert.equal(find('autoPrismaticGemToggle').checked,true);
@@ -380,7 +364,7 @@ test('presets preservam IDs e falham fechados. Criação respeita fragmentos e E
  assert.equal(h.canCraft(a,3),false);
 });
 test('painel consulta personagem, exclui preset da venda, compara e recicla só item livre',async()=>{
-  let handler,w,seq=0;
+  let handler,seq=0;
   const ch={...snapshot([{...items[0],name:'A'},{...items[1],name:'B'}]),cls:'warrior'};
   const calls=[];
   const runtime={id:'extension',onMessage:{addListener:fn=>{handler=fn}}};
@@ -391,7 +375,7 @@ test('painel consulta personagem, exclui preset da venda, compara e recicla só 
       RIFTSTREAM_COMPARE:{power:50,newPower:65},RIFTSTREAM_RECYCLE_EXECUTE:{character:snapshot([])}})[msg.type];
     setImmediate(()=>w.RiftStreamContentState.resolvePendingMessage({...msg,type:msg.type+'_RESULT',seq:++seq,status:200,ok:true,revision:1,body}));
   };
-  w=load(['constants.js','helpers-core.js','helpers-scrolls.js','planner.js','content-state.js','workshop.js'],{chrome:{runtime},window:{postMessage}});
+  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','planner.js','content-state.js','workshop.js'],{chrome:{runtime},window:{postMessage}});
   const ask=(action,params={})=>new Promise(reply=>handler({action,channel:'workshop',...params},{id:runtime.id},reply));
   const panel=await ask('refresh');
   assert.equal(panel.protected,1);
@@ -562,4 +546,85 @@ test('forja classifica por chance, previsão e raridade sem alterar o POST',asyn
    assert.equal(events[0].event.lost,lost);
    assert.deepEqual(JSON.parse(h.calls[1][1].body),payload);
  }
+});
+
+test('normalização unifica limites, Evento, mapas isolados e dados inválidos',()=>{
+  const w=load(['constants.js','helpers-core.js']);
+  const {normalizeSettings,normalizeScrollRarity}=w.RiftStreamHelpersCore;
+  const initial=normalizeSettings({maxFuseRarity:3.8,maxDonorRarity:Infinity,minScrollRarity:5,
+    supremeGemsEnabled:{ruby:true},prismaticGemsEnabled:{ruby:true},unknown:true});
+  assert.equal(initial.maxFuseRarity,3);
+  assert.equal(initial.maxDonorRarity,1);
+  assert.equal(initial.minScrollRarity,3);
+  assert.equal(normalizeScrollRarity('5.7'),3);
+  assert.equal(normalizeScrollRarity(10),8);
+  assert.equal(normalizeScrollRarity(NaN),3);
+  assert.equal(normalizeScrollRarity(-Infinity),3);
+  assert.equal(normalizeScrollRarity('6'),6);
+  assert.equal(Object.hasOwn(initial,'unknown'),false);
+  initial.supremeGemsEnabled.ruby=false;
+  initial.fuseSlotsEnabled.weapon=true;
+  assert.equal(initial.prismaticGemsEnabled.ruby,true);
+  assert.equal(initial.enhanceSlotsEnabled.weapon,false);
+  assert.equal(normalizeSettings().fuseSlotsEnabled.weapon,false);
+  const c=w.RiftStreamConstants;
+  assert.deepEqual(Object.keys(initial.statsEnabled),Array.from(c.STAT_ORDER));
+  assert.deepEqual(Object.keys(initial.fuseSlotsEnabled),Array.from(c.EQUIPMENT_SLOTS));
+  assert.deepEqual(Object.keys(initial.prismaticGemsEnabled),Array.from(c.GEM_ORDER));
+  for(const map of Object.values(c.DEFAULT_SETTINGS).filter(v=>typeof v==='object')) assert.ok(Object.isFrozen(map));
+});
+
+test('sincronização preserva alterações durante a leitura e ignora outros dados locais',async()=>{
+  let changed,read,polls=0;
+  const writes=[],state={};
+  const chrome={runtime:{},storage:{local:{
+    get:(_keys,cb)=>{read=cb},set:(patch,cb)=>{writes.push(clone(patch));cb()}
+  },onChanged:{addListener:fn=>{changed=fn}}}};
+  const window={RiftStreamContentState:{state,logInfo(){},logError(){}},
+    RiftStreamContentPolling:{applyBackgroundPollingState(){polls++}}};
+  const w=load(['constants.js','helpers-core.js','storage.js','content-storage.js'],{chrome,window});
+  const sync=w.RiftStreamContentStorage;
+  const ready=new Promise(resolve=>sync.initStorageSync(resolve));
+  changed({autoSupremeGems:{newValue:false}},'local');
+  read({autoSupremeGems:true,autoPrismaticGems:true,minScrollRarity:5,maxDonorRarity:4.9,autoMissions:true});
+  await ready;
+  assert.equal(state.autoSupremeGems,false);
+  assert.equal(state.autoPrismaticGems,true);
+  assert.equal(state.maxDonorRarity,4);
+  assert.equal(state.minScrollRarity,3);
+  changed({minScrollRarity:{newValue:7}},'sync');
+  changed({riftUpdates:{newValue:{}},settingsScale:{newValue:120}},'local');
+  assert.equal(polls,1);
+  changed({minScrollRarity:{newValue:6.5},maxDonorRarity:{}},'local');
+  assert.equal(state.minScrollRarity,6);
+  assert.equal(state.maxDonorRarity,1);
+  changed({minScrollRarity:{newValue:5}},'local');
+  assert.equal(state.minScrollRarity,3);
+  assert.equal(state.autoPrismaticGems,true);
+  await sync.disableMissions();
+  assert.deepEqual(writes,[{autoMissions:false}]);
+});
+
+test('storage trata promessas, callbacks e erros de gravação',async()=>{
+  const browser={storage:{local:{get:async defaults=>({...defaults,debug:true}),set:async()=>{throw Error('quota')}}}};
+  const a=load(['storage.js'],{browser}).RiftStreamStorage;
+  assert.equal((await a.get({debug:false})).debug,true);
+  await assert.rejects(a.set({}),/quota/);
+  const chrome={runtime:{},storage:{local:{
+    get:(defaults,cb)=>{cb(defaults);return Promise.resolve({debug:false})},
+    set:(_patch,cb)=>{chrome.runtime.lastError={message:'bloqueado'};cb();delete chrome.runtime.lastError}
+  }}};
+  const b=load(['storage.js'],{chrome}).RiftStreamStorage;
+  assert.equal((await b.get({debug:true})).debug,true);
+  await assert.rejects(b.set({}),/bloqueado/);
+  await assert.rejects(load(['storage.js']).RiftStreamStorage.get({}),/indisponível/);
+});
+
+test('toda constante exportada possui referência em outro script da extensão',()=>{
+  const exports=load(['constants.js']).RiftStreamConstants;
+  const source=fs.readdirSync(root).filter(f=>f.endsWith('.js')&&!['constants.js','fflate.js'].includes(f))
+    .map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+  const unused=Object.keys(exports).filter(key=>!new RegExp('\\b'+key+'\\b').test(source));
+  assert.deepEqual(unused,[]);
 });
