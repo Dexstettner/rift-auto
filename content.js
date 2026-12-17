@@ -11,6 +11,7 @@
     logError,
     handleUnauthorized401,
     handleCharacterSwitchDetected,
+    finishCharacterSwitch,
     isEpochCurrent,
     releaseItemsInflight,
     markItemsConsumed,
@@ -107,12 +108,8 @@
     if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") { handleUnauthorized401(); return; }
     if (state.sessionExpired) return;
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") { handleCharacterSwitchDetected(msg); return; }
-    if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_FINISHED" && msg.epoch === state.characterEpoch) {
-      state.switching = false;
-      // GET pós-switch apenas quando o snapshot do switch não for suficiente.
-      setTimeout(() => {
-        if (isEpochCurrent(msg.epoch) && !state.lastCharacterSnapshot) window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
-      }, 250);
+    if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_FINISHED") {
+      finishCharacterSwitch(msg.epoch);
       return;
     }
     if (msg.type === "RIFTSTREAM_INVENTORY_INVALIDATED" && isEpochCurrent(msg.epoch)) { window.RiftWorkshop.reset(); botCtx.invalidateSnapshot(); return; }

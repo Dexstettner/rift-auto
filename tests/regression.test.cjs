@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const stateScripts = ['character-session.js','inventory-tracker.js','request-manager.js','content-state.js'];
 const root = path.resolve(__dirname, '..');
 const api = 'https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api';
 
@@ -79,7 +80,7 @@ test('missões: resposta incompleta exige GET antes de outro POST',async()=>{
 /** Cria estado de teste e captura mensagens da bridge. */
 function setupState() {
   const sent=[];
-  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','content-state.js'],{window:{postMessage:m=>sent.push(m)}});
+  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js',...stateScripts],{window:{postMessage:m=>sent.push(m)}});
   return { ...w.RiftStreamContentState, sent };
 }
 const snapshot = items => ({ gold:100, statCosts:{str:20}, items });
@@ -107,7 +108,7 @@ test('switch cancela fila, ignora snapshots antigos e exige conclusão da troca'
   assert.equal((await run).aborted,true);
   assert.equal(s.acceptSnapshot(snapshot(items),0,3,1),false);
   assert.equal(s.acceptSnapshot(snapshot(items),1,3,1),false);
-  s.state.switching=false;
+  s.finishCharacterSwitch(1);
   assert.equal(s.acceptSnapshot(snapshot([]),1,4,1),true);
 });
 
@@ -180,7 +181,7 @@ test('enhance: resposta completa substitui saldo e doadores sem novo GET', async
 
 test('supreme: nova quantidade e saldo vêm da resposta, impedindo nova combinação insuficiente',async()=>{
   const sent=[];
-  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js','content-state.js'],{window:{postMessage:m=>sent.push(m)}});
+  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js',...stateScripts],{window:{postMessage:m=>sent.push(m)}});
   const s=w.RiftStreamContentState;s.state.autoSupremeGems=true;s.state.supremeGemsEnabled={ruby:true};
   s.acceptSnapshot({...snapshot([]),gems:[{type:'ruby',tier:4,count:4,combineCost:30}]},0,1,0);
   const extra={payload:{type:'ruby',fromTier:0,scrollItemId:null}};
@@ -277,7 +278,7 @@ test('ambos os estágios: filtros diferentes e reutilização de Suprema criada 
 });
 test('fila: desativação/filtro de um estágio protege requisição preparada, sem bloquear outro estágio',async()=>{
   const sent=[];
-  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js','content-state.js'],{window:{postMessage:m=>sent.push(m)}});
+  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','gems-high.js',...stateScripts],{window:{postMessage:m=>sent.push(m)}});
   const s=w.RiftStreamContentState;
   s.state.autoSupremeGems=true;s.state.supremeGemsEnabled={ruby:true};s.state.autoPrismaticGems=true;
   s.acceptSnapshot({...snapshot([]),gems:[{type:'ruby',tier:4,count:4},{type:'ruby',tier:5,count:4}]},0,1,0);
@@ -353,7 +354,7 @@ test('planejamento de custo, streak e filtro por reserva',()=>{
  s.options.reserve=9;assert.equal(p.low(s).type,'ruby');
 });
 test('presets preservam IDs e falham fechados. Criação respeita fragmentos e Evento',()=>{
- const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','content-state.js','workshop.js']);
+ const w=load(['constants.js','helpers-core.js','helpers-scrolls.js',...stateScripts,'workshop.js']);
  const h=w.RiftWorkshop;
  assert.deepEqual([...h.protectedIds({slots:[{saved:true,items:[{item:{id:'abc'}},{missing:true}]}]})],['abc']);
  assert.throws(()=>h.protectedIds({slots:[{saved:true}]}));
@@ -375,7 +376,7 @@ test('painel consulta personagem, exclui preset da venda, compara e recicla só 
       RIFTSTREAM_COMPARE:{power:50,newPower:65},RIFTSTREAM_RECYCLE_EXECUTE:{character:snapshot([])}})[msg.type];
     setImmediate(()=>w.RiftStreamContentState.resolvePendingMessage({...msg,type:msg.type+'_RESULT',seq:++seq,status:200,ok:true,revision:1,body}));
   };
-  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','planner.js','content-state.js','workshop.js'],{chrome:{runtime},window:{postMessage}});
+  const w=load(['constants.js','helpers-core.js','helpers-scrolls.js','planner.js',...stateScripts,'workshop.js'],{chrome:{runtime},window:{postMessage}});
   const ask=(action,params={})=>new Promise(reply=>handler({action,channel:'workshop',...params},{id:runtime.id},reply));
   const panel=await ask('refresh');
   assert.equal(panel.protected,1);

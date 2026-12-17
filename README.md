@@ -1,10 +1,20 @@
-# Rift Auto 3.6.3
+# Rift Auto 3.6.4
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.3. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.4. Recarregue o jogo antes de religar o bot.
+
+### Sessão, inventário e fila de requisições
+
+O manifesto carrega os três módulos antes de `content-state.js`, que cria uma instância por aba e fornece o contexto das automações.
+
+- `character-session.js` controla pausa, retomada, expiração e troca de personagem. Uma troca já processada não reinicia a sessão.
+- `inventory-tracker.js` acompanha reservas e itens consumidos ou rejeitados. O inventário só aceita respostas atuais.
+- `request-manager.js` envia uma operação por vez e associa cada resposta ao pedido e ao personagem de origem. Uma pausa cancela a espera local e o trabalho ainda na fila. Uma requisição já enviada pode ter sido processada no servidor.
+
+Depois de uma atualização, recarregue a aba do jogo. Se uma alteração de inventário ficar sem confirmação, aguarde uma nova leitura antes de repetir a ação.
 
 ### Rotas e inicialização
 
@@ -123,4 +133,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.3 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.4 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.

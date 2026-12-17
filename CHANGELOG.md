@@ -1,3 +1,11 @@
+# Rift Auto 3.6.4
+
+- Separa sessão do personagem, rastreamento de inventário e fila de requisições em três módulos.
+- Ignora avisos de troca duplicados, respostas atrasadas e revisões de inventário anteriores à atual.
+- Cancela a espera local e descarta operações na fila ao pausar, trocar de personagem ou expirar a sessão.
+- Libera a fila quando o envio de uma mensagem falha. Remove temporizadores de recuperação após uma leitura válida.
+- Mantém as preferências e o formato do histórico. Recarregue as abas do jogo após atualizar.
+
 # Rift Auto 3.6.3
 
 - Centraliza os 20 comandos e as duas consultas periódicas no mesmo catálogo usado pelo histórico.

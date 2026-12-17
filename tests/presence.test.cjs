@@ -25,7 +25,7 @@ function setup(){
   const context=vm.createContext({window,document,chrome:{runtime},Date:Clock,console:{error(){},log(){},warn(){}},
     setTimeout:()=>1,clearTimeout(){},MutationObserver:class{constructor(fn){observe=fn}observe(){} disconnect(){}},
     Image:class{set src(v){assert.match(v,/^data:image\/png/);this.onload()}}});
-  run(context,['constants','helpers-core','helpers-scrolls','content-state','presence','presence-tab']);
+  run(context,['constants','helpers-core','helpers-scrolls','character-session','inventory-tracker','request-manager','content-state','presence','presence-tab']);
   const state=window.RiftStreamContentState;
   state.setMaster(true);
   return {state,document,link,logic:window.RiftPresence,render:()=>observe(),advance:ms=>{now+=ms},
@@ -69,7 +69,7 @@ test('troca, respostas atrasadas e 401 não reaproveitam presença anterior',()=
  assert.equal(h.document.title,on);
  h.state.handleCharacterSwitchDetected({epoch:1});
  assert.equal(h.read().status,'switching');assert.equal(h.document.title,off);
- h.state.state.switching=false;
+ h.state.finishCharacterSwitch(1);
  assert.equal(h.state.acceptSnapshot(snap(),0,8,0),false);
  assert.equal(h.read().status,'waiting');
  h.state.acceptSnapshot(snap(),1,9,1);
