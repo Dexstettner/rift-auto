@@ -5,8 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
-const { validateManifest } = require("./validate-manifest.cjs");
-require("../updates.js");
+const { buildExtension } = require("./build.cjs");
+require("../src/updates/updates.js");
 const U = globalThis.RiftUpdates;
 const root = path.resolve(__dirname, "..");
 /** @param {string} tag Tag enviada ao GitHub.
@@ -33,19 +33,13 @@ function pack(zip, files, cwd) {
 }
 /** @param {string} tag Tag de release. @returns {string} Caminho do ZIP. */
 function build(tag) {
-  const version = validate(tag, require("../manifest.json"), require("../package.json"));
+  const { dir, files, manifest } = buildExtension();
+  const version = validate(tag, manifest, require("../package.json"));
   const dist = path.join(root, "dist");
   fs.mkdirSync(dist, { recursive: true });
   const name = U.links(version).name,
     zip = path.join(dist, name);
-  const files = fs
-    .readdirSync(root, { withFileTypes: true })
-    .filter((f) => f.isFile() && (/\.(js|css|html|png)$/.test(f.name) || f.name === "manifest.json"))
-    .map((f) => f.name)
-    .sort();
-  const { errors } = validateManifest(root, require("../manifest.json"));
-  if (errors.length) throw Error(errors.join("\n"));
-  pack(zip, files, root);
+  pack(zip, files, dir);
   const changes = fs
     .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
     .split(/^# Rift Auto /m)

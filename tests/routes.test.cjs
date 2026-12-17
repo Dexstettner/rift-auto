@@ -1,8 +1,8 @@
 /** @fileoverview Contratos entre o catálogo, o manifesto e a página do jogo. Sem rede. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const manifest = require("../manifest.json");
-require("../routes.js");
+const manifest = require("../dist/extension/manifest.json");
+require("../dist/extension/routes.js");
 const { resolve, commands, history } = globalThis.RiftRoutes;
 const base = { epoch: 0, requestId: "test" };
 const inputs = {
@@ -93,7 +93,7 @@ test("XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API ofic
     }
   });
   for (const f of manifest.content_scripts[0].js)
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", f), "utf8"), context);
   const x = new XHR();
   const url = resolve({ type: "RIFTSTREAM_POLL_MISSIONS" }).url;
   x.open("GET", url + "?a=1");

@@ -1,3 +1,9 @@
+# Rift Auto 4.0.0-beta.4
+
+- Código-fonte organizado por responsabilidade em src/.
+- Para desenvolver, execute `npm run build` e carregue `dist/extension`. O ZIP instalável continua compatível com a beta.3.
+- Verificação de nomes duplicados no empacotamento. Nenhuma mudança nas regras de automação ou nas permissões.
+
 # Rift Auto 4.0.0-beta.3
 
 - Estatísticas agrupa as operações menos frequentes em Outros. Use a seta para expandir a lista e filtrar o histórico por operação.

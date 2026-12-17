@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const manifest = require("../manifest.json");
+const manifest = require("../dist/extension/manifest.json");
 const tick = () => new Promise(setImmediate);
 const snapshot = { gold: 10, items: ["a", "b", "c"].map((id) => ({ id, slot: "armor", rarity: 0 })) };
 
@@ -44,7 +44,9 @@ function fixture() {
   });
   const scripts = manifest.content_scripts.find((entry) => entry.js.includes("content-state.js")).js;
   for (const file of scripts) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8"), context, {
+      filename: file
+    });
     if (file === "content-state.js") break;
   }
   const s = window.RiftStreamContentState;
@@ -234,7 +236,10 @@ test("foco, aba oculta e retomada após seis horas não acumulam leituras", () =
   context.document = { hidden: false, hasFocus: () => true, addEventListener: listen };
   window.addEventListener = listen;
   s.state.autoMissions = true;
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../content-polling.js"), "utf8"), context);
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../dist/extension/content-polling.js"), "utf8"),
+    context
+  );
   const apply = window.RiftStreamContentPolling.applyBackgroundPollingState;
   apply();
   assert.equal(sent.length, 0);
@@ -290,7 +295,10 @@ test("dados recentes adiam a consulta somente pelo tempo restante", () => {
   const { s, window, sent, advance, fire, context, timers } = fixture();
   context.document = { hidden: false, hasFocus: () => true, addEventListener() {} };
   window.addEventListener = () => {};
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../content-polling.js"), "utf8"), context);
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../dist/extension/content-polling.js"), "utf8"),
+    context
+  );
   window.RiftStreamContentPolling.applyBackgroundPollingState();
   advance(200);
   s.acceptSnapshot(snapshot, 0, 2, 1);

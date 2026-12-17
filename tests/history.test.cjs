@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+const read = (file) => fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8");
 const scripts = [...read("settings.html").matchAll(/<script src="([^"]+)"/g)].map(([, name]) => name);
 const insightsUI = scripts
   .filter((name) =>
@@ -28,8 +28,8 @@ test("configurações carregam os módulos antes de seus consumidores", () => {
       );
   }
 });
-require("../routes.js");
-require("../history.js");
+require("../dist/extension/routes.js");
+require("../dist/extension/history.js");
 const H = globalThis.RiftHistory;
 const now = 200000000,
   day = 86400000;

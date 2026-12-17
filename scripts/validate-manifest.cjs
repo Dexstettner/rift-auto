@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-require("../updates.js");
+require("../src/updates/updates.js");
 const { validScripts } = globalThis.RiftUpdates;
 
 const VALID_RUN_AT = new Set(["document_start", "document_end", "document_idle"]);
@@ -273,40 +273,6 @@ function validateVersions(manifest, pkg, lock) {
   return errors;
 }
 
-/** Executa a validação local e sinaliza falhas à integração contínua. */
-function main() {
-  const root = process.cwd();
-  const manifestPath = path.join(root, "manifest.json");
-  let manifest;
-  try {
-    manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  } catch (error) {
-    console.error(`Manifest inválido: não foi possível ler/interpretar ${manifestPath}`);
-    console.error(error.message);
-    process.exitCode = 1;
-    return;
-  }
-
-  const result = validateManifest(root, manifest);
-  result.errors.push(
-    ...validateVersions(manifest, require("../package.json"), require("../package-lock.json"))
-  );
-  for (const warning of result.warnings) console.warn(`WARN  ${warning}`);
-  for (const error of result.errors) console.error(`ERROR ${error}`);
-  if (result.errors.length) {
-    console.error(
-      `\nValidação do manifest falhou: ${result.errors.length} erro(s), ${result.warnings.length} aviso(s).`
-    );
-    process.exitCode = 1;
-    return;
-  }
-  console.log(
-    `Manifesto universal válido: Manifest V${manifest.manifest_version}, versão ${manifest.version}.`
-  );
-  if (result.warnings.length) console.log(`${result.warnings.length} aviso(s) para revisão.`);
-}
-
-if (require.main === module) main();
 module.exports = {
   validateVersions,
 
@@ -314,3 +280,4 @@ module.exports = {
   validateMatchPattern,
   hostPatternCovers
 };
+if (require.main === module) require("./build.cjs").buildExtension();

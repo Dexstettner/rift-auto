@@ -8,9 +8,9 @@ const { spawnSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 const files = [
   ...fs
-    .readdirSync(root)
+    .readdirSync(path.join(root, "src"), { recursive: true })
     .filter((file) => file.endsWith(".js"))
-    .map((file) => path.join(root, file)),
+    .map((file) => path.join(root, "src", file)),
   ...fs
     .readdirSync(__dirname)
     .filter((file) => file.endsWith(".cjs"))

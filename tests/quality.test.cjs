@@ -10,7 +10,7 @@ const flush = () => new Promise(setImmediate);
 function run(env, ...names) {
   const ctx = vm.createContext({ console, ...env });
   for (const file of names)
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file + ".js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file + ".js"), "utf8"), ctx);
 }
 /** @returns {object} Simula armazenamento local e de sessão com eventos. */
 function fixture() {

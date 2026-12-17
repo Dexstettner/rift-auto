@@ -10,7 +10,7 @@ const stateScripts = [
   "request-manager.js",
   "content-state.js"
 ];
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(__dirname, "../dist/extension");
 const api = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api";
 
 /** Carrega módulos no mesmo contexto que o content script, sem rede. */

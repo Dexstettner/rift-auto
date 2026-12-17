@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { validate } = require("../scripts/release.cjs");
 const U = globalThis.RiftUpdates;
-const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const read = (f) => fs.readFileSync(path.join(__dirname, "../dist/extension", f), "utf8");
 const flush = () => new Promise(setImmediate);
 /** @param {string} version Versão publicada. @returns {object} Metadados simulados. */
 function release(version) {
@@ -247,7 +247,7 @@ test("Chrome e Firefox usam o mesmo ZIP em versões estáveis e beta", () => {
   for (const browser of [undefined, { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }]) {
     const ctx = vm.createContext({
       browser,
-      chrome: { runtime: { getManifest: () => require("../manifest.json") } }
+      chrome: { runtime: { getManifest: () => require("../dist/extension/manifest.json") } }
     });
     vm.runInContext(read("updates.js"), ctx);
     const api = ctx.RiftUpdates;

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-const manifest = require("../manifest.json");
+const manifest = require("../dist/extension/manifest.json");
 
 /** @returns {object} Módulos carregados em ordem e contexto de uma sessão simulada. */
 function fixture() {
@@ -13,7 +13,9 @@ function fixture() {
   const files = manifest.content_scripts.find((e) => e.js.includes("automation.js")).js;
   for (const file of files) {
     if (file === "character-session.js") break;
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8"), context, {
+      filename: file
+    });
   }
   const state = {
     ...window.RiftStreamHelpersCore.normalizeSettings(),
@@ -228,7 +230,7 @@ test("automação sem RiftRoutes corresponde aos 20 contratos da página em outr
   const isolated = manifest.content_scripts.find((entry) => entry.js.includes("automation.js"));
   assert.ok(!isolated.js.includes("routes.js"));
   const page = vm.createContext({});
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "routes.js"), "utf8"), page);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", "routes.js"), "utf8"), page);
   const { run, ctx, sent } = fixture();
   for (const [type, command] of Object.entries(page.RiftRoutes.commands)) {
     if (command.poll) continue;
@@ -284,7 +286,7 @@ test("forja atravessa a ponte isolada e recebe a resposta do hook sem compartilh
     clearTimeout
   });
   for (const file of manifest.content_scripts.find((e) => e.world === "MAIN").js) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), page);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8"), page);
   }
   await game.fetch(page.RiftRoutes.resolve({ type: "RIFTSTREAM_POLL_CHARACTER" }).url, {
     headers: { Authorization: "Bearer test" }
@@ -365,7 +367,9 @@ test("inicialização isolada usa somente os scripts declarados e um listener de
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   for (const file of script.js)
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8"), context, {
+      filename: file
+    });
   await new Promise(setImmediate);
   assert.equal(context.RiftRoutes, undefined);
   assert.equal(listeners.length, 1);

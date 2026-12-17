@@ -6,7 +6,9 @@ const test = require("node:test"),
   vm = require("node:vm");
 const load = (c, ...files) =>
   files.forEach((f) =>
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"), c, { filename: f })
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", f + ".js"), "utf8"), c, {
+      filename: f
+    })
   );
 const library = { kind: "luckscroll", id: "book", slot: "consumable", look: 3, rarity: 7, bonus: -0.05 };
 const lucky = { ...library, id: "luck", look: 2, bonus: 0.25 };

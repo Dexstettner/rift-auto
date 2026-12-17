@@ -5,13 +5,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
-const root = path.resolve(__dirname, "..");
-require("../updates.js");
-require("../fflate.js");
-require("../installer.js");
+const root = path.resolve(__dirname, "../dist/extension");
+require("../dist/extension/updates.js");
+require("../dist/extension/fflate.js");
+require("../dist/extension/installer.js");
 const I = globalThis.RiftInstaller,
   U = globalThis.RiftUpdates;
-const manifest = require("../manifest.json"),
+const manifest = require("../dist/extension/manifest.json"),
   version = U.installed(manifest);
 const current = { ...manifest, version: "3.5.0", version_name: undefined };
 const text = (s) => new TextEncoder().encode(s);
@@ -85,7 +85,9 @@ test("bloqueia nomes com travessia de diretórios antes de iniciar a escrita", (
   try {
     fs.mkdirSync(path.join(temp, "inside"));
     fs.writeFileSync(path.join(temp, "bad.js"), "bad");
-    const pkg = execFileSync("zip", ["-q", "-X", "-", "../bad.js"], { cwd: path.join(temp, "inside") });
+    const pkg = execFileSync("zip", ["-q", "-X", "-", "../bad.js"], {
+      cwd: path.join(temp, "inside")
+    });
     assert.throws(() => I.unpack(pkg, current, version), /inseguro/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

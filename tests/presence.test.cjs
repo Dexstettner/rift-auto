@@ -17,9 +17,13 @@ const snap = (age = 0) => ({
 /** @param {object} context Ambiente isolado. @param {string[]} names Arquivos na ordem de execução. */
 function run(context, names) {
   for (const name of names)
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", name + ".js"), "utf8"), context, {
-      filename: name
-    });
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../dist/extension", name + ".js"), "utf8"),
+      context,
+      {
+        filename: name
+      }
+    );
 }
 /** @returns {object} Instância da extensão com relógio manual e favicon local. */
 function setup() {

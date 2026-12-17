@@ -8,7 +8,7 @@ const {
   hostPatternCovers
 } = require("../scripts/validate-manifest.cjs");
 
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(__dirname, "../dist/extension");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
 
 test("manifest atual passa na validação estrutural e de arquivos referenciados", () => {

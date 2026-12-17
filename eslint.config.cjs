@@ -35,12 +35,12 @@ const documentedFunctions = {
 
 module.exports = [
   {
-    files: ["*.js", "scripts/*.cjs"],
+    files: ["src/**/*.js", "scripts/*.cjs"],
     plugins: { rift: { rules: { "documented-functions": documentedFunctions } } },
     rules: { "rift/documented-functions": "error" }
   },
   {
-    files: ["*.js"],
+    files: ["src/**/*.js"],
     languageOptions: {
       globals: readonly(
         "window localStorage chrome crypto document AbortSignal indexedDB location IDBKeyRange Image setTimeout TextEncoder TextDecoder MutationObserver importScripts URL clearTimeout console Request Option browser setInterval clearInterval confirm XMLHttpRequest fetch navigator AbortController"
@@ -55,9 +55,9 @@ module.exports = [
       )
     }
   },
-  { ignores: ["fflate.js", "dist/**"] },
+  { ignores: ["src/vendor/**", "dist/**"] },
   {
-    files: ["*.js", "scripts/*.cjs", "tests/*.cjs", "eslint.config.cjs"],
+    files: ["src/**/*.js", "scripts/*.cjs", "tests/*.cjs", "eslint.config.cjs"],
     languageOptions: { sourceType: "script" },
     rules: {
       "no-unused-vars": [

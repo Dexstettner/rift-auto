@@ -27,3 +27,22 @@ Pause o bot. Em **Sobre e atualizações**, clique em **Verificar agora**. Para 
 No Chrome e Opera GX, use **Atualizar agora** e autorize a pasta instalada. No Firefox, carregue o novo ZIP manualmente. Recarregue o jogo antes de retomar.
 
 [Histórico de alterações](CHANGELOG.md)
+
+## Desenvolvimento
+
+Use Node.js 24. Execute `npm ci --ignore-scripts` e `npm run build`. Carregue **dist/extension** no navegador. Após editar o código, repita o build e recarregue a extensão e o jogo.
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/automation` | Regras e ações do bot |
+| `src/content` | Integração com o jogo, sessão e inventário |
+| `src/background` | Processamento em segundo plano |
+| `src/shared` | Rotas, histórico, armazenamento e utilitários |
+| `src/ui` | Popup, configurações e estatísticas |
+| `src/updates` | Verificação e instalação de versões |
+| `src/assets` e `src/vendor` | Imagens e bibliotecas externas |
+| `scripts` e `tests` | Build, validação, publicação e testes |
+
+O build reúne os arquivos de `src/` em uma única pasta para manter a compatibilidade com o atualizador. Use nomes únicos e referencie os arquivos pelo nome final no manifesto e no HTML. A pasta `dist/extension` é recriada a cada build.
+
+Antes de publicar, rode `npm run lint`, `npm run check` e `npm test`.
