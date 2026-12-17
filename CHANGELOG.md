@@ -1,3 +1,13 @@
+# Rift Auto 3.6.1
+
+- Promove a versão homologada 3.6.1-beta.2 ao canal estável, sem novas permissões ou mudanças nas automações.
+- Exibe a versão, o tempo com o bot ligado e o número de automações habilitadas no popup.
+- Retoma a última seção das configurações e exibe a confirmação de atualização com um link para as notas da versão.
+- Mostra o tempo médio de resposta, a última operação e o resultado HTTP em Estatísticas.
+- Mostra a próxima verificação agendada e permite copiar um resumo para comparar preferências e histórico.
+
+Para atualizar a partir da 3.6.0 ou das betas, acesse **Sobre e atualizações → Verificar agora → Atualizar agora**. Recarregue o jogo antes de religar o bot.
+
 # Rift Auto 3.6.1-beta.2
 
 - Mostra o tempo médio de resposta, a última operação e o resultado HTTP da amostra em Estatísticas.

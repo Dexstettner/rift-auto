@@ -116,3 +116,17 @@ test('beta 2 supera a beta 1 mesmo com a mesma versão numérica e não entra no
  assert.ok(U.view({beta:true,release:U.latest([row],true)},current).available);
  assert.equal(U.view({beta:true,release:U.latest([row],true)},'3.6.1').available,false);
 });
+
+test('a estável 3.6.1 substitui a beta 2 nos dois canais e não volta a oferecer a beta',()=>{
+ const beta=release('3.6.1-beta.2'),stable=release('3.6.1');
+ const initial=U.installed({version:'3.6.1',version_name:'3.6.1-beta.2'});
+ const final=U.installed({version:'3.6.1'});
+ for(const includeBeta of [true,false]){
+   const latest=U.latest([beta,stable],includeBeta);
+   assert.equal(latest.version,final);
+   assert.equal(U.view({beta:includeBeta,release:latest,ignored:initial},initial).available,true);
+   assert.equal(U.view({beta:includeBeta,release:latest},final).available,false);
+ }
+ assert.equal(U.view({beta:true,release:U.latest([beta],true)},final).available,false);
+ assert.equal(validate('v3.6.1',{version:final},{version:final}),final);
+});
