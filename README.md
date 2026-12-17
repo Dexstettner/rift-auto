@@ -1,4 +1,4 @@
-# Rift Auto 3.4.0
+# Rift Auto 3.5.0
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
@@ -65,3 +65,24 @@ A permissão adicional alarms agenda a limpeza local a cada minuto. Os registros
 A extensão acompanha respostas HTTP de fetch e XHR e reaproveita os dados de personagem das operações confirmadas. Quando há automações ativas e os dados estão antigos, verifica periodicamente o personagem. A página do jogo continua responsável pelas próprias conexões. Após 401, faça login e recarregue a aba.
 
 Com Node.js 24, execute npm run check, npm run validate:manifest e npm test. Os testes usam dados locais simulados.
+
+## Sobre e atualizações
+
+A 3.5.0 instala o verificador. O popup continua com o interruptor e o atalho para as configurações. A seção **Sobre e atualizações** permite consultar o GitHub, ver notas, abrir o download e ignorar ou restaurar o aviso de uma versão. O indicador NOVO só aparece para versões superiores com ZIP correspondente. Nenhum executável externo é necessário.
+
+O serviço verifica até 100 releases públicas recentes de Dexstettner/rift-auto pela API do GitHub, sem credenciais nem dados do jogo. A consulta inicial e a verificação a cada seis horas são automáticas, inclusive com o bot pausado. São configuráveis intervalos de 1, 6, 12 ou 24 horas. Desative a consulta automática para usar apenas o botão manual. Uma falha preserva a última resposta válida e exibe um aviso. Por padrão, o canal estável ignora betas. O canal beta inclui também versões estáveis. A mesma versão estável tem prioridade sobre suas betas.
+
+A extensão verifica o nome, o endereço e a disponibilidade do arquivo na release. O navegador baixa o ZIP quando você clica. A instalação continua manual, conforme a seção de instalação. O arquivo .sha256 da release permite conferir o download separadamente. O verificador não lê arquivos baixados, não interpreta código remoto e não substitui os arquivos locais.
+
+### Publicar a próxima versão
+
+1. Inclua no repositório o projeto completo, com a pasta .github/workflows, os testes e scripts. Confirme que o GitHub Actions está habilitado e permite publicar releases.
+2. Atualize version em manifest.json e package.json, por exemplo para 3.6.0. Inclua uma seção com o título "# Rift Auto 3.6.0" em CHANGELOG.md. Para uma beta, use version 3.6.0 e version_name 3.6.0-beta.1 no manifesto, com version 3.6.0-beta.1 em package.json.
+3. Faça commit e envie as alterações. No commit desejado, crie e envie uma tag correspondente, por exemplo com os comandos abaixo.
+
+```sh
+git tag v3.6.0
+git push origin v3.6.0
+```
+
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.6.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.5.0 na versão 3.5.0 em ambiente com zip e unzip. O resultado fica em dist/.

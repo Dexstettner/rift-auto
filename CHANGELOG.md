@@ -1,0 +1,139 @@
+# Rift Auto 3.5.0
+
+- Adiciona Sobre e atualizações com consulta pública de releases do GitHub, canal estável ou beta e verificação manual ou periódica.
+- Exibe o aviso NOVO apenas para versões posteriores com ZIP disponível. Permite ignorar e restaurar avisos, ler notas e baixar o pacote.
+- Mantém a instalação manual, sem executável externo. O acesso a api.github.com é usado apenas para consultar releases.
+- Publica o pacote e o SHA-256 via GitHub Actions após validar a tag e executar os testes com Node.js 24.
+
+# Rift Auto 3.4.0
+
+- Sincroniza o título e o ponto do favicon com a atividade observada nas respostas aceitas do personagem.
+- Inclui um painel por aba em Estatísticas e Inventário e alquimia, com tempo restante, limite de AFK e horários de atividade e sincronização.
+- Sinaliza leituras desatualizadas após dois minutos e restaura os indicadores nativos na pausa, na troca de personagem ou após erro 401.
+- Reaproveita as respostas existentes sem alterar a frequência das chamadas ao jogo.
+
+# Rift Auto 3.3.0
+
+- O painel usa Forja Superior e agrupa as chamadas sem classificação em Outros.
+- Limpar histórico apaga todos os eventos do perfil após confirmação e impede que novas tentativas de gravação restaurem registros antigos.
+- A pipeline de testes usa checkout e setup-node v7 com Node.js 24.
+- PRESENCA.md documenta os indicadores do jogo sem alterar a automação.
+
+# Rift Auto 3.2.0
+
+- Separa Forja e High Forge nos filtros, gráficos e histórico, preservando as forjas antigas em categoria própria.
+- Calcula as taxas de sucesso e perda de High Forge apenas sobre roletas com resultado conhecido. Erros continuam visíveis separadamente.
+
+# Rift Auto 3.1.0
+
+- Estatísticas ganha filtros por cartão, linha de operação e resultado do evento.
+- O histórico local passa de 24 horas para sete dias, com janelas de 1 h, 6 h, 24 h e 7 dias.
+- A amostra começa em zero para incluir todo o período. A tabela mantém todos os registros da janela quando um limite é definido.
+- O gráfico inclui escala vertical, grade pontilhada e marca para intervalos sem chamadas. As linhas exibem taxas de perda e erro quando há ocorrências.
+- A indicação de roleta fica restrita à Forja e às gemas Suprema e Prismática.
+
+# Rift Auto 3.0.2
+
+- O painel verifica a conexão antes de atualizar o personagem e oferece recuperação quando a aba deixa de responder.
+- O bot solicita proteção contra descarte automático enquanto está ligado e reavalia as consultas ao retomar a página.
+- Estatísticas exibe o total filtrado de 24 horas, o tamanho da amostra e os horários da última chamada e da atualização do painel.
+- O histórico reabre o banco após desconexão e tenta salvar eventos novamente com chave única. Nenhuma ação de inventário é reenviada por essa recuperação.
+
+# Rift Auto 3.0.1
+
+- Corrigido o manifesto para Chrome e Opera GX. O serviço de estatísticas importa history.js diretamente no service worker.
+- O validador rejeita background.scripts no pacote Chromium MV3.
+
+# Rift Auto 3.0.0
+
+- Ajuda contextual para cada controle de orçamento, estratégias, inventário e alquimia.
+- Estatísticas de chamadas por tipo, últimas N operações, taxas de sucesso, erro e perda na roleta.
+- Gráficos por hora e operação. Registro local paginado de erros das últimas 24 horas.
+- Armazenamento local IndexedDB e permissão alarms para expiração periódica.
+
+# Rift Auto 2.6.0
+
+- Popup com interruptor geral persistente e acesso à página de configurações.
+- Configurações em aba própria. Painel de inventário com seleção da aba do jogo.
+- Atualização do personagem via HTTP. Removida a observação de WebSocket.
+- Forja de Celestial liberada nos quatro slots. Celestial continua sendo a última raridade.
+- Removida a venda de itens da interface, fila de operações e camada HTTP.
+
+# Rift Auto 2.5.0
+
+No popup, com o jogo aberto na aba ativa, use Inventário, alquimia e estatísticas → Atualizar personagem. O painel compara força com gemas simuladas, organiza os baús, vende um item por confirmação e permite criar com fragmentos ou subir alquimia. As estatísticas são desta aba e zeram ao recarregá-la. A variação de ouro é observada entre respostas e pode incluir recompensas externas.
+
+Em Orçamento e estratégias, a reciclagem automática vem desligada. Quando ativada, consome permanentemente um item comum ou incomum de menor nível nos slots escolhidos, no máximo um por 30 s por aba, até encher XP. O avanço automático de nível usa a reserva de ouro. Os presets são consultados antes do consumo e mantidos por até 60 s, com invalidação após mudanças manuais observadas na aba. Se a consulta falhar, a seleção de doadores é bloqueada. Use uma única aba para evitar concorrência.
+
+Os ZIPs são cumulativos. Carregue somente uma versão no navegador. As regras seguem o cliente fornecido e os testes simulam respostas locais.
+
+# Rift Auto 2.4.0
+
+Abra Orçamento e estratégias para escolher reserva, chance mínima da forja de equipamento, lote de 1–30 doadores e filtros de gemas baixas. O modo filtrado exige tipos marcados. Com reserva ativa, atributos sobem um nível por vez. Custo e chance de forja são estimativas do cliente. Se a chance mínima for positiva, a seleção automática usa o menor pergaminho permitido suficiente. O WebSocket existente alimenta a extensão após confirmação HTTP da classe, com consulta periódica se os dados ficarem antigos.
+
+# Rift Auto 2.3.1
+
+Marque explicitamente os slots, tipos de gemas altas e atributos desejados. Seleção vazia pausa o recurso. Forja e aprimoramento preservam gemas e sigilos. Celestial é terminal e a forja 7→8 segue o cliente (arma e anel). A extensão distingue perdas e monitora mudanças em presets e alquimia. Após 401, faça login e recarregue a aba.
+
+# Changelog — 2.3.0
+
+## Versão 2.3.0
+
+- Removida completamente a funcionalidade experimental de remoção manual de gemas do popup, content script, estado e bridge. Comandos antigos são rejeitados, sem envio HTTP.
+- Separadas as automações de Supremas (4 Perfeitas, `fromTier: 0`) e Prismáticas (4 Supremas, `fromTier: 5`), com toggles, filtros, índices de rotação e uso de pergaminho independentes.
+- Preservada a serialização de mutações e a reutilização de snapshots. O segundo estágio, quando ativo, lê o inventário após o primeiro.
+- Preferências legadas servem de fallback apenas onde não existe configuração nova. Seleções explícitas, inclusive false, são preservadas.
+- Na prioridade global de pergaminhos, cada estágio pode optar por não usar pergaminho.
+- Testes: 41 aprovados; 17 arquivos JavaScript com sintaxe válida; Manifest V3 válido. Testes simulados, sem executar o jogo real.
+
+## Versão 2.2.1 (histórico)
+
+## Correção 2.2.1
+
+- Corrige HTTP 400 em /unsocket: o DTO recebe `gamble: true` (booleano), não `1` (número).
+- Remove a indicação incorreta de 100% no popup. A tentativa custa o dobro, sem pergaminho, e a gema pode ser perdida.
+- Exibe `chance`, `kept` e detalhes de erros de validação quando retornados pela API.
+
+## Versão 2.2.0
+
+Base: arquivos obtidos da branch `main` de `Dexstettner/rift-auto`, referência retornada pelo GitHub `087af93b65443081e4ea10a222c39d9608736514` (versão anterior 2.1.2). Os 29 blobs originais foram verificados por SHA-1 antes das alterações.
+
+## Novidades
+
+- Forja Celestial habilitada para arma, armadura, capacete e anel; validação de raridade, seleção de lotes e opções de pergaminho atualizadas.
+- Filtro de slots exclusivo da forja (`fuseSlotsEnabled`), independente de aprimoramento. Ausência de seleção continua significando todos os slots.
+- Remoção **manual e experimental** de gemas: seletor de equipamento equipado, índice começando em zero, confirmação explícita e status HTTP. A bridge usa exclusivamente `POST /api/me/items/{itemId}/unsocket` com `{index, gamble: true, scrollItemId: null}`. Não há repetição automática.
+- Resgate automático desativa a própria preferência persistida após confirmação de todas as diárias e semanais concluídas e resgatadas.
+
+## Revisão de código: problemas encontrados e correções
+
+| Problema | Efeito possível | Correção |
+| --- | --- | --- |
+| Época de GET inferida na chegada, não no início | Inventário do personagem anterior usado após switch | Captura de época e revisão antes de fetch/XHR; bloqueio durante switch; rejeição de respostas obsoletas |
+| Fluxos de inventário concorrentes e fila que revalidava somente época | Lotes ou doadores consumidos por outra automação | Coordenador sequencial, montagem de um lote de forja por vez e validação pré-envio de IDs, raridades, slots, favoritos, alvos e configurações |
+| POST de fuse/supreme/enhance descartava inventário completo | Requisições desnecessárias, saldo estimado e reutilização de IDs antigos | Aplicação de snapshot direto ou aninhado antes de resolver a bridge; aprimoramento e gemas consultam saldo/itens atualizados |
+| Resultado parcial, falha de rede ou timeout com resultado incerto | Repetição de operação possivelmente já executada | Invalidação do snapshot, reconciliação com GET e bloqueio de mutações enquanto operação anterior está em trânsito no hook |
+| Resposta "Item não encontrado." | Repetição do mesmo grupo de IDs | Quarentena dos IDs envolvidos até desaparecerem do inventário ou mudar personagem, além de nova consulta |
+| Reservas de pergaminhos em pilha não eram exclusivas, e consumíveis podiam aparecer duplicados | Uso repetido de pergaminho inexistente ou contagem inflada | Reserva exclusiva por ID, deduplicação e leitura da quantidade atualizada após cada operação |
+| Missões selecionadas uma única vez, sem desligamento | Claims redundantes e polling contínuo | Resposta /claim recalcula elegibilidade; desativa somente com listas válidas e não vazias, todas concluídas e resgatadas; não usa ready |
+| Popup gravava todas as preferências a cada mudança | Preferências antigas podiam sobrescrever autoMissions desativado | Gravação somente da preferência alterada e sincronização visual da flag de missões |
+| Token capturado de qualquer origem | Cabeçalho incorreto enviado à API do jogo | Captura restrita ao domínio e prefixo da API oficial; nenhuma credencial enviada ao popup |
+| XHR acumulava listeners e lia responseText indiscriminadamente | Processamento duplicado ou exceção em responseType=json | Listener loadend de uso único, leitura JSON/texto segura e contabilidade de finalização |
+| Inventários de gemas duplicados e tentativa cega de tiers altos | Contagem errada e POST desnecessário | Preferência pela representação gems, fallback quando aplicável e checagem de quantidade antes de supreme |
+| Polling de personagem quando todas as automações estavam desativadas | GET desnecessários em aba oculta | Ativação condicionada aos toggles; parada imediata de polling de missões ao desligar |
+| APIs Firefox baseadas em Promise recebiam callback | Carregamento e gravação inconsistentes | Caminho Promise separado quando browser.storage.local está disponível |
+
+## Validação da versão anterior (histórico)
+
+- `npm run check`: 17 arquivos JavaScript com sintaxe válida.
+- `npm run validate:manifest`: Manifest V3 válido, versão 2.2.1.
+- `npm test`: 34 testes aprovados. Inclui testes de Celestial, filtro de slots, conclusão de missões, snapshots de fuse/enhance/supreme, quarentena, switch, token de outra origem, payload de unsocket e rejeição de índice/revisão inválidos.
+- Sem dependências adicionais e sem alterações enviadas ao GitHub.
+
+## Limitações e decisões
+
+- Testes executados com Node.js e respostas simuladas. Não houve sessão autenticada, chamadas reais à API nem teste de instalação/navegação em Opera GX, Chrome ou Firefox.
+- A validação de troca de personagem e a fila protegem esta instância da extensão no navegador. Uma operação já enviada pode ser processada no servidor mesmo que o personagem seja trocado ou a resposta expire; múltiplas abas/instâncias não compartilham a fila.
+- Para evitar repetir lotes indefinidamente, uma passagem por snapshot limita a forja a 20 lotes, aprimoramento a 20 passagens e atributos a 50 tentativas. Novos snapshots permitem novas passagens.
+- Ao reativar após reset de missões, o usuário precisa ligar a opção manualmente. Ausência de seleção de equipamentos na forja segue o comportamento já existente em aprimoramento.
+- A quarentena pode bloquear itens válidos do mesmo lote quando o servidor não identifica qual ID faltou. Ela é limpa ao ID desaparecer de um snapshot válido ou ao trocar personagem.

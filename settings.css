@@ -118,3 +118,21 @@ main{min-width:0}
 #presencePanel p{margin-top:7px}
 #presenceList dd{font-size:18px;font-variant-numeric:tabular-nums;margin:2px 0 0}
 #presenceList dl>div:nth-child(3) dd{color:#a3c9ff;font-weight:600}
+
+/* Releases do GitHub */
+#newVersion{display:inline-block;padding:2px 5px;background:#a6caff;color:#102444;border-radius:5px;font-size:10px;font-weight:700}
+#atualizacoes a{color:#a6caff;text-decoration:none}
+#atualizacoes a:hover{text-decoration:underline}
+#atualizacoes dl,.updateActions{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+#atualizacoes dl>div,.updateActions label{flex:1;min-width:146px}
+#atualizacoes dt,.updateActions label{color:#a7b5c8;font-size:13px}
+#atualizacoes dd{margin:4px 0;font-size:16px;font-weight:600}
+#atualizacoes select{width:100%;margin-top:5px}
+.updateActions{align-items:center;font-size:14px}
+#atualizacoes button,#atualizacoes #downloadUpdate{padding:9px 13px;border-radius:8px;cursor:pointer;border:1px solid #425a7c;color:#e1ecff;background:#21344f}
+#atualizacoes button:disabled{opacity:.55;cursor:wait}
+#atualizacoes #downloadUpdate{background:#83b3ff;color:#0e1c32;font-weight:650}
+#atualizacoes #ignoreVersion{background:transparent}
+#atualizacoes li{margin:6px 0}
+#updateStatus{color:#a6caff}
+#updateError{color:#ffa3a9}

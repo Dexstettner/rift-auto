@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
     "alarms"
   ],
   "host_permissions": [
+    "https://api.github.com/*",
     "https://riftstream.com.br/*",
     "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/*"
   ],
