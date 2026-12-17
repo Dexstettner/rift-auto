@@ -4,32 +4,54 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+const FIREFOX_SCRIPTS = Object.freeze([
+  "routes.js",
+  "history.js",
+  "updates.js",
+  "update-worker.js",
+  "session.js",
+  "background.js"
+]);
+
+/** @param {object} source Manifesto Chromium. @returns {object} Manifesto MV3 do Firefox com dependências na ordem de inicialização. */
+function firefoxManifest(source) {
+  const manifest = structuredClone(source);
+  manifest.background = { scripts: [...FIREFOX_SCRIPTS] };
+  // O PNG compartilhado possui somente a resolução de 128 pixels.
+  if (manifest.icons?.[128]) manifest.icons = { 128: manifest.icons[128] };
+  if (manifest.action?.default_icon?.[128])
+    manifest.action.default_icon = { 128: manifest.action.default_icon[128] };
+  return manifest;
+}
 const VALID_RUN_AT = new Set(["document_start", "document_end", "document_idle"]);
 const VALID_ICON_SIZES = new Set(["16", "32", "48", "64", "128"]);
 
+/** @param {unknown} value Entrada. @returns {boolean} Objeto sem ser lista. */
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/** @param {unknown} pattern Padrão de URL. @returns {boolean} Indica formato aceito. */
 function validateMatchPattern(pattern) {
   if (pattern === "<all_urls>") return true;
   if (typeof pattern !== "string") return false;
   return /^(\*|http|https|file|ftp):\/\/(\*|\*\.[^/*]+|[^/*]+)\/.*$/.test(pattern);
 }
 
+/** @param {string} pattern Padrão de URL. @returns {object|null} Protocolo e host normalizados. */
 function patternParts(pattern) {
   if (pattern === "<all_urls>") return { scheme: "*", host: "*" };
   const match = /^(\*|http|https|file|ftp):\/\/([^/]+)\//.exec(pattern || "");
   return match ? { scheme: match[1], host: match[2].toLowerCase() } : null;
 }
 
+/** @param {string} permission Acesso declarado. @param {string} requested Destino solicitado. @returns {boolean} Indica cobertura. */
 function hostPatternCovers(permission, requested) {
   if (permission === "<all_urls>") return true;
   const a = patternParts(permission);
   const b = patternParts(requested);
   if (!a || !b) return false;
-  const schemeCovered =
-    a.scheme === "*" || a.scheme === b.scheme || (a.scheme === "https" && b.scheme === "https");
+  const schemeCovered = a.scheme === "*" || a.scheme === b.scheme;
   if (!schemeCovered) return false;
   if (a.host === "*") return true;
   if (a.host.startsWith("*.")) {
@@ -39,7 +61,8 @@ function hostPatternCovers(permission, requested) {
   return a.host === b.host;
 }
 
-function validateManifest(rootDir, manifest) {
+/** @param {string} rootDir Pasta da extensão. @param {object} manifest Manifesto lido. @param {string} [target] Navegador alvo. @returns {{errors:string[],warnings:string[]}} Diagnóstico de empacotamento. */
+function validateManifest(rootDir, manifest, target = "chromium") {
   const errors = [];
   const warnings = [];
   const root = path.resolve(rootDir);
@@ -100,6 +123,8 @@ function validateManifest(rootDir, manifest) {
   if (!Array.isArray(hostPermissions)) {
     addError("host_permissions deve ser um array.");
   } else {
+    if (new Set(hostPermissions).size !== hostPermissions.length)
+      addError("host_permissions contém entradas duplicadas.");
     for (const pattern of hostPermissions) {
       if (!validateMatchPattern(pattern))
         addError(`host_permissions contém padrão inválido: ${String(pattern)}`);
@@ -118,7 +143,7 @@ function validateManifest(rootDir, manifest) {
           return;
         }
         validatePatterns(entry.matches, `${label}.matches`);
-        for (const match of entry.matches || []) {
+        for (const match of Array.isArray(entry.matches) ? entry.matches : []) {
           if (
             validateMatchPattern(match) &&
             !hostPermissionList.some((permission) => hostPatternCovers(permission, match))
@@ -163,15 +188,23 @@ function validateManifest(rootDir, manifest) {
     if (!isRecord(manifest.options_ui)) addError("options_ui deve ser um objeto.");
     else if (manifest.options_ui.page !== undefined) exists(manifest.options_ui.page, "options_ui.page");
   }
-  if (manifest.manifest_version === 3 && manifest.background?.scripts !== undefined) {
-    addError(
-      "background.scripts é incompatível com este pacote Chromium MV3. Use background.service_worker."
-    );
-  }
-  if (manifest.background !== undefined) {
-    if (!isRecord(manifest.background)) addError("background deve ser um objeto.");
-    else if (manifest.background.service_worker !== undefined)
-      exists(manifest.background.service_worker, "background.service_worker");
+  const bg = manifest.background;
+  if (!isRecord(bg)) addError("background deve ser um objeto.");
+  else if (target === "firefox") {
+    if (bg.service_worker !== undefined) addError("Firefox não deve declarar background.service_worker.");
+    if (
+      !Array.isArray(bg.scripts) ||
+      bg.scripts.length !== FIREFOX_SCRIPTS.length ||
+      FIREFOX_SCRIPTS.some((script, i) => script !== bg.scripts[i])
+    )
+      addError("background.scripts do Firefox está incompleto ou fora de ordem.");
+    else for (const file of bg.scripts) exists(file, "background.scripts");
+  } else {
+    if (bg.scripts !== undefined)
+      addError(
+        "background.scripts foi encontrado na raiz. Use o projeto completo no repositório. O ZIP Firefox é gerado apenas na publicação."
+      );
+    exists(bg.service_worker, "background.service_worker");
   }
 
   const iconMaps = [manifest.icons, manifest.action?.default_icon].filter((value) => value !== undefined);
@@ -242,6 +275,29 @@ function validateManifest(rootDir, manifest) {
   return { errors, warnings };
 }
 
+/** Verifica os arquivos de origem antes de gerar qualquer pacote de navegador.
+ * @param {object} manifest Manifesto Chromium da raiz.
+ * @param {object} pkg Metadados do npm.
+ * @param {object} lock Versões registradas no package-lock.
+ * @returns {string[]} Divergências de versão no repositório.
+ */
+function validateVersions(manifest, pkg, lock) {
+  const expected = manifest?.version_name ?? manifest?.version;
+  const errors = [];
+  for (const [file, value] of [
+    ["package.json", pkg.version],
+    ["package-lock.json", lock.version],
+    ["package-lock.json (raiz)", lock.packages?.[""]?.version]
+  ]) {
+    if (value !== expected)
+      errors.push(
+        `${file} usa ${value} e o manifesto usa ${expected}. Extraia o ZIP do projeto completo na raiz do repositório.`
+      );
+  }
+  return errors;
+}
+
+/** Executa a validação local e sinaliza falhas à integração contínua. */
 function main() {
   const root = process.cwd();
   const manifestPath = path.join(root, "manifest.json");
@@ -256,6 +312,13 @@ function main() {
   }
 
   const result = validateManifest(root, manifest);
+  result.errors.push(
+    ...validateVersions(manifest, require("../package.json"), require("../package-lock.json"))
+  );
+  if (!result.errors.length) {
+    const gecko = validateManifest(root, firefoxManifest(manifest), "firefox");
+    result.errors.push(...gecko.errors);
+  }
   for (const warning of result.warnings) console.warn(`WARN  ${warning}`);
   for (const error of result.errors) console.error(`ERROR ${error}`);
   if (result.errors.length) {
@@ -265,9 +328,17 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  console.log(`Manifest válido: Manifest V${manifest.manifest_version}, versão ${manifest.version}.`);
+  console.log(
+    `Manifestos Chromium e Firefox válidos: Manifest V${manifest.manifest_version}, versão ${manifest.version}.`
+  );
   if (result.warnings.length) console.log(`${result.warnings.length} aviso(s) para revisão.`);
 }
 
 if (require.main === module) main();
-module.exports = { validateManifest, validateMatchPattern, hostPatternCovers };
+module.exports = {
+  validateVersions,
+  firefoxManifest,
+  validateManifest,
+  validateMatchPattern,
+  hostPatternCovers
+};

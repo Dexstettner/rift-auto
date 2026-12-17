@@ -134,7 +134,7 @@ async function page(hash) {
       location,
       localStorage: {
         getItem: () => saved,
-        setItem: (k, v) => {
+        setItem: (_k, v) => {
           saved = v;
         }
       },
@@ -142,7 +142,7 @@ async function page(hash) {
         getElementById: (id) => (ui[id] ??= { classList: { toggle() {} } }),
         querySelectorAll: (q) => (q === "main section" ? sections : [])
       },
-      window: { scrollTo() {}, addEventListener: (type, fn) => (f.navigate = fn) }
+      window: { scrollTo() {}, addEventListener: (_type, fn) => (f.navigate = fn) }
     },
     "updates",
     "navigation"
@@ -192,7 +192,7 @@ test("resumo é estável, exclui pausa e atualizador e detecta alteração real 
       TextEncoder,
       navigator: { clipboard: { writeText: async (text) => (copied = text) } },
       RiftHistory: {
-        transact: async (action, r, k, h) => {
+        transact: async (action, _r, _k, h) => {
           period = h;
           assert.equal(action, "read");
           return rows;

@@ -96,7 +96,7 @@ test("missões: usa /claim atualizado, não resgata missão já marcada e persis
     disableMissions: async () => {
       disabled++;
     },
-    postAndWait: async (type, result, extra) => {
+    postAndWait: async (type, _result, extra) => {
       sent.push([type, clone(extra.payload)]);
       return {
         ok: true,
@@ -154,7 +154,7 @@ function setupState() {
 }
 const snapshot = (items) => ({ gold: 100, statCosts: { str: 20 }, items });
 const items = ["a", "b", "c"].map((id) => ({ id, slot: "armor", rarity: 0 }));
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () => new Promise(setImmediate);
 test("fuse: resposta completa é aplicada antes da próxima request; IDs removidos não são enviados", async () => {
   const s = setupState();
   s.state.autoFuse = true;
@@ -278,7 +278,9 @@ function setupHook(fetcher) {
 
 test("hook: GET de personagem iniciado antes do switch não é rotulado com época nova", async () => {
   let finishOld;
-  const old = new Promise((resolve) => (finishOld = resolve));
+  const old = new Promise((resolve) => {
+    finishOld = resolve;
+  });
   const h = setupHook((url) => (url.endsWith("/switch") ? response(snapshot([])) : old));
   const before = h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
   await h.w.fetch(api + "/me/character/switch", { method: "POST" });
@@ -397,8 +399,12 @@ test("supreme: nova quantidade e saldo vêm da resposta, impedindo nova combina�
 
 test("hook: não envia fusão de gemas durante switch nem reutiliza GET de missões da época antiga", async () => {
   let finishSwitch, finishMissions;
-  const switching = new Promise((resolve) => (finishSwitch = resolve)),
-    missions = new Promise((resolve) => (finishMissions = resolve));
+  const switching = new Promise((resolve) => {
+      finishSwitch = resolve;
+    }),
+    missions = new Promise((resolve) => {
+      finishMissions = resolve;
+    });
   const h = setupHook((url) =>
     url.endsWith("/switch") ? switching : url.endsWith("/missions") ? missions : response(snapshot([]))
   );
@@ -499,7 +505,7 @@ function setupGemLoop(options = {}) {
     checkUnauthorizedResult: () => false,
     logInfo: () => {},
     logError: () => {},
-    postAndWait: async (type, result, extra) => {
+    postAndWait: async (_type, _result, extra) => {
       const p = clone(extra.payload);
       calls.push(p);
       const gems = state.lastCharacterSnapshot.gems;
@@ -515,8 +521,8 @@ function setupGemLoop(options = {}) {
 }
 test("somente Supremas: consome perfeitas e nunca Supremas, mesmo havendo 4 disponíveis", async () => {
   const s = setupGemLoop({ autoSupremeGems: true, supremeGemsEnabled: { ruby: true, topaz: true } });
-  await s.runSupremeGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
-  await s.runPrismaticGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
+  await s.runSupremeGemsLoop(0, s.ctx, s.locks);
+  await s.runPrismaticGemsLoop(0, s.ctx, s.locks);
   assert.equal(s.calls.length, 2);
   assert.ok(s.calls.every((p) => p.fromTier === 0));
   assert.equal(s.state.lastCharacterSnapshot.gems.find((g) => g.type === "ruby" && g.tier === 5).count, 4);
@@ -524,8 +530,8 @@ test("somente Supremas: consome perfeitas e nunca Supremas, mesmo havendo 4 disp
 });
 test("somente Prismáticas: não consome perfeitas e respeita filtro próprio", async () => {
   const s = setupGemLoop({ autoPrismaticGems: true, prismaticGemsEnabled: { topaz: true } });
-  await s.runSupremeGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
-  await s.runPrismaticGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
+  await s.runSupremeGemsLoop(0, s.ctx, s.locks);
+  await s.runPrismaticGemsLoop(0, s.ctx, s.locks);
   assert.deepEqual(s.calls, [{ type: "topaz", scrollItemId: null, fromTier: 5 }]);
   assert.equal(s.state.lastCharacterSnapshot.gems.find((g) => g.type === "topaz" && g.tier === 4).count, 4);
 });
@@ -536,8 +542,8 @@ test("ambos os estágios: filtros diferentes e reutilização de Suprema criada 
     supremeGemsEnabled: { ruby: true },
     prismaticGemsEnabled: { ruby: true, topaz: true }
   });
-  await s.runSupremeGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
-  await s.runPrismaticGemsLoop(s.state.lastCharacterSnapshot, 0, s.ctx, s.locks);
+  await s.runSupremeGemsLoop(0, s.ctx, s.locks);
+  await s.runPrismaticGemsLoop(0, s.ctx, s.locks);
   assert.deepEqual(
     s.calls.map((p) => [p.type, p.fromTier]),
     [
@@ -796,7 +802,9 @@ test("painel consulta personagem, exclui preset da venda, compara e recicla só 
     { chrome: { runtime }, window: { postMessage } }
   );
   const ask = (action, params = {}) =>
-    new Promise((reply) => handler({ action, channel: "workshop", ...params }, { id: runtime.id }, reply));
+    new Promise((reply) => {
+      handler({ action, channel: "workshop", ...params }, { id: runtime.id }, reply);
+    });
   const panel = await ask("refresh");
   assert.equal(panel.protected, 1);
   assert.equal(panel.items[0].protected, true);
@@ -943,7 +951,7 @@ test("painel em aba de extensão envia atualização para a aba do jogo", async 
   load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
     chrome,
     Option: class {
-      constructor(label, id) {
+      constructor(_label, id) {
         this.id = id;
       }
     },
@@ -1059,7 +1067,7 @@ for (const mode of ["transitório", "sem receptor", "descartada", "cancelado", "
     load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
       chrome: { tabs },
       Option: class {
-        constructor(label, id) {
+        constructor(_label, id) {
           this.id = id;
         }
       },
@@ -1098,19 +1106,31 @@ test("histórico reenvia só o evento com a mesma chave após falha do serviço"
       return true;
     }
   };
-  const w = load(["content.js"], {
-    chrome: { runtime },
-    crypto: require("node:crypto"),
-    setTimeout: (fn, ms) => (ms === 500 ? setImmediate(fn) : 1),
-    window: {
-      RiftStreamConstants: {},
-      RiftStreamContentState: { state: {}, logError: assert.fail },
-      RiftStreamContentStorage: { initStorageSync() {} },
-      addEventListener: (type, fn) => {
-        receive = fn;
+  const w = load(
+    [
+      "constants.js",
+      "helpers-core.js",
+      "helpers-scrolls.js",
+      "gems-low.js",
+      "gems-high.js",
+      "stats.js",
+      "enhance.js",
+      "content.js"
+    ],
+    {
+      chrome: { runtime },
+      crypto: require("node:crypto"),
+      setTimeout: (fn, ms) => (ms === 500 ? setImmediate(fn) : 1),
+      window: {
+        RiftStreamConstants: {},
+        RiftStreamContentState: { state: {}, logError: assert.fail },
+        RiftStreamContentStorage: { initStorageSync() {} },
+        addEventListener: (_type, fn) => {
+          receive = fn;
+        }
       }
     }
-  });
+  );
   receive({
     source: w,
     origin: w.location.origin,

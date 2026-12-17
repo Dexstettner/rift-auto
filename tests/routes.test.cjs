@@ -33,8 +33,7 @@ test("22 rotas limitadas ao host autorizado preservam respostas, consultas e POS
   for (const [type, { op }] of Object.entries(commands)) {
     const route = resolve({ type, ...base, ...inputs[op], url: "https://example.test/" });
     const url = new URL(route.url);
-    assert.ok(manifest.host_permissions.includes(url.origin + "/*"));
-    assert.match(url.hostname, /\.execute-api\.us-east-1\.amazonaws\.com$/);
+    assert.equal(url.origin, "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com");
     assert.ok(url.pathname.startsWith("/api/"));
     assert.equal(route.poll, polls.includes(op));
     assert.equal(route.resultType, route.poll ? null : type.replace("_TRIGGER_", "_") + "_RESULT");

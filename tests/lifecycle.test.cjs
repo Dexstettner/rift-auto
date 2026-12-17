@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const manifest = require("../manifest.json");
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () => new Promise(setImmediate);
 const snapshot = { gold: 10, items: ["a", "b", "c"].map((id) => ({ id, slot: "armor", rarity: 0 })) };
 
 /** @returns {object} Contexto isolado carregado na ordem declarada pelo manifesto. */

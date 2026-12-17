@@ -225,7 +225,7 @@ async function panel() {
     RiftUpdates: U,
     window: win,
     document: { getElementById: get },
-    navigator: { locks: { request: async (n, o, fn) => fn(true) } },
+    navigator: { locks: { request: async (_n, _o, fn) => fn(true) } },
     indexedDB: {
       open: () => {
         const req = { result: db };

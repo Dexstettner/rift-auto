@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
+const { firefoxManifest, validateManifest } = require("./validate-manifest.cjs");
 require("../updates.js");
 const U = globalThis.RiftUpdates;
 const root = path.resolve(__dirname, "..");
@@ -22,6 +23,14 @@ function validate(tag, manifest, pkg) {
     throw Error("Tag, manifest.json e package.json devem identificar a mesma versão.");
   return version;
 }
+/** @param {string} zip ZIP de destino. @param {string[]} files Arquivos instaláveis. @param {string} cwd Pasta de origem. */
+function pack(zip, files, cwd) {
+  fs.rmSync(zip, { force: true });
+  execFileSync("zip", ["-q", "-X", zip, ...files], { cwd });
+  execFileSync("unzip", ["-tq", zip]);
+  const digest = createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
+  fs.writeFileSync(zip + ".sha256", digest + "  " + path.basename(zip) + "\n");
+}
 /** @param {string} tag Tag de release. @returns {string} Caminho do ZIP. */
 function build(tag) {
   const version = validate(tag, require("../manifest.json"), require("../package.json"));
@@ -34,11 +43,20 @@ function build(tag) {
     .filter((f) => f.isFile() && (/\.(js|css|html|png)$/.test(f.name) || f.name === "manifest.json"))
     .map((f) => f.name)
     .sort();
-  fs.rmSync(zip, { force: true });
-  execFileSync("zip", ["-q", "-X", zip, ...files], { cwd: root });
-  execFileSync("unzip", ["-tq", zip]);
-  const digest = createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
-  fs.writeFileSync(zip + ".sha256", digest + "  " + name + "\n");
+  const firefoxName = U.links(version, true).name;
+  const firefox = firefoxManifest(require("../manifest.json"));
+  const { errors } = validateManifest(root, firefox, "firefox");
+  if (errors.length) throw Error(errors.join("\n"));
+  pack(zip, files, root);
+  const staging = fs.mkdtempSync(path.join(dist, "firefox-"));
+  try {
+    for (const file of files)
+      if (file !== "manifest.json") fs.copyFileSync(path.join(root, file), path.join(staging, file));
+    fs.writeFileSync(path.join(staging, "manifest.json"), JSON.stringify(firefox, null, 2) + "\n");
+    pack(path.join(dist, firefoxName), files, staging);
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
   const changes = fs
     .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
     .split(/^# Rift Auto /m)
@@ -52,7 +70,10 @@ function build(tag) {
     notes +
       "\n\n" +
       hint +
-      "Para instalar manualmente, baixe **" +
+      "Firefox · Baixe **" +
+      firefoxName +
+      "** e carregue como extensão temporária em about:debugging#/runtime/this-firefox.\n\n" +
+      "Chrome e Opera GX · Baixe **" +
       name +
       "**, substitua os arquivos na pasta atual e recarregue a extensão e o jogo.\n"
   );

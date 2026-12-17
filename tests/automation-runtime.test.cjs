@@ -113,7 +113,7 @@ test("aumento de atributo respeita saldo reservado e usa o contrato de resposta 
   const { window, state, ctx, locks, sent } = fixture();
   state.autoStatLevelUp = true;
   state.statsEnabled.str = true;
-  await window.RiftStreamStats.runStatUpgradeLoop(state.lastCharacterSnapshot, 1, ctx, locks);
+  await window.RiftStreamStats.runStatUpgradeLoop(1, ctx, locks);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].expected, "RIFTSTREAM_STAT_UPGRADE_RESULT");
   assert.equal(sent[0].extra.payload.amount, 1);
@@ -136,7 +136,7 @@ test("aprimoramento interrompido por prévia obsoleta não reserva doadores", as
     state.snapshotSeq++;
     return { ok: true, status: 200, body: { gold: 12 } };
   };
-  await window.RiftStreamEnhance.runEquipmentEnhanceLoop(state.lastCharacterSnapshot, 1, ctx, locks);
+  await window.RiftStreamEnhance.runEquipmentEnhanceLoop(1, ctx, locks);
   assert.equal(calls, 1);
   assert.equal(reserved.size, 0);
   assert.equal(locks.isEnhancingItems, false);
@@ -175,7 +175,7 @@ test("gemas em lote não avançam com prévia acima do orçamento", async () => 
     calls.push(type);
     return { ok: true, status: 200, body: { cost: 81, merges: 1, canAfford: true } };
   };
-  await window.RiftStreamGemsLow.runGemCombineAll(state.lastCharacterSnapshot, 1, ctx, locks);
+  await window.RiftStreamGemsLow.runGemCombineAll(1, ctx, locks);
   assert.deepEqual(calls, ["RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW"]);
   assert.equal(locks.isCombiningGems, false);
 });
@@ -218,7 +218,7 @@ test("uma resposta 401 interrompe o ciclo de atributos sem avançar o índice", 
     calls++;
     return { ok: false, status: 401 };
   };
-  await window.RiftStreamStats.runStatUpgradeLoop(state.lastCharacterSnapshot, 1, ctx, locks);
+  await window.RiftStreamStats.runStatUpgradeLoop(1, ctx, locks);
   assert.equal(calls, 1);
   assert.equal(state.statRoundRobinIndex, 0);
   assert.equal(locks.isUpgradingStats, false);
@@ -310,4 +310,71 @@ test("forja atravessa a ponte isolada e recebe a resposta do hook sem compartilh
   assert.deepEqual(JSON.parse(calls[1].init.body).itemIds, ["a", "b", "c"]);
   assert.equal(reserved.size, 0);
   assert.equal(locks.isForging, false);
+});
+
+test("automações não iniciam chamadas quando o inventário atual foi invalidado", async () => {
+  const { window: w, state, ctx, locks, sent } = fixture();
+  Object.assign(state, {
+    lastCharacterSnapshot: null,
+    autoGemCombine: true,
+    autoSupremeGems: true,
+    autoPrismaticGems: true,
+    autoEnhance: true,
+    autoStatLevelUp: true
+  });
+  for (const run of [
+    w.RiftStreamGemsLow.runGemCombineAll,
+    w.RiftStreamGemsHigh.runSupremeGemsLoop,
+    w.RiftStreamGemsHigh.runPrismaticGemsLoop,
+    w.RiftStreamEnhance.runEquipmentEnhanceLoop,
+    w.RiftStreamStats.runStatUpgradeLoop
+  ]) {
+    await run(1, ctx, locks);
+  }
+  assert.deepEqual(sent, []);
+});
+
+test("inicialização isolada usa somente os scripts declarados e um listener de mensagens", async () => {
+  const listeners = [],
+    storageListeners = [],
+    pending = new Map(),
+    errors = [];
+  const script = manifest.content_scripts.find((entry) => entry.js.includes("content.js"));
+  const chrome = {
+    runtime: { id: "local", onMessage: { addListener() {} } },
+    storage: {
+      local: { get: (defaults, cb) => cb(defaults) },
+      onChanged: { addListener: (fn) => storageListeners.push(fn) }
+    }
+  };
+  const sandbox = {
+    chrome,
+    document: { hidden: false, hasFocus: () => true, addEventListener() {} },
+    console: { error: (...args) => errors.push(args), log() {} },
+    location: { origin: "https://riftstream.com.br" },
+    postMessage() {},
+    addEventListener: (type, fn) => {
+      if (type === "message") listeners.push(fn);
+    },
+    setTimeout: (fn, ms) => {
+      pending.set(ms, fn);
+      return ms;
+    },
+    clearTimeout: (key) => pending.delete(key)
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  for (const file of script.js)
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
+  await new Promise(setImmediate);
+  assert.equal(context.RiftRoutes, undefined);
+  assert.equal(listeners.length, 1);
+  assert.equal(storageListeners.length, 1);
+  assert.equal(pending.size, 0);
+  const change = storageListeners[0];
+  change({ masterEnabled: { newValue: true }, autoFuse: { newValue: true } }, "local");
+  assert.ok(pending.has(20000));
+  change({ masterEnabled: { newValue: false } }, "local");
+  assert.equal(pending.size, 0);
+  assert.deepEqual(errors, []);
 });

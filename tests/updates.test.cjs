@@ -89,7 +89,7 @@ function worker(initial = {}) {
     },
     alarms: {
       get: async () => w.alarm,
-      create: async (n, a) => {
+      create: async (_n, a) => {
         w.alarm = a;
       },
       clear: async () => {
@@ -119,13 +119,13 @@ function worker(initial = {}) {
   });
   for (const f of ["updates.js", "update-worker.js"]) vm.runInContext(read(f), context);
   w.command = (action, data = {}) =>
-    new Promise((resolve) =>
+    new Promise((resolve) => {
       w.listener(
         { channel: "rift-updates", action, ...data },
         { id: "ext", url: runtime.getURL("settings.html#atualizacoes") },
         resolve
-      )
-    );
+      );
+    });
   return w;
 }
 test("verificação a cada 6 h, aviso, ignorar, restaurar e nova versão", async () => {
@@ -241,4 +241,23 @@ test("a estável 3.6.1 substitui a beta 2 nos dois canais e não volta a oferece
   }
   assert.equal(U.view({ beta: true, release: U.latest([beta], true) }, final).available, false);
   assert.equal(validate("v3.6.1", { version: final }, { version: final }), final);
+});
+
+test("Firefox só oferece o ZIP próprio, inclusive em releases beta", () => {
+  const ctx = vm.createContext({
+    browser: { runtime: { getManifest: () => ({ background: { scripts: ["background.js"] } }) } }
+  });
+  vm.runInContext(read("updates.js"), ctx);
+  const ff = ctx.RiftUpdates;
+  for (const version of ["3.7.1", "3.7.2-beta.1"]) {
+    const row = release(version);
+    assert.equal(ff.latest([row], true).ready, false);
+    const asset = ff.links(version);
+    assert.equal(asset.name, "rift-auto-" + version + "-firefox.zip");
+    row.assets.push({ state: "uploaded", size: 100, name: asset.name, browser_download_url: asset.download });
+    assert.ok(ff.latest([row], true).ready);
+    assert.ok(U.latest([row], true).ready);
+    row.assets.shift();
+    assert.equal(U.latest([row], true).ready, false);
+  }
 });

@@ -223,7 +223,7 @@ test("painel isola abas, ignora suspensas e atualiza o relógio sem novas consul
       }
     }
   });
-  run(context, ["presence", "presence-panel"]);
+  run(context, ["presence", "panel-lifecycle", "presence-panel"]);
   await new Promise(setImmediate);
   const badge = (i) => list.children[i].children[0].children[1].textContent;
   const remaining = () => list.children[0].children[1].children[2].children[1].textContent;
@@ -242,4 +242,60 @@ test("painel isola abas, ignora suspensas e atualiza o relógio sem novas consul
     [1, "rift-presence"],
     [3, "rift-presence"]
   ]);
+});
+
+test("ciclo dos painéis libera intervalos ao ocultar e evita duplicação ao restaurar", () => {
+  const events = {},
+    timers = new Map();
+  let id = 0;
+  const listen = (type, fn) => {
+    assert.equal(events[type], undefined);
+    events[type] = fn;
+  };
+  const context = vm.createContext({
+    location: { hash: "#geral" },
+    window: { addEventListener: listen },
+    document: { hidden: false, addEventListener: listen },
+    setInterval: (fn, ms) => {
+      timers.set(++id, { fn, ms });
+      return id;
+    },
+    clearInterval: (key) => timers.delete(key)
+  });
+  run(context, ["panel-lifecycle"]);
+  const config = {
+    start() {},
+    stop() {},
+    tasks: [
+      [() => {}, 5000],
+      [() => {}, 1000]
+    ],
+    sections: ["#inventario", "#estatisticas"]
+  };
+  const visible = context.RiftPanels.register(config);
+  context.RiftPanels.register({ ...config, sections: ["#estatisticas"], tasks: [[() => {}, 15000]] });
+  assert.equal(timers.size, 0);
+  context.location.hash = "#estatisticas";
+  for (let n = 0; n < 100; n++) {
+    events.hashchange();
+    events.pageshow();
+    assert.equal(timers.size, 3);
+    assert.ok(visible());
+    context.document.hidden = true;
+    events.visibilitychange();
+    assert.equal(timers.size, 0);
+    context.document.hidden = false;
+    events.visibilitychange();
+    assert.equal(timers.size, 3);
+    events.pagehide();
+    assert.equal(timers.size, 0);
+  }
+  events.pageshow();
+  context.location.hash = "#inventario";
+  events.hashchange();
+  assert.equal(timers.size, 2);
+  context.location.hash = "#geral";
+  events.hashchange();
+  assert.equal(timers.size, 0);
+  assert.equal(visible(), false);
 });

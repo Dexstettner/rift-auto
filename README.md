@@ -1,10 +1,25 @@
-# Rift Auto 3.6.9
+# Rift Auto 3.7.1
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
-## Atualizar para a versão estável
+## Arquivos do repositório
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.9. Recarregue o jogo antes de religar o bot.
+Use o projeto completo ao atualizar a raiz do Git. O manifesto da raiz declara somente `background.service_worker`. Os dois ZIPs de instalação contêm apenas os arquivos do navegador. O manifesto Firefox é gerado em uma pasta temporária durante a publicação.
+
+## Escolha do pacote
+
+- **Chrome e Opera GX** usam `rift-auto-3.7.1.zip`. O manifesto da raiz mantém o service worker.
+- **Firefox** usa `rift-auto-3.7.1-firefox.zip`. O empacotador gera um manifesto com `background.scripts` e carrega as dependências antes do script de fundo. O ZIP comum e o manifesto da raiz não servem para a instalação no Firefox.
+
+### Firefox
+
+Abra `about:debugging#/runtime/this-firefox`, escolha **Carregar extensão temporária** e selecione o ZIP para Firefox. Também é possível extrair e selecionar o arquivo `manifest.json` da pasta extraída. Recarregue a aba do jogo e abra o personagem.
+
+A instalação temporária dura até reiniciar o navegador. O pacote distribuído aqui não tem assinatura da Mozilla. O Firefox verifica o GitHub e oferece o arquivo específico para download manual. Para atualizar uma pasta extraída, pause o bot, substitua os arquivos pelo conteúdo do ZIP para Firefox e recarregue a extensão em `about:debugging`.
+
+## Atualizar para a versão estável no Chrome e Opera GX
+
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.7.1. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
 
@@ -26,9 +41,25 @@ Depois de uma atualização, recarregue a aba do jogo. Se uma alteração de inv
 
 ### Rotas e inicialização
 
-O manifesto carrega `routes.js` e `page-hook.js` no contexto MAIN em `document_start`. A automação e as preferências ficam no contexto isolado. Após atualizar, recarregue cada aba do jogo para substituir o hook anterior. Com o bot pausado, use **Atualizar personagem** e confira a nova chamada em **Estatísticas**.
+O manifesto carrega `routes.js` e `page-hook.js` no contexto MAIN em `document_start`. A automação e as preferências ficam no contexto isolado. Após atualizar, recarregue cada aba do jogo para substituir o hook anterior. Depois de religar o bot, use **Atualizar personagem** e confira a nova chamada em **Estatísticas**.
 
 O catálogo de `routes.js` define os métodos, caminhos, validações e nomes de operações usados pelo hook e pelo histórico. Para incluir uma operação, registre o comando, valide seus parâmetros em `resolve` e atualize os testes de contrato. As categorias exclusivas do histórico não aceitam comandos.
+
+### Dependências e permissões
+
+Os ciclos de gemas, aprimoramento, atributos e forja recebem a época do personagem, o contexto e as travas. Cada ciclo consulta os dados atuais no contexto. Uma troca ou invalidação interrompe o uso do inventário anterior.
+
+Em Configurações, `panel-lifecycle.js` carrega antes de `presence-panel.js` e `insights.js`. O painel de presença usa o relógio de 1 s e a consulta local de 5 s apenas em Inventário e Estatísticas. Estatísticas também usa uma leitura a cada 15 s. Ao ocultar a página, os painéis liberam os temporizadores e descartam leituras pendentes. Ao voltar, atualizam os dados sem repetir ciclos perdidos.
+
+| Acesso | Uso |
+| --- | --- |
+| `storage` | Preferências, sessão e atualização |
+| `alarms` | Expiração do histórico e verificação de releases |
+| `riftstream.com.br` | Identificação das abas do jogo e carregamento dos scripts |
+| `api.github.com` | Metadados e download dos arquivos de release |
+| `release-assets.githubusercontent.com` | Download após redirecionamento do GitHub |
+
+O hook em MAIN continua usando o endereço da API definido em `routes.js`. A chamada parte da página do jogo e segue as regras de origem do navegador. A extensão não precisa de uma permissão própria para o domínio da API. Consulte a [documentação de rede do Chrome](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests). O instalador bloqueia atualizações que ampliem permissões.
 
 ### Conferência de dados locais
 
@@ -44,7 +75,7 @@ O contador soma os sete interruptores de automação e as opções de reciclagem
 
 A página de configurações lembra a última seção, respeitando links diretos. O banner aparece quando há uma versão anterior conhecida e fica visível até ser dispensado. O histórico e as preferências pertencem ao perfil do navegador.
 
-## Instalação e atualização
+## Instalação e atualização no Chrome e Opera GX
 
 1. Extraia o ZIP e localize a pasta com o arquivo manifest.json.
 2. Para atualizar sem perder as preferências, substitua os arquivos da instalação anterior na mesma pasta e recarregue a extensão. Para instalar no Chrome ou Opera GX, ative o modo do desenvolvedor na página de extensões e use **Carregar sem compactação**.
@@ -86,7 +117,7 @@ A consulta periódica de personagem depende de pelo menos uma automação que us
 
 O Chrome documenta que, sob condições de limitação intensiva, temporizadores encadeados de abas ocultas há mais de cinco minutos podem ser verificados cerca de uma vez por minuto. Isso depende também de silêncio, cadeia de temporizadores e uso de WebRTC. A proteção contra descarte automático não impede o congelamento, a suspensão do computador ou o encerramento da aba.
 
-### Ensaio local da versão 3.6.9
+### Ensaio local da versão 3.6.8
 
 Chromium 158.0.8127.0 em Linux sem interface gráfica. Dois documentos visíveis na mesma janela, um com foco e outro sem foco, medidos por 42 segundos em cada modo. O teste carregou os módulos reais de agendamento e correlação e simulou as respostas sem dados novos do jogo. Os tempos são relativos ao início, arredondados em milissegundos.
 
@@ -159,7 +190,7 @@ A permissão adicional alarms agenda a limpeza local a cada minuto. Os registros
 
 A extensão acompanha respostas HTTP de fetch e XHR e reaproveita os dados de personagem das operações confirmadas. Quando há automações ativas e os dados estão antigos, verifica periodicamente o personagem. A página do jogo continua responsável pelas próprias conexões. Após 401, faça login e recarregue a aba.
 
-Com Node.js 24, execute `npm ci --ignore-scripts`, `npm run lint`, `npm run check`, `npm run validate:manifest` e `npm test`. Use dois espaços por nível de indentação. Execute `npm run format:write` para formatar o JavaScript, o CSS e o HTML do projeto e `npm run format:check` para conferir o padrão. A lista de arquivos está em `scripts.format` no package.json. A etapa `npm run lint` também executa essa conferência na integração contínua e na publicação. O ESLint verifica os scripts próprios e os testes. A biblioteca fflate fica fora da análise. Os testes usam dados locais simulados.
+Com Node.js 24, execute `npm ci --ignore-scripts`, `npm run lint`, `npm run check`, `npm run validate:manifest` e `npm test`. Use dois espaços por nível de indentação. Execute `npm run format:write` para formatar o JavaScript, o CSS e o HTML do projeto e `npm run format:check` para conferir o padrão. A lista de arquivos está em `scripts.format` no package.json. A etapa `npm run lint` também executa essa conferência na integração contínua e na publicação. O ESLint verifica os scripts próprios e os testes. As declarações de função em scripts da extensão e ferramentas precisam de JSDoc com os parâmetros nomeados. Os testes verificam a inicialização no contexto isolado, as permissões e as referências aos módulos. A biblioteca fflate fica fora da análise. Os testes usam dados locais simulados.
 
 ## Sobre e atualizações
 
@@ -186,12 +217,12 @@ A biblioteca fflate 0.8.2 está incluída em fflate.js com a licença MIT. Fonte
 ### Publicar a próxima versão
 
 1. Inclua no repositório o projeto completo, com a pasta .github/workflows, os testes e scripts. Confirme que o GitHub Actions está habilitado e permite publicar releases.
-2. Atualize version em manifest.json e package.json, por exemplo para 3.7.0. Inclua uma seção com o título "# Rift Auto 3.7.0" em CHANGELOG.md. Para uma beta, use version 3.7.0 e version_name 3.7.0-beta.1 no manifesto, com version 3.7.0-beta.1 em package.json.
+2. Atualize version em manifest.json, package.json e package-lock.json, por exemplo para 3.7.1. Inclua uma seção com o título "# Rift Auto 3.7.1" em CHANGELOG.md. Para uma beta, use version 3.7.1 e version_name 3.7.1-beta.1 no manifesto, com version 3.7.1-beta.1 em package.json e package-lock.json.
 3. Faça commit e envie as alterações. No commit desejado, crie e envie uma tag correspondente, por exemplo com os comandos abaixo.
 
 ```sh
-git tag v3.7.0
-git push origin v3.7.0
+git tag v3.7.1
+git push origin v3.7.1
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.9 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.1-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.7.1 nesta versão em ambiente com zip e unzip. O resultado em dist/ inclui um ZIP para Chromium e outro para Firefox, cada um com seu SHA-256.

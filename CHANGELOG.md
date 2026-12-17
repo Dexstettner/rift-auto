@@ -1,3 +1,24 @@
+# Rift Auto 3.7.1
+
+- Restaura o manifesto Chromium na raiz e sincroniza os arquivos do projeto com os scripts de publicação para os dois navegadores.
+- Verifica as versões do manifesto, do pacote npm e do arquivo de lock antes de gerar os ZIPs.
+- Mantém o manifesto Firefox separado do manifesto de desenvolvimento.
+
+# Rift Auto 3.7.0
+
+- Inclui a limpeza e a revisão de dependências da versão 3.6.10.
+- Corrige a inicialização no Firefox com uma página de fundo MV3 e dependências carregadas em ordem.
+- Gera ZIPs e hashes separados para Chromium e Firefox. Cada navegador identifica o arquivo adequado nas releases do GitHub.
+- No Firefox, a instalação do ZIP sem assinatura é temporária e a atualização é manual.
+
+# Rift Auto 3.6.10
+
+- Uniformiza as chamadas das automações e remove parâmetros, funções e dados intermediários sem uso.
+- Interrompe os temporizadores dos painéis ocultos e descarta respostas de presença superadas.
+- Remove a permissão direta da extensão para o domínio da API do jogo. O hook continua enviando as chamadas pelo contexto da página.
+- Amplia as verificações de JSDoc, ESLint, permissões e dependências na integração contínua.
+- Após atualizar, reabra Configurações e recarregue as abas do jogo antes de religar o bot.
+
 # Rift Auto 3.6.9
 
 - Reduz leituras repetidas do IndexedDB e monta somente as linhas da página atual do histórico.

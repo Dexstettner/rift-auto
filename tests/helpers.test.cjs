@@ -41,16 +41,16 @@ test("raridade Evento usa bucket Épico na fusão", () => {
   assert.equal(h.normalizeFusionRarity(8, "ring"), 8);
 });
 
-test("snapshot e gold aceitam payload direto e aninhado", () => {
+test("inventário exige saldo finito e itens em respostas diretas ou aninhadas", () => {
   const w = loadModules(["constants.js", "helpers-core.js"]);
   const h = w.RiftStreamHelpersCore;
-  const direct = { gold: 120, statCosts: { str: 10 } };
+  const direct = { gold: 120, items: [], statCosts: { str: 10 } };
   const nested = { character: direct };
-  assert.equal(h.extractCharacterSnapshot(direct), direct);
-  assert.equal(h.extractCharacterSnapshot(nested), direct);
-  assert.equal(h.extractCharacterSnapshot({ gold: "120" }), null);
-  assert.equal(h.extractGoldOnly(nested), 120);
-  assert.equal(h.extractGoldOnly({ gold: Number.NaN }), null);
+  assert.equal(h.extractInventorySnapshot(direct), direct);
+  assert.equal(h.extractInventorySnapshot(nested), direct);
+  assert.equal(h.extractInventorySnapshot({ gold: "120" }), null);
+  assert.equal(h.extractInventorySnapshot({ gold: 120 }), null);
+  assert.equal(h.extractInventorySnapshot({ gold: Number.NaN, items: [] }), null);
 });
 
 test("identificação de gema reconhece nomes e chaves do inventário", () => {

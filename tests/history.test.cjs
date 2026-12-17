@@ -7,13 +7,16 @@ const vm = require("node:vm");
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const scripts = [...read("settings.html").matchAll(/<script src="([^"]+)"/g)].map(([, name]) => name);
 const insightsUI = scripts
-  .filter((name) => ["tooltips.js", "insight-view.js", "event-history.js", "insights.js"].includes(name))
+  .filter((name) =>
+    ["panel-lifecycle.js", "tooltips.js", "insight-view.js", "event-history.js", "insights.js"].includes(name)
+  )
   .map(read)
   .join("\n");
 test("configurações carregam os módulos antes de seus consumidores", () => {
   for (const [consumer, dependencies] of Object.entries({
     "dashboard.js": ["inventory-view.js", "game-connection.js"],
-    "insights.js": ["event-history.js", "insight-view.js", "history.js"],
+    "presence-panel.js": ["panel-lifecycle.js", "presence.js"],
+    "insights.js": ["panel-lifecycle.js", "event-history.js", "insight-view.js", "history.js"],
     "event-history.js": ["insight-view.js"],
     "insight-view.js": ["history.js"],
     "settings.js": ["storage.js", "constants.js", "helpers-core.js"]
@@ -57,11 +60,11 @@ test("janela móvel elimina o limite exato e preserva o último milissegundo ele
   const rows = [day + 1, day, day - 1, 3600000, 3599999, 0].map((age) => event("REFRESH", 500, age));
   const s = H.summarize(rows, "all", 0, now);
   assert.equal(s.total, 4);
-  assert.equal(s.errors.length, 4);
+  assert.equal(s.totals.error, 4);
   assert.equal(s.buckets[0].error, 1);
   assert.equal(s.buckets[22].error, 1);
   assert.equal(s.buckets[23].error, 2);
-  assert.equal(s.errors[0].at, now);
+  assert.equal(s.events.find((e) => e.result === "error").at, now);
   assert.equal(H.summarize([]).total, 0);
 });
 test("filtra antes de aplicar N, mantém erros do tipo além da amostra", () => {
@@ -74,7 +77,7 @@ test("filtra antes de aplicar N, mantém erros do tipo além da amostra", () => 
   ];
   const s = H.summarize(rows, "write", 2, now);
   assert.deepEqual(s.counts, { ok: 1, loss: 1, error: 0 });
-  assert.equal(s.errors.length, 1);
+  assert.equal(s.totals.error, 1);
   assert.equal(s.groups.get("PRISMATIC").loss, 1);
   assert.equal(H.summarize(rows, "OTHER", 1, now).total, 1);
   assert.equal(H.summarize(rows, "read", 0, now).total, 2);
@@ -195,7 +198,12 @@ test("serviço local inicia limpeza, registra alarme, limita remetentes e confir
   const msg = { channel: "rift-history", event: { op: "REFRESH", ms: 20, status: 401 } };
   listener(msg, { id: "alien", tab: {} }, () => assert.fail());
   assert.equal(calls.length, 2);
-  assert.equal(await new Promise((resolve) => listener(msg, { id: "bot", tab: {} }, resolve)), true);
+  assert.equal(
+    await new Promise((resolve) => {
+      listener(msg, { id: "bot", tab: {} }, resolve);
+    }),
+    true
+  );
   assert.equal(calls[2][0], "append");
   assert.equal(calls[2][1].reason, "Sessão expirada");
   alarm({ name: "rift-expire" });
@@ -321,11 +329,11 @@ test("500 chamadas, seis perdas, filtro de Forja e seleção de período", async
     setInterval() {},
     RiftHistory: {
       ...H,
-      transact: async (a, b, c, h) => {
+      transact: async (_a, _b, _c, h) => {
         selected = h;
         return rows;
       },
-      summarize: (r, f, n, t, h) => H.summarize(r, f, n, now, h)
+      summarize: (r, f, n, _t, h) => H.summarize(r, f, n, now, h)
     }
   });
   await new Promise(setImmediate);
