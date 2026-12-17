@@ -142,3 +142,11 @@ main{min-width:0}
 #installMessage{margin-top:8px;color:#cae0ff}
 #installMessage.failed{color:#ffacb5}
 #folderName{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header{flex-wrap:wrap;gap:10px}
+#settingsVersion{text-transform:none;font:600 12px system-ui;color:#b8daff;background:#203652;border-color:#355376}
+#upgradeNotice{padding:16px 18px;background:#112e2b;border:1px solid #28564f;border-radius:12px;margin-bottom:22px}
+#upgradeNotice>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#upgradeVersions{color:#8be5c3;font-variant-numeric:tabular-nums}
+#upgradeNotice p{margin:6px 0 12px;color:#c3ddd6}
+#upgradeNotice a{color:#a3dcff;font-size:14px}
+#dismissUpgrade{background:transparent;border:1px solid #498176;color:#d5f5ed;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:13px}

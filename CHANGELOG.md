@@ -1,3 +1,10 @@
+# Rift Auto 3.6.1-beta.1
+
+- Exibe a versão instalada no popup e no cabeçalho das configurações.
+- Mostra o tempo com o bot ligado na sessão do navegador e o número de automações habilitadas.
+- Restaura a última seção das configurações e respeita links diretos.
+- Mostra a versão anterior e a atual após uma atualização, com botão para dispensar o aviso e link para a release.
+
 # Rift Auto 3.6.0
 
 - Adiciona instalação assistida pela página de configurações para versões futuras, com referência à pasta no IndexedDB e autorização de escrita pelo navegador.

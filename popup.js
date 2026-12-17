@@ -1,34 +1,60 @@
-/** @fileoverview Controle geral da extensão e acesso às opções em aba própria. */
+/** @fileoverview Resumo local da sessão, interruptor geral e acesso às configurações. */
 (async () => {
   const api=globalThis.browser || chrome;
-  const master=document.getElementById("master");
-  const error=document.getElementById("error");
-  /** @param {boolean} enabled Valor confirmado no armazenamento local. */
-  function render(enabled) {
-    master.checked=enabled===true;
-    document.getElementById("status").textContent=master.checked?"Bot ligado":"Bot desligado";
-    master.disabled=false;
+  const el=id=>document.getElementById(id);
+  const master=el("master"),error=el("error");
+  const current=globalThis.RiftUpdates.installed(api.runtime.getManifest());
+  const flags={autoFuse:"Forja",autoEnhance:"Aprimoramento",autoGemCombine:"Gemas baixas",
+    autoSupremeGems:"Supremas",autoPrismaticGems:"Prismáticas",autoStatLevelUp:"Atributos",autoMissions:"Missões"};
+  const keys=[...Object.keys(flags),"autoHighTierGems","advanced","masterEnabled","riftUpdates"];
+  let state={},started=0;
+  el("popupVersion").textContent="v"+current;
+  /** Usa o relógio absoluto para que fechar o popup não reinicie a contagem. */
+  function tick(){
+    const seconds=Math.max(0,Math.floor((Date.now()-started)/1000));
+    el("uptime").textContent=!state.masterEnabled?"Pausado":!started?"—":
+      [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,"0")).join(":");
   }
-  document.getElementById("settings").onclick=async()=>{
-    try { await api.runtime.openOptionsPage(); window.close(); }
-    catch { error.textContent="Não foi possível abrir as configurações."; }
+  /** Conta cada automação uma vez, incluindo as duas opções de alquimia e preferências legadas. */
+  function render(){
+    master.checked=state.masterEnabled===true;
+    el("status").textContent=master.checked?"Bot ligado":"Bot desligado";
+    const values={...state,...window.RiftStreamConstants.resolveHighGemSettings(state)};
+    const enabled=Object.keys(flags).filter(k=>values[k]===true).map(k=>flags[k]);
+    if(state.advanced?.recycle) enabled.push("Reciclagem");
+    if(state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
+    el("automationCount").textContent=String(enabled.length);
+    el("automationCount").title=enabled.join(", ") || "Nenhuma automação habilitada";
+    const notice=el("updateNotice"),info=globalThis.RiftUpdates.view(state.riftUpdates||{},current);
+    notice.hidden=!info.available;
+    if(info.available){
+      notice.textContent="Nova versão v"+info.version+" disponível · Atualizar agora ↗";
+      notice.href=api.runtime.getURL("settings.html#atualizacoes");
+    }
+    tick();
+  }
+  el("settings").onclick=async()=>{
+    try {await api.runtime.openOptionsPage();window.close();}
+    catch {error.textContent="Não foi possível abrir as configurações.";}
   };
   master.onchange=async()=>{
     const value=master.checked;
-    master.disabled=true;
-    error.textContent="";
-    try { await api.storage.local.set({masterEnabled:value}); render(value); }
-    catch { render(!value); error.textContent="Não foi possível salvar a alteração."; }
+    master.disabled=true;error.textContent="";
+    try {await api.storage.local.set({masterEnabled:value});state.masterEnabled=value;}
+    catch {error.textContent="Não foi possível salvar a alteração.";}
+    finally {master.disabled=false;render();}
   };
+  api.storage.onChanged.addListener((changes,area)=>{
+    if(area==="session" && changes.riftStartedAt) started=changes.riftStartedAt.newValue||0;
+    else if(area==="local"){
+      for(const k of keys) if(changes[k]) state[k]=changes[k].newValue;
+    } else return;
+    render();
+  });
   try {
-    const {masterEnabled,riftUpdates}=await api.storage.local.get(["masterEnabled","riftUpdates"]);
-    render(masterEnabled);
-    const notice=document.getElementById("updateNotice");
-    if(notice && riftUpdates?.available){
-      notice.textContent="Nova versão v"+riftUpdates.release.version+" disponível · Atualizar agora ↗";
-      notice.href=api.runtime.getURL("settings.html#atualizacoes");
-      notice.hidden=false;
-    }
-  }
-  catch { error.textContent="Não foi possível ler as opções."; }
+    const [prefs,session]=await Promise.all([api.storage.local.get(keys),api.storage.session.get("riftStartedAt")]);
+    state=prefs;started=session.riftStartedAt||0;
+    render();master.disabled=false;
+    setInterval(tick,1000);
+  } catch {error.textContent="Não foi possível ler as opções.";}
 })();

@@ -287,10 +287,16 @@
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
-<header><img src="icon128.png" width="36" height="36" alt=""> Rift Auto <span id="power" class="header-badge"></span></header>
+<header><img src="icon128.png" width="36" height="36" alt=""> Rift Auto <span id="settingsVersion" class="header-badge"></span><span id="power" class="header-badge"></span></header>
 <div class="layout">
 <nav aria-label="Configurações"><a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a><a href="#estatisticas">Estatísticas</a><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a></nav>
-<main><h1>Configurações</h1><p>As preferências são salvas automaticamente.</p>
+<main>
+<aside id="upgradeNotice" hidden role="status">
+  <div><strong>Atualização concluída</strong> <span id="upgradeVersions"></span></div>
+  <p>Recarregue a aba do jogo antes de retomar as automações.</p>
+  <div><a id="upgradeNotes" target="_blank" rel="noopener noreferrer">Ver alterações ↗</a><button type="button" id="dismissUpgrade">Dispensar</button></div>
+</aside>
+<h1>Configurações</h1><p>As preferências são salvas automaticamente.</p>
 <aside id="presencePanel" hidden aria-labelledby="presenceHeading">
   <h2 id="presenceHeading">Atividade do personagem</h2>
   <div id="presenceList"></div>

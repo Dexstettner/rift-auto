@@ -304,7 +304,7 @@
     const onChangedEvent = getStorageOnChangedEvent();
     if (onChangedEvent && typeof onChangedEvent.addListener === "function") {
       onChangedEvent.addListener((changes, areaName) => {
-        if (areaName !== "local" || Object.keys(changes).every(k=>k==="riftUpdates")) return;
+        if (areaName !== "local" || Object.keys(changes).every(k=>k==="riftUpdates" || k==="riftVersion")) return;
         applyStorageChanges(changes);
       });
     }

@@ -3,7 +3,7 @@
   if (typeof importScripts==="function") importScripts("history.js");
   const {normalize,transact}=globalThis.RiftHistory;
   const api=globalThis.browser || globalThis.chrome;
-  if(typeof importScripts==="function" && api.runtime.getManifest) importScripts("updates.js","update-worker.js");
+  if(typeof importScripts==="function" && api.runtime.getManifest) importScripts("updates.js","update-worker.js","session.js");
   /** Remove dados vencidos após reinício e durante o uso. */
   function cleanup(){transact("expire").catch(()=>console.warn("Limpeza do histórico pendente."));}
   api.alarms.onAlarm.addListener(a=>{if(a.name==="rift-expire") cleanup();});

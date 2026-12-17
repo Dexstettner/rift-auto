@@ -419,14 +419,14 @@ test('popup só liga, desliga e abre configurações sem alterar os filtros',asy
  const html=fs.readFileSync(path.join(root,manifest.action.default_popup),'utf8');
  assert.equal((html.match(/<(?:input|button|a|select)\b/g)||[]).length,3);
  assert.match(html,/id="updateNotice" hidden/);
- const ui={master:{},status:{},error:{},settings:{}};
+ const ui={master:{},status:{},error:{},settings:{},popupVersion:{},uptime:{},automationCount:{},updateNotice:{}};
  const stored={autoFuse:true};
  let opened=false;
- const chrome={runtime:{openOptionsPage:async()=>{opened=true}},storage:{local:{
+ const chrome={runtime:{getManifest:()=>manifest,openOptionsPage:async()=>{opened=true}},storage:{session:{get:async()=>({})},onChanged:{addListener(){}},local:{
    get:async()=>stored,set:async patch=>Object.assign(stored,patch)}}};
- load(['popup.js'],{chrome,document:{getElementById:id=>ui[id]},window:{close(){}}});
+ load(['constants.js','updates.js','popup.js'],{chrome,setInterval(){},document:{getElementById:id=>ui[id]},window:{close(){}}});
  await tick();
- assert.equal(ui.master.checked,false);
+ assert.equal(ui.master.checked,false);assert.equal(ui.automationCount.textContent,"1");assert.equal(ui.popupVersion.textContent,"v"+(manifest.version_name||manifest.version));
  for(const enabled of [true,false]){
    ui.master.checked=enabled;await ui.master.onchange();
    assert.deepEqual(stored,{masterEnabled:enabled,autoFuse:true});

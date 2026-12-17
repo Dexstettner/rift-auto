@@ -1,27 +1,56 @@
-/** @fileoverview Navegação por seções e indicador do estado geral. */
+/** @fileoverview Navegação persistente, versão e confirmação da atualização. */
 (() => {
   const api=globalThis.browser || chrome;
-  /** Seleciona a seção indicada pela URL, inclusive ao voltar pelo navegador. */
+  const U=globalThis.RiftUpdates,current=U.installed(api.runtime.getManifest());
+  const el=id=>document.getElementById(id);
+  const sections=[...document.querySelectorAll("main section")];
+  const key="riftLastSection";
+  el("settingsVersion").textContent="v"+current;
+  /** Restaura apenas se a URL não apontar explicitamente para outra seção. */
+  function restore(){
+    if(location.hash) return;
+    try{
+      const hash=localStorage.getItem(key);
+      if(sections.some(s=>"#"+s.id===hash)) location.replace(hash);
+    }catch{ /* O armazenamento local pode estar bloqueado. */ }
+  }
+  /** Seleciona a seção indicada pela URL e memoriza a última seção válida. */
   function navigate(){
-    const sections=[...document.querySelectorAll("main section")];
     const active=sections.find(s=>"#"+s.id===location.hash)||sections[0];
     for(const section of sections) section.hidden=section!==active;
     for(const link of document.querySelectorAll("nav a")){
       if(link.hash==="#"+active.id) link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
     }
+    if(location.hash) try{localStorage.setItem(key,"#"+active.id);}catch{}
     window.scrollTo(0,0);
   }
   /** @param {boolean} enabled Estado compartilhado com o popup. */
   function showStatus(enabled){
-    const badge=document.getElementById("power");
+    const badge=el("power");
     badge.textContent=enabled?"Bot ligado":"Bot desligado";
     badge.classList.toggle("on",!!enabled);
   }
-  navigate();
+  /** @param {object} data Registro criado pelo worker após uma atualização. */
+  function showNotice(data){
+    const banner=el("upgradeNotice");
+    banner.hidden=!(data?.notice && data.current===current && U.parse(data.from) && U.compare(current,data.from)>0);
+    if(banner.hidden) return;
+    el("upgradeVersions").textContent="v"+data.from+" → v"+current;
+    el("upgradeNotes").href=U.links(current).notes;
+    el("dismissUpgrade").onclick=async()=>{
+      await api.storage.local.set({riftVersion:{...data,notice:false}});
+      banner.hidden=true;
+    };
+  }
+  restore();navigate();
   window.addEventListener("hashchange",navigate);
   api.storage.onChanged.addListener((changes,area)=>{
-    if(area==="local" && changes.masterEnabled) showStatus(changes.masterEnabled.newValue);
+    if(area!=="local") return;
+    if(changes.masterEnabled) showStatus(changes.masterEnabled.newValue);
+    if(changes.riftVersion) showNotice(changes.riftVersion.newValue);
   });
-  api.storage.local.get("masterEnabled").then(data=>showStatus(data.masterEnabled));
+  api.storage.local.get(["masterEnabled","riftVersion"]).then(data=>{
+    showStatus(data.masterEnabled);showNotice(data.riftVersion);
+  });
 })();

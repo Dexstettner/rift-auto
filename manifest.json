@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "3.6.0",
+  "version": "3.6.1",
+  "version_name": "3.6.1-beta.1",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
