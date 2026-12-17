@@ -12,6 +12,22 @@
   let writes = 0;
   let revision = 0;
   let sequence = 0;
+  let lastPoll;
+  /** Mede inícios de consultas na mesma página, execução e personagem.
+   * @param {object} msg Metadados do agendador.
+   * @param {number} start Instante de envio em ms.
+   * @returns {object} Medições locais sem identificadores persistentes.
+   */
+  function measurePoll(msg, start) {
+    const previous = lastPoll;
+    lastPoll = { epoch: currentEpoch, run: msg.run, start };
+    const same = previous && previous.epoch === currentEpoch && previous.run === msg.run;
+    return {
+      gapMs: same ? start - previous.start : undefined,
+      delayMs: msg.delayMs,
+      visibility: document.hidden ? "hidden" : document.hasFocus?.() ? "focused" : "blurred"
+    };
+  }
 
   const originalFetch = window.fetch;
   const originalXhrOpen = XMLHttpRequest.prototype.open;
@@ -333,6 +349,7 @@
     const req = beginRequest(route.path, method);
     if (poll) req.requestId = msg.requestId;
     const start = Date.now();
+    const timing = operation === "POLL_CHARACTER" ? measurePoll(msg, start) : undefined;
     let logged = false;
     /** @param {object} result Resposta efetiva ou timeout. Registra uma vez por envio. */
     function report(result) {
@@ -364,6 +381,7 @@
           type: "RIFTSTREAM_CALL_RECORDED",
           event: {
             op,
+            ...timing,
             status: result.status,
             ms: Math.max(0, Date.now() - start),
             reason,

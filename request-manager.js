@@ -210,6 +210,7 @@ window.createPollManager = function createPollManager(state) {
   const failures = new Map();
   let sequence = 0;
   const timeoutMs = 15000;
+  let run = 0;
   const kinds = {
     RIFTSTREAM_CHARACTER_FETCHED: "CHARACTER",
     RIFTSTREAM_CHARACTER_FETCH_ERROR: "CHARACTER",
@@ -229,14 +230,16 @@ window.createPollManager = function createPollManager(state) {
       pending.delete(kind);
       failures.delete(kind);
     } else {
+      run++;
       pending.clear();
       failures.clear();
     }
   }
   /** @param {"CHARACTER"|"MISSIONS"} kind Recurso consultado.
+   * @param {number} [delayMs] Atraso do agendamento, ausente em consultas imediatas.
    * @returns {boolean} Indica se a consulta foi enviada.
    */
-  function request(kind) {
+  function request(kind, delayMs) {
     if (
       !state.masterEnabled ||
       state.switching ||
@@ -251,7 +254,7 @@ window.createPollManager = function createPollManager(state) {
     pending.set(kind, { requestId, epoch, deadline: now + timeoutMs });
     try {
       window.postMessage(
-        { type: "RIFTSTREAM_POLL_" + kind, epoch, requestId, timeoutMs },
+        { type: "RIFTSTREAM_POLL_" + kind, epoch, requestId, timeoutMs, run, delayMs },
         window.location.origin
       );
       return true;

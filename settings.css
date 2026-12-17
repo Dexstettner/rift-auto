@@ -1125,6 +1125,7 @@ header {
   font-size: 13px;
 }
 
+#pollDetails,
 #callDetails {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -1134,11 +1135,13 @@ header {
   border: 1px solid var(--border);
   border-radius: 12px;
 }
+#pollDetails dt,
 #callDetails dt,
 #nextCheck {
   font-size: 13px;
   color: #a7b5c8;
 }
+#pollDetails dd,
 #callDetails dd {
   margin: 4px 0 0;
   font-size: 14px;
@@ -1156,4 +1159,21 @@ header {
   background: var(--bg);
   border-radius: 8px;
   padding: 12px;
+}
+
+#pollDiagnostics {
+  margin: 16px 0;
+}
+#pollDiagnostics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#pollDiagnostics p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+#pollLate.warn {
+  color: #ffce70;
 }

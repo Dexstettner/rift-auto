@@ -553,3 +553,135 @@ test("serviço agrupa notificações da mesma aba durante a primeira consulta", 
   await new Promise(setImmediate);
   assert.equal(count, 2);
 });
+
+test("diagnóstico respeita a amostra sem limitar os totais do histórico", () => {
+  const rows = [
+    event("POLL_CHARACTER", 500, 3000, { gapMs: 500000, delayMs: 40000 }),
+    event("POLL_CHARACTER", 200, 2000, { gapMs: 20000, delayMs: 4999 }),
+    event("POLL_CHARACTER", 200, 1000, { gapMs: 31000, delayMs: 5000 }),
+    event("REFRESH", 200)
+  ];
+  const s = H.summarize(rows, "POLL_CHARACTER", 2, now);
+  assert.equal(s.duration, 64);
+  assert.equal(s.totals.error, 1);
+  assert.equal(s.counts.error, 0);
+  assert.deepEqual(s.timing, {
+    intervals: 2,
+    sum: 51000,
+    longest: 31000,
+    measured: 2,
+    late: 1,
+    worst: 5000,
+    ageMs: 1000
+  });
+  assert.equal(H.summarize(rows, "REFRESH", 0, now).timing.intervals, 0);
+});
+test("dados antigos e entradas inválidas não inventam atrasos ou identificadores", () => {
+  const row = event("POLL_CHARACTER", 200, 0, { gapMs: -1, delayMs: Infinity, visibility: "token", run: 12 });
+  assert.deepEqual(row, event("POLL_CHARACTER", 200));
+  assert.equal(H.summarize([row], "all", 0, now).timing.measured, 0);
+  assert.equal(event("POLL_CHARACTER", 200, 0, { visibility: "hidden" }).visibility, "hidden");
+  assert.equal(event("REFRESH", 200, 0, { visibility: "hidden", delayMs: 30000 }).delayMs, undefined);
+});
+
+/** @returns {object} Banco em memória com índice temporal e relógio controlado. */
+function panelDatabase() {
+  const entries = new Map(),
+    reads = [];
+  let clock = now;
+  const store = {
+    index: () => ({
+      getAll: (lower) => {
+        reads.push(lower);
+        return { result: [...entries.values()].filter((r) => r.at > lower).sort((a, b) => a.at - b.at) };
+      }
+    }),
+    get: (key) => {
+      const req = { result: structuredClone(entries.get(key)) };
+      queueMicrotask(() => req.onsuccess());
+      return req;
+    },
+    put: (row, key) => entries.set(key, structuredClone(row)),
+    clear: () => entries.clear()
+  };
+  const db = {
+    transaction() {
+      const tx = { objectStore: () => store };
+      setImmediate(() => tx.oncomplete());
+      return tx;
+    }
+  };
+  const context = {
+    Date: { now: () => clock },
+    indexedDB: {
+      open() {
+        const req = { result: db };
+        setImmediate(() => req.onsuccess());
+        return req;
+      }
+    },
+    IDBKeyRange: { lowerBound: (n) => n }
+  };
+  for (const file of ["routes.js", "history.js"]) vm.runInNewContext(read(file), context);
+  const { transact } = context.RiftHistory,
+    cache = {};
+  return {
+    reads,
+    entries,
+    cache,
+    advance: (n) => {
+      clock += n;
+    },
+    load: (h = 1) => transact("read", cache, undefined, h),
+    add: (key, age) => transact("append", event("REFRESH", 200, age), key),
+    clear: () => transact("clear")
+  };
+}
+
+test("cache incremental reutiliza a janela, lê o trecho novo e remove vencidos", async () => {
+  const db = panelDatabase();
+  await db.add("a", 3599999);
+  const rows = await db.load();
+  assert.equal(await db.load(), rows);
+  assert.equal(db.reads.length, 1);
+  await db.add("b", 1000);
+  assert.equal((await db.load()).length, 2);
+  assert.equal(db.reads[1], now - 3599999);
+  db.advance(2);
+  assert.equal((await db.load()).length, 1);
+  assert.equal(db.reads.length, 2);
+  assert.equal((await db.load(24)).length, 2);
+});
+test("reenvio preserva a primeira entrega e limpeza invalida a janela", async () => {
+  const db = panelDatabase();
+  await db.add("a", 500);
+  await db.load();
+  await db.add("a", 10);
+  const rows = await db.load();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].at, now - 500);
+  assert.equal(db.cache.duplicates, 1);
+  assert.equal(db.reads.length, 1);
+  await db.clear();
+  await db.add("a", 500);
+  assert.equal((await db.load()).length, 0);
+  assert.equal(db.cache.duplicates, 0);
+});
+test("inclusões atrasadas ou simultâneas e eventos legados ficam em ordem", async () => {
+  const db = panelDatabase();
+  db.entries.set("legacy", event("REFRESH", 200, 10));
+  await db.load();
+  for (const [key, age] of [
+    ["a", 100],
+    ["b", 50],
+    ["c", 50],
+    ["d", 200]
+  ]) {
+    await db.add(key, age);
+    await db.load();
+  }
+  assert.deepEqual(
+    Array.from(await db.load(), (r) => now - r.at),
+    [200, 100, 50, 50, 10]
+  );
+});

@@ -58,7 +58,15 @@
               ? reasons.unknown
               : "Erro HTTP");
     } else if (rolls(op) && input.lost === true) result = "loss";
-    return { at: now, op, status, ms: Math.round(input.ms), result, reason };
+    const row = { at: now, op, status, ms: Math.round(input.ms), result, reason };
+    if (op === "POLL_CHARACTER") {
+      for (const key of ["gapMs", "delayMs"]) {
+        const value = input[key];
+        if (Number.isSafeInteger(value) && value >= 0 && value <= 7 * DAY) row[key] = value;
+      }
+      if (["hidden", "focused", "blurred"].includes(input.visibility)) row.visibility = input.visibility;
+    }
+    return row;
   }
 
   /** @param {object[]} rows Chamadas em ordem crescente. @param {string} filter Categoria ou operação.
@@ -67,36 +75,144 @@
    * @returns {object} Gráficos da amostra e eventos do período inteiro em ordem decrescente. */
   function summarize(rows, filter = "all", limit = 100, now = Date.now(), hours = 24) {
     const { step, count } = windows[hours];
-    const matching = [];
-    for (const row of rows) {
-      if (row.at <= now - step * count || row.at > now) continue;
+    const events = [],
+      groups = new Map();
+    const counts = { ok: 0, error: 0, loss: 0 },
+      totals = { ok: 0, error: 0, loss: 0 };
+    const buckets = Array.from({ length: count }, () => ({ ok: 0, error: 0, loss: 0 }));
+    const max = Math.max(0, Math.trunc(limit)) || Infinity;
+    const cutoff = now - step * count;
+    const timing = { intervals: 0, sum: 0, longest: 0, measured: 0, late: 0, worst: 0 };
+    let total = 0,
+      duration = 0,
+      eligible = rolls(filter);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+      if (row.at <= cutoff || row.at > now) continue;
       const legacy = row.op === "TRIGGER_FUSE";
       const op = Object.hasOwn(routes, row.op) ? row.op : "OTHER";
-      const category = legacy ? "write" : routes[op][2];
-      if (filter !== "all" && filter !== op && filter !== category) continue;
-      matching.push(row.op === op ? row : { ...row, op, legacyForge: legacy });
-    }
-    const sample = matching.slice(-Math.max(0, Math.trunc(limit)));
-    const counts = { ok: 0, error: 0, loss: 0 },
-      groups = new Map();
-    const buckets = Array.from({ length: count }, () => ({ ok: 0, error: 0, loss: 0 }));
-    for (const row of sample) {
-      counts[row.result]++;
-      if (!groups.has(row.op)) groups.set(row.op, { ok: 0, error: 0, loss: 0 });
-      groups.get(row.op)[row.result]++;
+      if (filter !== "all" && filter !== op && filter !== (legacy ? "write" : routes[op][2])) continue;
+      events.push(row.op === op ? row : { ...row, op, legacyForge: legacy });
+      const result = row.result;
+      totals[result]++;
+      const roll = rolls(op) || result === "loss";
+      eligible ||= roll;
+      if (total >= max) continue;
+      total++;
+      duration += row.ms;
+      counts[result]++;
+      let group = groups.get(op);
+      if (!group) {
+        group = { ok: 0, error: 0, loss: 0 };
+        groups.set(op, group);
+      }
+      group[result]++;
       const bucket = buckets[count - 1 - Math.floor((now - row.at) / step)];
-      bucket[row.result]++;
-      if (rolls(row.op) || row.result === "loss") bucket.roll = true;
+      bucket[result]++;
+      if (roll) bucket.roll = true;
+      if (op === "POLL_CHARACTER") {
+        timing.ageMs ??= now - row.at;
+        if (Number.isFinite(row.gapMs)) {
+          timing.intervals++;
+          timing.sum += row.gapMs;
+          timing.longest = Math.max(timing.longest, row.gapMs);
+        }
+        if (Number.isFinite(row.delayMs)) {
+          timing.measured++;
+          if (row.delayMs >= 5000) timing.late++;
+          timing.worst = Math.max(timing.worst, row.delayMs);
+        }
+      }
     }
     return {
       counts,
       groups,
       buckets,
-      matched: matching.length,
-      last: matching.at(-1)?.at,
-      total: sample.length,
-      events: matching.slice().reverse(),
-      errors: matching.filter((r) => r.result === "error").reverse()
+      matched: events.length,
+      last: events[0]?.at,
+      total,
+      events,
+      totals,
+      eligible,
+      duration,
+      timing,
+      get errors() {
+        return events.filter((e) => e.result === "error");
+      }
+    };
+  }
+
+  /** Lê apenas o sufixo novo de uma janela. Uma inclusão atrasada,
+   * limpeza ou troca de período exige reconstruir o conjunto.
+   * @param {IDBObjectStore} store Eventos e metadados na mesma transação.
+   * @param {object} cache Estado privado desta leitura do painel.
+   * @param {number} cutoff Limite inferior exclusivo.
+   * @param {number} hours Janela selecionada.
+   * @returns {Function} Obtém os dados após a confirmação da leitura.
+   */
+  function readPanel(store, cache, cutoff, hours) {
+    const marker = store.get("last-clear");
+    let read,
+      base = [],
+      meta;
+    marker.onsuccess = () => {
+      meta = marker.result ?? {};
+      const reuse =
+        cache.hours === hours &&
+        cache.cutoff <= cutoff &&
+        cache.generation === meta.generation &&
+        cache.clearedAt === meta.clearedAt;
+      if (reuse) {
+        base = cache.rows;
+        let i = 0;
+        while (i < base.length && base[i].at <= cutoff) i++;
+        if (i) base = base.slice(i);
+        if (cache.latest === meta.latest) return;
+        if (base.length && base.at(-1).at !== cache.latest) base = [];
+      }
+      const after = Math.max(cutoff, base.at(-1)?.at ?? cutoff);
+      read = store.index("at").getAll(IDBKeyRange.lowerBound(after, true));
+    };
+    return () => {
+      const rows = read ? (base.length ? base.concat(read.result) : read.result) : base;
+      Object.assign(cache, {
+        rows,
+        cutoff,
+        hours,
+        latest: meta.latest,
+        generation: meta.generation,
+        clearedAt: meta.clearedAt,
+        duplicates: meta.duplicates ?? 0
+      });
+      return rows;
+    };
+  }
+
+  /** Grava somente a primeira entrega de uma chave e contabiliza reenvios.
+   * @param {IDBObjectStore} store Armazenamento transacional.
+   * @param {object} row Evento normalizado.
+   * @param {string} [key] Identificador estável da entrega.
+   */
+  function append(store, row, key) {
+    const marker = store.get("last-clear");
+    marker.onsuccess = () => {
+      const meta = marker.result ?? {};
+      if (row.at <= meta.clearedAt) return;
+      const commit = (duplicate) => {
+        if (duplicate) meta.duplicates = (meta.duplicates ?? 0) + 1;
+        else {
+          if (key) store.put(row, key);
+          else store.add(row);
+          // A primeira escrita também invalida o cache herdado da 3.6.8.
+          if (meta.latest === undefined || row.at <= meta.latest)
+            meta.generation = (meta.generation ?? 0) + 1;
+          meta.latest = Math.max(meta.latest ?? 0, row.at);
+        }
+        store.put(meta, "last-clear");
+      };
+      if (!key) return commit(false);
+      const previous = store.get(key);
+      previous.onsuccess = () => commit(previous.result !== undefined);
     };
   }
 
@@ -126,7 +242,7 @@
       });
     return connection;
   }
-  /** @param {string} action Operação local. @param {object} [row] Evento normalizado.
+  /** @param {string} action Operação local. @param {object} [row] Evento normalizado ou cache opcional da leitura.
    * @param {string} [key] Chave estável para reenvio do mesmo evento.
    * @param {number} hours Janela da consulta em horas.
    * @returns {Promise<object[]|undefined>} Leituras sempre excluem registros vencidos. */
@@ -137,20 +253,15 @@
       const store = tx.objectStore("calls"),
         index = store.index("at"),
         cutoff = Date.now() - (action === "read" ? hours * 3600000 : 7 * DAY);
-      let read;
-      if (action === "read") read = index.getAll(IDBKeyRange.lowerBound(cutoff, true));
+      let read, finish;
+      if (action === "read" && row) finish = readPanel(store, row, cutoff, hours);
+      else if (action === "read") read = index.getAll(IDBKeyRange.lowerBound(cutoff, true));
       else if (action === "clear") {
         // Sem o campo "at", o marcador fica fora do índice de eventos.
         store.clear();
         store.put({ clearedAt: Date.now() }, "last-clear");
       } else if (action === "append") {
-        // Um reenvio atrasado não deve restaurar eventos que o usuário apagou.
-        const marker = store.get("last-clear");
-        marker.onsuccess = () => {
-          if (row.at <= marker.result?.clearedAt) return;
-          if (key) store.put(row, key);
-          else store.add(row);
-        };
+        append(store, row, key);
       } else if (action === "expire") {
         const cursor = index.openCursor(IDBKeyRange.upperBound(cutoff));
         cursor.onsuccess = () => {
@@ -160,7 +271,7 @@
           }
         };
       }
-      tx.oncomplete = () => resolve(read?.result);
+      tx.oncomplete = () => resolve(finish ? finish() : read?.result);
       tx.onabort = () => reject(tx.error || Error("Histórico indisponível"));
     });
   }

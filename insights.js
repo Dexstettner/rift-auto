@@ -14,6 +14,8 @@
     kind = "all",
     page = 0,
     revision = 0,
+    cache = {},
+    totals = {},
     events = [],
     eligible = false;
   /** Leva a leitura ao histórico sem animar se o usuário preferir movimento reduzido. */
@@ -35,7 +37,7 @@
   /** Atualiza a página ao mudar de filtro ou reduzir a amostra. */
   function renderEvents() {
     if (!eligible && kind === "loss") kind = "all";
-    page = globalThis.RiftEventHistory.render({ events, kind, eligible, page }, selectResult);
+    page = globalThis.RiftEventHistory.render({ events, totals, kind, eligible, page }, selectResult);
   }
   /** @param {string} op Operação escolhida. @param {object} c Contagens. */
   async function selectOperation(op, c) {
@@ -47,16 +49,26 @@
   }
   /** Consulta somente a janela selecionada. Descarta leituras superadas por novos filtros. */
   async function refresh() {
-    if (location.hash !== "#estatisticas" || document.hidden) return;
+    if (location.hash !== "#estatisticas" || document.hidden) {
+      ++revision;
+      cache = {};
+      events = [];
+      totals = {};
+      return;
+    }
     const token = ++revision;
     try {
-      const rows = await H.transact("read", undefined, undefined, hours);
+      const next = { ...cache };
+      const rows = await H.transact("read", next, undefined, hours);
       if (token !== revision) return;
       const now = Date.now(),
         limit = Math.max(0, Math.floor(sample.valueAsNumber || 0));
       const data = H.summarize(rows, scope.value, limit, now, hours);
+      cache = next;
       events = data.events;
-      eligible = events.some((e) => H.rolls(e.op) || e.result === "loss") || H.rolls(scope.value);
+      totals = data.totals;
+      eligible = data.eligible;
+      globalThis.RiftInsightsView.diagnostics(data.timing, cache.duplicates ?? 0);
       if (!eligible && kind === "loss") kind = "all";
       el("summary").textContent =
         format(data.matched) +
@@ -102,6 +114,9 @@
       for (const id of ["timeline", "grid", "breakdown", "outcomes", "peak", "timeAxis"])
         el(id).replaceChildren();
       callDetails({ events: [], total: 0 });
+      cache = {};
+      totals = {};
+      globalThis.RiftInsightsView.diagnostics({});
       events = [];
       eligible = false;
       renderEvents();
@@ -132,6 +147,7 @@
     ++revision;
     try {
       await H.transact("clear");
+      cache = {};
       kind = "all";
       page = 0;
       el("clearStatus").textContent =

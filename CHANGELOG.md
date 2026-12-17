@@ -1,3 +1,10 @@
+# Rift Auto 3.6.9
+
+- Reduz leituras repetidas do IndexedDB e monta somente as linhas da página atual do histórico.
+- Mostra o ritmo das consultas de personagem, os atrasos de agendamento e o foco da página no envio.
+- Preserva o primeiro registro de cada chave e contabiliza reenvios ignorados sem fundir chamadas distintas.
+- Mantém as configurações e a estrutura do histórico anterior. Recarregue as abas do jogo para iniciar as medições.
+
 # Rift Auto 3.6.8
 
 - Unifica as consultas periódicas e de recuperação por personagem e recurso. Descarta respostas vencidas ou de uma sessão anterior.

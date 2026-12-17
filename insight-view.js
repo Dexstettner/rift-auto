@@ -146,8 +146,7 @@
    * Calcula a média sobre a mesma amostra usada nos gráficos, incluindo erros e perdas. */
   function callDetails(data) {
     const last = data.events[0];
-    let sum = 0;
-    for (let i = 0; i < data.total; i++) sum += data.events[i].ms;
+    const sum = data.duration;
     el("averageMs").textContent = data.total ? format(Math.round(sum / data.total)) + " ms" : "—";
     el("lastOperation").textContent = last ? H.routes[last.op][0] : "—";
     const outcome = el("lastOutcome");
@@ -159,7 +158,41 @@
     outcome.className = last?.result || "";
   }
 
+  /** @param {number} ms Intervalo em milissegundos. @returns {string} Duração legível. */
+  function durationLabel(ms) {
+    if (ms < 1000) return format(Math.round(ms)) + " ms";
+    if (ms < 60000) return (ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " s";
+    return format(Math.floor(ms / 60000)) + " min " + Math.floor((ms % 60000) / 1000) + " s";
+  }
+
+  /** @param {object} timing Indicadores da amostra.
+   * @param {number} duplicates Reentregas ignoradas em todo o perfil desde a limpeza.
+   */
+  function diagnostics(timing, duplicates) {
+    el("pollAge").textContent = timing.ageMs == null ? "—" : durationLabel(timing.ageMs);
+    el("pollAverage").textContent = timing.intervals ? durationLabel(timing.sum / timing.intervals) : "—";
+    el("pollLongest").textContent = timing.intervals ? durationLabel(timing.longest) : "—";
+    el("pollWorst").textContent = timing.measured ? durationLabel(timing.worst) : "—";
+    el("pollLate").textContent = timing.measured
+      ? format(timing.late) + " de " + format(timing.measured)
+      : "—";
+    el("pollLate").className = timing.late ? "warn" : "";
+    el("pollNote").textContent =
+      timing.intervals || timing.measured
+        ? format(timing.intervals) +
+          (timing.intervals === 1 ? " intervalo" : " intervalos") +
+          " na amostra. Dados recentes do jogo podem adiar consultas. O atraso mede o tempo além do agendamento e não identifica a causa."
+        : "Sem medições neste filtro. Selecione Consulta de personagem e aguarde duas consultas automáticas na mesma aba a partir da versão 3.6.9.";
+    el("repeatNote").textContent =
+      duplicates === undefined
+        ? ""
+        : "Reenvios de histórico ignorados desde a última limpeza · " +
+          format(duplicates) +
+          " em todo o perfil";
+  }
   globalThis.RiftInsightsView = Object.freeze({
+    diagnostics,
+    durationLabel,
     el,
     keys,
     labels,

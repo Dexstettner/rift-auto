@@ -1321,3 +1321,18 @@ test("hook correlaciona consultas e rejeita época anterior antes do envio", asy
     )
   );
 });
+
+test("hook mede intervalos sem atravessar pausa ou execução de personagem", async () => {
+  const h = setupHook(() => response(snapshot([])));
+  await h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
+  for (const run of [1, 1, 2]) {
+    h.send({ type: "RIFTSTREAM_POLL_CHARACTER", epoch: 0, run, delayMs: 7400 });
+    await tick();
+  }
+  const rows = h.sent.filter((m) => m.type === "RIFTSTREAM_CALL_RECORDED").map((m) => m.event);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].gapMs, undefined);
+  assert.ok(rows[1].gapMs >= 0);
+  assert.equal(rows[1].delayMs, 7400);
+  assert.equal(rows[2].gapMs, undefined);
+});

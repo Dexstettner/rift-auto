@@ -26,7 +26,7 @@
           job.kind,
           document.hidden ? "oculta" : isPageUnfocusedOrHidden() ? "sem foco" : "focada"
         );
-        polls.request(job.kind);
+        polls.request(job.kind, job.next && !immediate ? Math.max(0, now - job.next) : undefined);
         job.next = now + job.period;
       }
     }

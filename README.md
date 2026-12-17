@@ -1,10 +1,10 @@
-# Rift Auto 3.6.8
+# Rift Auto 3.6.9
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.8. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.9. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
 
@@ -86,7 +86,7 @@ A consulta periódica de personagem depende de pelo menos uma automação que us
 
 O Chrome documenta que, sob condições de limitação intensiva, temporizadores encadeados de abas ocultas há mais de cinco minutos podem ser verificados cerca de uma vez por minuto. Isso depende também de silêncio, cadeia de temporizadores e uso de WebRTC. A proteção contra descarte automático não impede o congelamento, a suspensão do computador ou o encerramento da aba.
 
-### Ensaio local da versão 3.6.8
+### Ensaio local da versão 3.6.9
 
 Chromium 158.0.8127.0 em Linux sem interface gráfica. Dois documentos visíveis na mesma janela, um com foco e outro sem foco, medidos por 42 segundos em cada modo. O teste carregou os módulos reais de agendamento e correlação e simulou as respostas sem dados novos do jogo. Os tempos são relativos ao início, arredondados em milissegundos.
 
@@ -137,9 +137,21 @@ A aba **Estatísticas** mostra as chamadas da extensão nas últimas 1, 6 ou 24 
 
 A linha Forja Superior e os cartões de sucesso e perda com esse filtro usam apenas roletas concluídas. Por exemplo, 8 sucessos, 2 perdas e 1 erro representam 80% de sucesso e 20% de perda em 10 roletas, com 1 erro em 11 chamadas. As barras representam o volume total, incluindo erros.
 
+### Ritmo das consultas de personagem
+
+O painel usa o filtro de operações e a amostra N. Selecione **Consulta de personagem** e defina N como 0 para acompanhar todo o período. O tempo desde a última consulta considera o evento mais recente da amostra entre as abas do perfil. Ele é atualizado junto com o painel.
+
+- **Intervalo** mede o tempo entre inícios de duas consultas automáticas consecutivas na mesma aba e na mesma execução do personagem. O intervalo pertence à consulta mais recente do par. A anterior pode estar fora da amostra. A pausa, a recarga e a troca de personagem interrompem a sequência.
+- **Atraso** mede quanto o agendador passou do prazo ao solicitar uma consulta periódica. O painel destaca atrasos de pelo menos 5 segundos. Esse limite serve para diagnóstico e não altera a frequência das consultas. Chamadas imediatas ou de recuperação não têm prazo periódico para comparar.
+- Um intervalo longo sem atraso pode ocorrer quando o jogo já forneceu dados recentes. Uma aba congelada pode atrasar o agendamento. O indicador não determina a causa e não mede a presença no servidor.
+- Em **Histórico**, a linha da consulta mostra o estado do documento no envio, o intervalo e o atraso quando disponíveis. Chamadas anteriores à versão 3.6.9 permanecem no histórico sem estimativas retroativas.
+- **Reenvios ignorados** conta entregas repetidas da mesma chave de histórico em todo o perfil desde a última limpeza ou a instalação da 3.6.9. Não representa chamadas HTTP repetidas. Duas operações com chaves distintas são preservadas mesmo no mesmo milissegundo.
+
+A primeira leitura carrega a janela selecionada. A atualização seguinte confere os metadados e lê somente o trecho novo se os eventos chegaram em ordem. Uma inclusão retroativa ou simultânea, a limpeza e a mudança de janela podem exigir nova leitura completa. A página libera as listas em memória ao sair de Estatísticas ou ocultar a aba.
+
 **Limpar histórico** pede confirmação e apaga os eventos de todas as abas deste perfil, inclusive os que estiverem fora dos filtros atuais. As configurações são preservadas. Se a automação estiver ativa, novas chamadas voltarão a aparecer.
 
-A extensão usa IndexedDB local para manter os dados após fechar a aba. Cada entrada contém horário, operação, status, duração, resultado e motivo padronizado. A interface monta a rota a partir de um catálogo fixo. O histórico não armazena tokens, IDs de equipamentos, corpos ou parâmetros livres. Não há envio de estatísticas para serviços externos.
+A extensão usa IndexedDB local para manter os dados após fechar a aba. Cada entrada contém horário, operação, status, duração, resultado e motivo padronizado. Consultas automáticas de personagem também podem conter os intervalos, atrasos e o estado de visibilidade descritos acima. A interface monta a rota a partir de um catálogo fixo. O histórico não armazena tokens, IDs de equipamentos, corpos ou parâmetros livres. Não há envio de estatísticas para serviços externos.
 
 A permissão adicional alarms agenda a limpeza local a cada minuto. Os registros expiram após sete dias. A atualização mantém o histórico disponível, mas os dados que já expiraram na versão anterior não podem ser recuperados. Se o navegador estiver fechado ou suspenso, a limpeza física pode ocorrer quando o serviço voltar a executar. A aba Inventário mostra separadamente a variação de ouro observada na sessão daquela aba.
 
@@ -182,4 +194,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.8 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.9 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
