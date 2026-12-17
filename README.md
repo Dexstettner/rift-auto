@@ -1,4 +1,4 @@
-# Rift Auto 3.3.0
+# Rift Auto 3.4.0
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
@@ -20,6 +20,14 @@ Ao desligar, o bot suspende novas requisições, consultas periódicas e ações
 - **Inventário e alquimia** permite atualizar dados, comparar equipamentos, organizar baús, criar com fragmentos e subir o nível de alquimia. Quando há várias abas do jogo, selecione uma e atualize. A seleção afeta apenas as ações manuais do painel. As métricas são por aba e zeram ao recarregar.
 
 A reciclagem automática vem desativada. Quando ativada, destrói permanentemente itens comuns ou incomuns dos slots marcados, no máximo um a cada 30 segundos por aba enquanto houver espaço na barra de XP. Escolha os filtros antes de ativá-la.
+
+## Atividade do personagem
+
+Abra **Estatísticas** ou **Inventário e alquimia**. O painel mostra cada aba do jogo separadamente, com canal, estado, última atividade, limite de AFK, tempo restante e última sincronização. O relógio usa horários locais. A cada cinco segundos, o painel visível consulta os dados já disponíveis nas abas. Nenhuma chamada extra é enviada à API do jogo.
+
+Com o bot ligado e dados recentes, o título e o ponto do favicon acompanham o estado calculado. O jogo fornece o PNG usado como base do ícone. Quando esse PNG não está disponível, a extensão preserva o ícone original. Sem canal ou com AFK, o título exibe [OFF]. Com canal e dentro do prazo, exibe [ON]. O indicador estima a atividade do personagem, sem garantir a disponibilidade da live ou uma conexão WebSocket.
+
+Após dois minutos sem dados de presença, o painel sinaliza dados desatualizados e a extensão devolve o título e o ícone ao site. A pausa, a troca de personagem e o erro 401 também interrompem a sincronização visual. O bot não envia mensagens de chat nem executa ações para renovar a presença.
 
 ## Reconexão após inatividade
 

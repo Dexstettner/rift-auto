@@ -291,6 +291,11 @@
 <div class="layout">
 <nav aria-label="Configurações"><a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a><a href="#estatisticas">Estatísticas</a></nav>
 <main><h1>Configurações</h1><p>As preferências são salvas automaticamente.</p>
+<aside id="presencePanel" hidden aria-labelledby="presenceHeading">
+  <h2 id="presenceHeading">Atividade do personagem</h2>
+  <div id="presenceList"></div>
+  <p>Estimativa com base na última resposta do jogo. Horários locais.</p>
+</aside>
 <section id="geral"><h2>Geral</h2>
       <div class="card">
         <div class="scale-header">
@@ -778,6 +783,8 @@
 <script src="settings.js"></script>
 <script src="options.js"></script>
 <script src="dashboard.js"></script>
+<script src="presence.js"></script>
+<script src="presence-panel.js"></script>
 <script src="history.js"></script>
 <script src="insights.js"></script>
 <script src="navigation.js"></script>

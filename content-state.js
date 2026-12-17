@@ -129,6 +129,7 @@
   function handleUnauthorized401(detail = {}) {
     if (state.isReloadingOn401) return;
     state.isReloadingOn401 = true;
+    window.RiftPresenceTab?.reset();
     state.characterEpoch += 1;
     state.lastCharacterSnapshot = null;
 
@@ -166,6 +167,7 @@
     window.RiftWorkshop?.reset();
     state.characterEpoch = nextEpoch;
     state.switching = true;
+    window.RiftPresenceTab?.reset();
     state.snapshotSeq = -1;
     state.snapshotRevision = undefined;
     uncertainMutationPending = false;
@@ -290,6 +292,8 @@
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;
     syncConsumedIdsWithFreshItems(inventoryEntries());
+    try { window.RiftPresenceTab?.update(snapshot,state.lastUpdate); }
+    catch { logError("Não foi possível atualizar o indicador de atividade."); }
     return true;
   }
 
@@ -507,6 +511,7 @@
     if (state.masterEnabled === enabled) return;
     masterGeneration++;
     state.masterEnabled = enabled;
+    window.RiftPresenceTab?.reset();
     state.lastCharacterSnapshot = null;
     state.snapshotRevision = undefined;
     state.lastUpdate = 0;

@@ -103,3 +103,18 @@ main{min-width:0}
 #estatisticas #clearHistory{color:#ffb6bd;background:transparent;border-color:#88505a}
 #estatisticas #clearHistory:hover:enabled{background:#502b36}
 #clearStatus:not(:empty){margin-bottom:8px}
+
+/* Atividade do personagem por aba */
+#presenceList{display:grid;gap:10px}
+#presenceList>div{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:16px 18px}
+#presenceList>div>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
+.activity-state{display:inline-flex;align-items:center;gap:7px;color:#c9d4e5;background:#243149;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:600}
+.activity-state:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.activity-state.online{background:#123b32;color:#77e4bf}
+.activity-state.afk,.activity-state.stale,.activity-state.unknown{background:#3c3021;color:#ffce81}
+.activity-state.expired,.activity-state.missing{background:#482632;color:#ffa4a8}
+#presenceList dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px;margin:14px 0 0;border-top:1px solid var(--border);padding-top:12px}
+#presenceList dt,#presencePanel p{font-size:12px;color:#a7b5c8}
+#presencePanel p{margin-top:7px}
+#presenceList dd{font-size:18px;font-variant-numeric:tabular-nums;margin:2px 0 0}
+#presenceList dl>div:nth-child(3) dd{color:#a3c9ff;font-weight:600}
