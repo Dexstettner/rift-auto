@@ -1,3 +1,9 @@
+# Rift Auto 3.7.3
+
+- Unifica o ZIP e o SHA-256 para Chrome, Opera GX e Firefox. A pipeline valida as duas formas de inicialização.
+- O instalador assistido exige a ponte 3.7.2 para quem usa a 3.7.1. Quem pulou a ponte pode extrair o ZIP diretamente na pasta atual e recarregar a extensão.
+- No Firefox, use a instalação temporária manual.
+
 # Rift Auto 3.7.2
 
 - Prepara o instalador para validar o manifesto unificado das próximas releases sem ampliar permissões.

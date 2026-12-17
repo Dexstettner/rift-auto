@@ -47,9 +47,7 @@
       notice.textContent =
         "Nova versão v" +
         info.version +
-        (globalThis.RiftUpdates.firefox
-          ? " disponível · Baixar para Firefox ↗"
-          : " disponível · Atualizar agora ↗");
+        (globalThis.RiftUpdates.firefox ? " disponível · Baixar ZIP ↗" : " disponível · Atualizar agora ↗");
       notice.href = api.runtime.getURL("settings.html#atualizacoes");
     }
     tick();

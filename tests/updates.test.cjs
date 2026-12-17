@@ -243,32 +243,21 @@ test("a estável 3.6.1 substitui a beta 2 nos dois canais e não volta a oferece
   assert.equal(validate("v3.6.1", { version: final }, { version: final }), final);
 });
 
-test("Firefox só oferece o ZIP próprio, inclusive em releases beta", () => {
-  const ctx = vm.createContext({
-    browser: { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }
-  });
-  vm.runInContext(read("updates.js"), ctx);
-  const ff = ctx.RiftUpdates;
-  for (const version of ["3.7.1", "3.7.2-beta.1"]) {
-    const row = release(version);
-    assert.equal(ff.latest([row], true).ready, false);
-    const asset = ff.links(version);
-    assert.equal(asset.name, "rift-auto-" + version + "-firefox.zip");
-    row.assets.push({ state: "uploaded", size: 100, name: asset.name, browser_download_url: asset.download });
-    assert.ok(ff.latest([row], true).ready);
-    assert.ok(U.latest([row], true).ready);
-    row.assets.shift();
-    assert.equal(U.latest([row], true).ready, false);
-  }
-});
-
-test("a ponte do Firefox reconhece o arquivo comum de versões futuras", () => {
-  const context = vm.createContext({
-    browser: { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }
-  });
-  vm.runInContext(read("updates.js"), context);
-  for (const v of ["3.7.3-beta.1", "3.7.3", "4.0.0"]) {
-    assert.equal(context.RiftUpdates.links(v).name, U.links(v).name);
-    assert.ok(context.RiftUpdates.latest([release(v)], true).ready);
+test("Chrome e Firefox usam o mesmo ZIP em versões estáveis e beta", () => {
+  for (const browser of [undefined, { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }]) {
+    const ctx = vm.createContext({
+      browser,
+      chrome: { runtime: { getManifest: () => require("../manifest.json") } }
+    });
+    vm.runInContext(read("updates.js"), ctx);
+    const api = ctx.RiftUpdates;
+    assert.equal(api.firefox, !!browser);
+    for (const v of ["3.7.3", "3.7.4-beta.1"]) {
+      const row = release(v);
+      assert.equal(api.links(v).name, "rift-auto-" + v + ".zip");
+      assert.ok(api.latest([row], true).ready);
+      row.assets[0].name = "rift-auto-" + v + "-firefox.zip";
+      assert.equal(api.latest([row], true).ready, false);
+    }
   }
 });

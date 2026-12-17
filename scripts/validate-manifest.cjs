@@ -5,18 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 require("../updates.js");
-const { backgroundScripts, validScripts } = globalThis.RiftUpdates;
+const { validScripts } = globalThis.RiftUpdates;
 
-/** @param {object} source Manifesto Chromium. @returns {object} Manifesto MV3 do Firefox com dependências na ordem de inicialização. */
-function firefoxManifest(source) {
-  const manifest = structuredClone(source);
-  manifest.background = { scripts: [...backgroundScripts] };
-  // O PNG compartilhado possui somente a resolução de 128 pixels.
-  if (manifest.icons?.[128]) manifest.icons = { 128: manifest.icons[128] };
-  if (manifest.action?.default_icon?.[128])
-    manifest.action.default_icon = { 128: manifest.action.default_icon[128] };
-  return manifest;
-}
 const VALID_RUN_AT = new Set(["document_start", "document_end", "document_idle"]);
 const VALID_ICON_SIZES = new Set(["16", "32", "48", "64", "128"]);
 
@@ -55,8 +45,8 @@ function hostPatternCovers(permission, requested) {
   return a.host === b.host;
 }
 
-/** @param {string} rootDir Pasta da extensão. @param {object} manifest Manifesto lido. @param {string} [target] Navegador alvo. @returns {{errors:string[],warnings:string[]}} Diagnóstico de empacotamento. */
-function validateManifest(rootDir, manifest, target = "chromium") {
+/** @param {string} rootDir Pasta da extensão. @param {object} manifest Manifesto lido. @returns {{errors:string[],warnings:string[]}} Diagnóstico de empacotamento. */
+function validateManifest(rootDir, manifest) {
   const errors = [];
   const warnings = [];
   const root = path.resolve(rootDir);
@@ -184,16 +174,12 @@ function validateManifest(rootDir, manifest, target = "chromium") {
   }
   const bg = manifest.background;
   if (!isRecord(bg)) addError("background deve ser um objeto.");
-  else if (target === "firefox") {
-    if (bg.service_worker !== undefined) addError("Firefox não deve declarar background.service_worker.");
-    if (!validScripts(bg.scripts))
-      addError("background.scripts do Firefox está incompleto ou fora de ordem.");
+  else {
+    if (bg.service_worker !== "background.js") addError("background.service_worker deve usar background.js.");
+    if (Object.keys(bg).some((key) => !["scripts", "service_worker"].includes(key)))
+      addError("Campo inesperado em background.");
+    if (!validScripts(bg.scripts)) addError("background.scripts incompleto ou fora de ordem.");
     else for (const file of bg.scripts) exists(file, "background.scripts");
-  } else {
-    if (bg.scripts !== undefined)
-      addError(
-        "background.scripts foi encontrado na raiz. Use o projeto completo no repositório. O ZIP Firefox é gerado apenas na publicação."
-      );
     exists(bg.service_worker, "background.service_worker");
   }
 
@@ -305,10 +291,6 @@ function main() {
   result.errors.push(
     ...validateVersions(manifest, require("../package.json"), require("../package-lock.json"))
   );
-  if (!result.errors.length) {
-    const gecko = validateManifest(root, firefoxManifest(manifest), "firefox");
-    result.errors.push(...gecko.errors);
-  }
   for (const warning of result.warnings) console.warn(`WARN  ${warning}`);
   for (const error of result.errors) console.error(`ERROR ${error}`);
   if (result.errors.length) {
@@ -319,7 +301,7 @@ function main() {
     return;
   }
   console.log(
-    `Manifestos Chromium e Firefox válidos: Manifest V${manifest.manifest_version}, versão ${manifest.version}.`
+    `Manifesto universal válido: Manifest V${manifest.manifest_version}, versão ${manifest.version}.`
   );
   if (result.warnings.length) console.log(`${result.warnings.length} aviso(s) para revisão.`);
 }
@@ -327,7 +309,7 @@ function main() {
 if (require.main === module) main();
 module.exports = {
   validateVersions,
-  firefoxManifest,
+
   validateManifest,
   validateMatchPattern,
   hostPatternCovers

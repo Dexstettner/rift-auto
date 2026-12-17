@@ -7,7 +7,7 @@
   let state = {},
     busy = false;
   el("installedVersion").textContent = current;
-  if (U.firefox) el("downloadUpdate").textContent = "Baixar ZIP para Firefox";
+  el("downloadUpdate").textContent = "Baixar ZIP";
   el("releasePage").href = U.root;
   let sequence = 0;
   /** Lê a hora efetivamente agendada pelo worker sem reagendar ou consultar o GitHub. */

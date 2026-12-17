@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
-const { firefoxManifest, validateManifest } = require("./validate-manifest.cjs");
+const { validateManifest } = require("./validate-manifest.cjs");
 require("../updates.js");
 const U = globalThis.RiftUpdates;
 const root = path.resolve(__dirname, "..");
@@ -43,27 +43,16 @@ function build(tag) {
     .filter((f) => f.isFile() && (/\.(js|css|html|png)$/.test(f.name) || f.name === "manifest.json"))
     .map((f) => f.name)
     .sort();
-  const firefoxName = U.links(version, true).name;
-  const firefox = firefoxManifest(require("../manifest.json"));
-  const { errors } = validateManifest(root, firefox, "firefox");
+  const { errors } = validateManifest(root, require("../manifest.json"));
   if (errors.length) throw Error(errors.join("\n"));
   pack(zip, files, root);
-  const staging = fs.mkdtempSync(path.join(dist, "firefox-"));
-  try {
-    for (const file of files)
-      if (file !== "manifest.json") fs.copyFileSync(path.join(root, file), path.join(staging, file));
-    fs.writeFileSync(path.join(staging, "manifest.json"), JSON.stringify(firefox, null, 2) + "\n");
-    pack(path.join(dist, firefoxName), files, staging);
-  } finally {
-    fs.rmSync(staging, { recursive: true, force: true });
-  }
   const changes = fs
     .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
     .split(/^# Rift Auto /m)
     .find((section) => section.split(/\r?\n/)[0] === version);
   const notes = changes?.split(/\r?\n/).slice(1).join("\n").trim() || "Rift Auto " + version;
   const hint = version.includes("-beta.")
-    ? "Na extensão instalada, escolha **Estável e beta** em **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**.\n\n"
+    ? "No Chrome e Opera GX, escolha **Estável e beta** em **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**.\n\n"
     : "";
   fs.writeFileSync(
     path.join(dist, "notes.md"),
@@ -71,7 +60,7 @@ function build(tag) {
       "\n\n" +
       hint +
       "Firefox · Baixe **" +
-      firefoxName +
+      name +
       "** e carregue como extensão temporária em about:debugging#/runtime/this-firefox.\n\n" +
       "Chrome e Opera GX · Baixe **" +
       name +

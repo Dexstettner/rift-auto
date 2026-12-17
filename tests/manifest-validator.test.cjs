@@ -46,8 +46,8 @@ test("validador detecta placeholder de ID Gecko", () => {
   assert.ok(result.errors.some((message) => message.includes("gecko.id")));
 });
 
-test("Chromium MV3 rejeita scripts legados mesmo com service worker presente", () => {
-  assert.deepEqual(manifest.background, { service_worker: "background.js" });
+test("manifesto universal exige a lista completa de scripts", () => {
+  assert.equal(manifest.background.service_worker, "background.js");
   const bad = { ...manifest, background: { ...manifest.background, scripts: ["history.js"] } };
   assert.ok(validateManifest(root, bad).errors.some((e) => e.includes("background.scripts")));
 });
@@ -131,20 +131,28 @@ test("todos os scripts próprios têm um ponto de entrada e cada página carrega
   );
 });
 
-test("manifesto Firefox carrega dependências antes da página de fundo e mantém o original", () => {
-  const { firefoxManifest } = require("../scripts/validate-manifest.cjs");
-  const ff = firefoxManifest(manifest);
-  assert.deepEqual(ff.background, {
-    scripts: ["routes.js", "history.js", "updates.js", "update-worker.js", "session.js", "background.js"]
-  });
-  assert.deepEqual(manifest.background, { service_worker: "background.js" });
-  assert.deepEqual(ff.permissions, manifest.permissions);
-  assert.deepEqual(ff.host_permissions, manifest.host_permissions);
-  assert.deepEqual(validateManifest(root, ff, "firefox").errors, []);
-  assert.ok(validateManifest(root, ff).errors.length);
-  assert.ok(validateManifest(root, manifest, "firefox").errors.length);
-  ff.background.scripts.reverse();
-  assert.ok(validateManifest(root, ff, "firefox").errors.length);
+test("manifesto universal exige os dois contextos e preserva a ordem de inicialização", () => {
+  const { scripts, service_worker } = manifest.background;
+  assert.deepEqual(scripts, [
+    "routes.js",
+    "history.js",
+    "updates.js",
+    "update-worker.js",
+    "session.js",
+    "background.js"
+  ]);
+  assert.deepEqual(validateManifest(root, manifest).errors, []);
+  for (const background of [
+    { scripts },
+    { service_worker },
+    { service_worker, scripts: [...scripts].reverse() },
+    { scripts, service_worker: "session.js" },
+    { scripts, service_worker, page: "popup.html" }
+  ]) {
+    assert.ok(
+      validateManifest(root, { ...manifest, background }).errors.some((e) => e.includes("background"))
+    );
+  }
 });
 
 test("repositório rejeita a mistura do manifesto de uma versão com metadados de outra", () => {

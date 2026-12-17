@@ -1,31 +1,22 @@
-# Rift Auto 3.7.2
+# Rift Auto 3.7.3
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
-## Transição para o pacote único
+## Pacote único
 
-Publique a versão 3.7.2 antes da 3.7.3. O instalador da 3.7.1 rejeita manifestos com os dois mecanismos de execução. O desta versão reconhece o formato unificado e valida a lista de scripts de fundo. O Firefox procura o ZIP comum nas versões posteriores à 3.7.2.
+Use o projeto completo no Git. A release publica apenas `rift-auto-3.7.3.zip` e o SHA-256. O mesmo manifesto declara o service worker para Chromium e os scripts em ordem para Firefox. O arquivo de instalação contém apenas os arquivos de execução.
 
-A verificação automática consulta a release mais recente. Quem pular a ponte deve instalar a versão unificada manualmente ou baixar a 3.7.2 na página da tag antes de usar a instalação assistida.
+### Migração
 
-## Arquivos do repositório
-
-Use o projeto completo ao atualizar a raiz do Git. O manifesto da raiz declara somente `background.service_worker`. Os dois ZIPs de instalação contêm apenas os arquivos do navegador. O manifesto Firefox é gerado em uma pasta temporária durante a publicação.
-
-## Escolha do pacote
-
-- **Chrome e Opera GX** usam `rift-auto-3.7.2.zip`. O manifesto da raiz mantém o service worker.
-- **Firefox** usa `rift-auto-3.7.2-firefox.zip`. O empacotador gera um manifesto com `background.scripts` e carrega as dependências antes do script de fundo. O ZIP comum e o manifesto da raiz não servem para a instalação no Firefox.
+Para usar a instalação assistida a partir da 3.7.1, instale primeiro a 3.7.2 enquanto ela for a última release. Se a 3.7.3 já estiver disponível, pause o bot, extraia o ZIP universal na pasta atual, recarregue a extensão e depois a aba do jogo. Mantenha o perfil e a pasta de instalação.
 
 ### Firefox
 
-Abra `about:debugging#/runtime/this-firefox`, escolha **Carregar extensão temporária** e selecione o ZIP para Firefox. Também é possível extrair e selecionar o arquivo `manifest.json` da pasta extraída. Recarregue a aba do jogo e abra o personagem.
-
-A instalação temporária dura até reiniciar o navegador. O pacote distribuído aqui não tem assinatura da Mozilla. O Firefox verifica o GitHub e oferece o arquivo específico para download manual. Para atualizar uma pasta extraída, pause o bot, substitua os arquivos pelo conteúdo do ZIP para Firefox e recarregue a extensão em `about:debugging`.
+Em `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e selecione o ZIP universal ou o manifesto extraído. O pacote não é assinado. Repita a instalação após reiniciar o Firefox. A verificação de releases aponta para o ZIP comum. Para atualizar uma pasta extraída, pause o bot, substitua os arquivos e recarregue a extensão e o jogo.
 
 ## Atualizar para a versão estável no Chrome e Opera GX
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.7.2. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.7.3. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
 
@@ -223,12 +214,12 @@ A biblioteca fflate 0.8.2 está incluída em fflate.js com a licença MIT. Fonte
 ### Publicar a próxima versão
 
 1. Inclua no repositório o projeto completo, com a pasta .github/workflows, os testes e scripts. Confirme que o GitHub Actions está habilitado e permite publicar releases.
-2. Atualize version em manifest.json, package.json e package-lock.json, por exemplo para 3.7.2. Inclua uma seção com o título "# Rift Auto 3.7.2" em CHANGELOG.md. Para uma beta, use version 3.7.2 e version_name 3.7.2-beta.1 no manifesto, com version 3.7.2-beta.1 em package.json e package-lock.json.
+2. Atualize version em manifest.json, package.json e package-lock.json, por exemplo para 3.7.3. Inclua uma seção com o título "# Rift Auto 3.7.3" em CHANGELOG.md. Para uma beta, use version 3.7.3 e version_name 3.7.3-beta.1 no manifesto, com version 3.7.3-beta.1 em package.json e package-lock.json.
 3. Faça commit e envie as alterações. No commit desejado, crie e envie uma tag correspondente, por exemplo com os comandos abaixo.
 
 ```sh
-git tag v3.7.2
-git push origin v3.7.2
+git tag v3.7.3
+git push origin v3.7.3
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.2-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.7.2 nesta versão em ambiente com zip e unzip. O resultado em dist/ inclui um ZIP para Chromium e outro para Firefox, cada um com seu SHA-256.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.3-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.7.3 nesta versão em ambiente com zip e unzip. O resultado em dist/ inclui um ZIP universal e seu SHA-256.

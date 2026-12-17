@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "3.7.2",
+  "version": "3.7.3",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
@@ -13,9 +13,6 @@
     "https://riftstream.com.br/*"
   ],
   "icons": {
-    "16": "icon128.png",
-    "32": "icon128.png",
-    "48": "icon128.png",
     "128": "icon128.png"
   },
   "content_scripts": [
@@ -68,9 +65,6 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
-      "16": "icon128.png",
-      "32": "icon128.png",
-      "48": "icon128.png",
       "128": "icon128.png"
     }
   },
@@ -85,6 +79,14 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "routes.js",
+      "history.js",
+      "updates.js",
+      "update-worker.js",
+      "session.js",
+      "background.js"
+    ]
   }
 }

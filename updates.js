@@ -48,11 +48,11 @@
     const name = manifest.version_name;
     return parse(name) && name.split("-")[0] === manifest.version ? name : manifest.version;
   }
-  /** @param {string} version Versão validada. @param {boolean} [forFirefox] Seleciona o pacote de página de fundo. @returns {object} Links derivados apenas do repositório fixo. */
-  function links(version, forFirefox = firefox && compare(version, "3.7.2") <= 0) {
+  /** @param {string} version Versão validada. @returns {object} Links derivados apenas do repositório fixo. */
+  function links(version) {
     if (!parse(version)) throw Error("Versão inválida");
     const tag = "v" + version,
-      name = "rift-auto-" + version + (forFirefox ? "-firefox" : "") + ".zip";
+      name = "rift-auto-" + version + ".zip";
     return { name, notes: root + "/tag/" + tag, download: root + "/download/" + tag + "/" + name };
   }
   /** @param {object[]} releases Resposta pública do GitHub. @param {boolean} beta Inclui pré-lançamentos.
