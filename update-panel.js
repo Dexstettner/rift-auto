@@ -6,9 +6,23 @@
   let state={},busy=false;
   el("installedVersion").textContent=current;
   el("releasePage").href=U.root;
+  let sequence=0;
+  /** Lê a hora efetivamente agendada pelo worker sem reagendar ou consultar o GitHub. */
+  async function nextCheck(){
+    const token=++sequence,output=el("nextCheck");
+    if(state.auto===false){output.textContent="Verificação automática desligada";return;}
+    try{
+      const alarm=await api.alarms.get("rift-updates");
+      if(token!==sequence) return;
+      output.textContent=alarm?.scheduledTime ?
+        "Próxima verificação prevista para "+new Date(alarm.scheduledTime).toLocaleString("pt-BR") :
+        "Aguardando agendamento da verificação";
+    }catch{if(token===sequence) output.textContent="Horário da próxima verificação indisponível";}
+  }
   /** @param {object} data Preferências e resultado do serviço local. */
   function render(data){
     state=data || {};
+    void nextCheck();
     const info=U.view(state,current);
     el("autoUpdateCheck").checked=state.auto!==false;
     el("updateChannel").value=state.beta?"beta":"stable";
@@ -61,5 +75,6 @@
   api.storage.onChanged.addListener((changes,area)=>{
     if(area==="local" && changes.riftUpdates) render(changes.riftUpdates.newValue);
   });
+  api.alarms?.onAlarm?.addListener(alarm=>{if(alarm.name==="rift-updates") void nextCheck();});
   api.storage.local.get("riftUpdates").then(data=>render(data.riftUpdates));
 })();

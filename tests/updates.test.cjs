@@ -96,3 +96,23 @@ test('painel habilita download e changelog somente para a release validada',asyn
  await el('ignoreVersion').onclick();assert.equal(el('downloadUpdate').hidden,true);
  await el('ignoreVersion').onclick();assert.equal(el('newVersion').hidden,false);
 });
+test('próxima consulta exibe o horário do alarme e respeita o modo manual',async()=>{
+ const ui={},el=id=>ui[id]??={};
+ let onChange;
+ const scheduledTime=Date.now()+60000;
+ const chrome={alarms:{get:async n=>n==="rift-updates"?{scheduledTime}:null},
+   storage:{local:{get:async()=>({riftUpdates:{auto:true}})},onChanged:{addListener:f=>onChange=f}},
+   runtime:{getManifest:()=>({version:"3.6.1",version_name:"3.6.1-beta.2"})}};
+ vm.runInNewContext(read('update-panel.js'),{RiftUpdates:U,chrome,document:{getElementById:el}});
+ await flush();
+ assert.ok(ui.nextCheck.textContent.includes(new Date(scheduledTime).toLocaleString('pt-BR')));
+ onChange({riftUpdates:{newValue:{auto:false}}},'local');
+ assert.match(ui.nextCheck.textContent,/desligada/);
+});
+test('beta 2 supera a beta 1 mesmo com a mesma versão numérica e não entra no canal estável',()=>{
+ const row=release('3.6.1-beta.2');
+ const current=U.installed({version:"3.6.1",version_name:"3.6.1-beta.1"});
+ assert.equal(U.latest([row],false),null);
+ assert.ok(U.view({beta:true,release:U.latest([row],true)},current).available);
+ assert.equal(U.view({beta:true,release:U.latest([row],true)},'3.6.1').available,false);
+});

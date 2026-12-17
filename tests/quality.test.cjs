@@ -76,3 +76,31 @@ test('banner informa versão anterior e nova e dispensa o aviso persistentemente
  await ui.dismissUpgrade.onclick();assert.equal(f.local.riftVersion.notice,false);
  assert.equal(ui.upgradeNotice.hidden,true);
 });
+
+test('resumo é estável, exclui pausa e atualizador e detecta alteração real sem gravar dados',async()=>{
+ const ui={},el=id=>ui[id]??={};
+ let prefs={autoFuse:true,advanced:{tier:3,reserve:150},masterEnabled:true,riftUpdates:{beta:true}};
+ const rows=[{at:1,op:"REFRESH",ms:7,result:"ok",status:200}];
+ let copied,period;
+ const chrome={runtime:{id:'teste',getManifest:()=>manifest},storage:{local:{get:async()=>structuredClone(prefs)}}};
+ run({chrome,document:{getElementById:el},crypto:require("node:crypto").webcrypto,TextEncoder,
+  navigator:{clipboard:{writeText:async text=>copied=text}},RiftHistory:{transact:async(action,r,k,h)=>{period=h;assert.equal(action,'read');return rows}}},'updates','local-summary');
+ await ui.inspectData.onclick();
+ const first=ui.localSummary.textContent;
+ assert.equal(period,168);assert.match(first,/2 chaves/);
+ assert.doesNotMatch(first,/autoFuse|reserve|REFRESH/);
+ prefs={advanced:{reserve:150,tier:3},autoFuse:true,masterEnabled:false,riftVersion:{notice:true}};
+ await ui.inspectData.onclick();assert.equal(first,ui.localSummary.textContent);
+ await ui.copyData.onclick();assert.equal(copied,first);
+ prefs.autoFuse=false;await ui.inspectData.onclick();
+ const second=ui.localSummary.textContent;
+ assert.notEqual(first,second);
+ rows.length=0;await ui.inspectData.onclick();assert.notEqual(second,ui.localSummary.textContent);
+});
+test('falha de armazenamento é exibida sem indicar histórico vazio',async()=>{
+ const ui={};
+ run({chrome:{storage:{local:{get:async()=>({})}}},document:{getElementById:id=>ui[id]??={}},
+  RiftHistory:{transact:async()=>{throw Error("fail")}}},'local-summary');
+ await ui.inspectData.onclick();assert.match(ui.localSummary.textContent,/Falha/);
+ assert.equal(ui.copyData.hidden,true);assert.equal(ui.inspectData.disabled,false);
+});

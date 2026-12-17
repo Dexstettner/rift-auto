@@ -1,10 +1,37 @@
-# Rift Auto 3.6.1-beta.1
+# Rift Auto 3.6.1-beta.2
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
-## Teste da beta 3.6.1-beta.1
+## Teste da beta 3.6.1-beta.2
 
-Para testar o atualizador, mantenha a instalação 3.6.0 em uma pasta separada do repositório. Após a publicação da pré-release, abra **Sobre e atualizações**, escolha **Estável e beta**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta da extensão instalada. Reabra as configurações e confira o número da versão e a mensagem de atualização. Recarregue a aba do jogo antes de religar o bot.
+Para testar o atualizador, mantenha a instalação 3.6.1-beta.1 em uma pasta separada do repositório. Após a publicação da pré-release, abra **Sobre e atualizações**, escolha **Estável e beta**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta da extensão instalada. Reabra as configurações e confira o número da versão e a mensagem de atualização. Recarregue a aba do jogo antes de religar o bot.
+
+### Conferência de dados na beta 2
+
+Em **Sobre e atualizações**, use **Gerar resumo**. A extensão lê as preferências locais e as chamadas dos últimos sete dias. Exibe o ID da extensão, as quantidades e duas assinaturas curtas SHA-256. **Copiar resumo** usa a área de transferência somente ao clicar. O resumo não altera registros e não serve para restauração. Pausa, metadados de versão e configuração do verificador não entram no cálculo. Chamadas novas ou que completarem sete dias mudam a assinatura do histórico.
+
+Para comparar com a beta 1, pause o bot, aguarde as requisições terminarem e anote os filtros ativos e o total em **Estatísticas → 7 dias → Todas as chamadas**, com amostra 0. Se preferir comparar as assinaturas exatas, use o trecho opcional abaixo no console das **Configurações da extensão** da beta 1, antes de atualizar. O código faz somente leituras, calcula as assinaturas locais e não envia dados. Depois da atualização, gere o resumo na beta 2 antes de religar o bot.
+
+```js
+(async () => {
+  const prefs = await chrome.storage.local.get(null);
+  for (const key of ["masterEnabled", "riftVersion", "riftUpdates"]) delete prefs[key];
+  const rows = await RiftHistory.transact("read", undefined, undefined, 168);
+  function sorted(v) {
+    if (Array.isArray(v)) return v.map(sorted);
+    if (!v || typeof v !== "object") return v;
+    return Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])]));
+  }
+  async function hash(v) {
+    const raw = new TextEncoder().encode(JSON.stringify(sorted(v)));
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+    return Array.from(sum.slice(0,8), v => v.toString(16).padStart(2,"0")).join("");
+  }
+  console.log(chrome.runtime.id, Object.keys(prefs).length, await hash(prefs), rows.length, await hash(rows));
+})();
+```
+
+**Estatísticas** mostra a média em milissegundos de todas as chamadas na amostra, inclusive erros e perdas. A última operação e seu resultado respeitam o período e o filtro de operações. **Sobre e atualizações** exibe a próxima verificação prevista pelo agendamento do navegador.
 
 O popup mostra o tempo desde que o bot foi ligado na sessão atual do navegador. O tempo inclui períodos em que o navegador está aberto e o jogo não está em foco. Fechar o popup ou suspender o service worker mantém o início da contagem. Desligar o bot, reiniciar o navegador ou recarregar a extensão inicia uma nova sessão.
 
@@ -109,4 +136,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.1-beta.1 nesta beta em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.1-beta.2 nesta beta em ambiente com zip e unzip. O resultado fica em dist/.

@@ -1,3 +1,10 @@
+# Rift Auto 3.6.1-beta.2
+
+- Mostra o tempo médio de resposta, a última operação e o resultado HTTP da amostra em Estatísticas.
+- Exibe a próxima verificação automática a partir do alarme agendado no navegador.
+- Permite gerar e copiar um resumo local de preferências e do histórico de sete dias para conferir atualizações. O resumo não é um backup.
+- Mantém o instalador, a retenção de eventos e a gravação das preferências da beta 1.
+
 # Rift Auto 3.6.1-beta.1
 
 - Exibe a versão instalada no popup e no cabeçalho das configurações.
@@ -32,7 +39,7 @@
 - O painel usa Forja Superior e agrupa as chamadas sem classificação em Outros.
 - Limpar histórico apaga todos os eventos do perfil após confirmação e impede que novas tentativas de gravação restaurem registros antigos.
 - A pipeline de testes usa checkout e setup-node v7 com Node.js 24.
-- PRESENCA.md documenta os indicadores do jogo sem alterar a automação.
+- Documenta os indicadores do jogo sem alterar a automação.
 
 # Rift Auto 3.2.0
 

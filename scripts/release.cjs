@@ -35,7 +35,7 @@ function build(tag){
   const changes=fs.readFileSync(path.join(root,'CHANGELOG.md'),'utf8').split(/^# Rift Auto /m)
     .find(section=>section.split(/\r?\n/)[0]===version);
   const notes=changes?.split(/\r?\n/).slice(1).join('\n').trim() || 'Rift Auto '+version;
-  const hint=version.includes('-beta.') ? 'Na versão 3.6.0, escolha **Estável e beta** em **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**.\n\n' : '';
+  const hint=version.includes('-beta.') ? 'Na extensão instalada, escolha **Estável e beta** em **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**.\n\n' : '';
   fs.writeFileSync(path.join(dist,'notes.md'),notes+'\n\n'+hint+'Para instalar manualmente, baixe **'+name+'**, substitua os arquivos na pasta atual e recarregue a extensão e o jogo.\n');
   return zip;
 }

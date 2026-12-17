@@ -72,7 +72,7 @@ test('interface apresenta totais, barras, erros paginados e troca de filtro',asy
  const lookup=id=>elements[id]??=new Element();
  lookup('sample').valueAsNumber=3;lookup('scope').value='all';
  const rows=Array.from({length:11},()=>event('REFRESH',403));
- rows.push(event('TRIGGER_FUSE',200));
+ rows.push(event('TRIGGER_FUSE',200,0,{ms:110}));
  vm.runInNewContext(read('insights.js'),{
    document:{getElementById:lookup,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){}},
    window:{addEventListener(){}},location:{hash:'#estatisticas'},Option:class {},setInterval(){},
@@ -80,12 +80,19 @@ test('interface apresenta totais, barras, erros paginados e troca de filtro',asy
  });
  await new Promise(setImmediate);
  assert.equal(lookup('timeline').children.length,24);
+ assert.equal(lookup('averageMs').textContent,'58 ms');
+ assert.equal(lookup('lastOperation').textContent,'Outros');
+ assert.equal(lookup('lastOutcome').textContent,'Sucesso · HTTP 200');
  assert.equal(lookup('eventRows').children.length,10);
  assert.equal(lookup('outcomes').children[1].children[0].textContent,'2');
  lookup('eventFilters').children[1].onclick();lookup('nextEvents').onclick();assert.equal(lookup('eventRows').children.length,1);
  lookup('scope').value='write';lookup('scope').onchange();await new Promise(setImmediate);
  assert.equal(lookup('eventRows').children.length,0);
  assert.equal(lookup('outcomes').children[0].children[0].textContent,'1');
+ assert.equal(lookup('averageMs').textContent,'110 ms');
+ lookup('scope').value='PRISMATIC';lookup('scope').onchange();await new Promise(setImmediate);
+ assert.equal(lookup('averageMs').textContent,'—');
+ assert.equal(lookup('lastOutcome').textContent,'—');
 });
 test('serviço local inicia limpeza, registra alarme, limita remetentes e confirma persistência',async()=>{
  const calls=[];let alarm,listener;

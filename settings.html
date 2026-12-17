@@ -766,6 +766,11 @@
   <p id="clearStatus" role="status"></p>
   <p id="summary" role="status"></p>
   <div id="outcomes"></div>
+  <dl id="callDetails">
+    <div><dt>Tempo médio de resposta</dt><dd id="averageMs">—</dd></div>
+    <div><dt>Última operação</dt><dd id="lastOperation">—</dd></div>
+    <div><dt>Resultado</dt><dd id="lastOutcome">—</dd></div>
+  </dl>
   <div class="card">
     <h3 id="volumeTitle">Volume de chamadas</h3>
     <p id="peak"></p>
@@ -793,6 +798,7 @@
       <div><dt>Última publicada</dt><dd id="latestVersion">—</dd></div>
       <div><dt>Última verificação válida</dt><dd id="checkedAt">—</dd></div>
     </dl>
+    <p id="nextCheck"></p>
     <p id="updateStatus" role="status"></p><p id="updateError" role="alert"></p>
     <div id="installBanner" hidden>
       <strong id="installTitle"></strong>
@@ -814,6 +820,13 @@
       <label>Intervalo<select id="updateHours"><option value="1">1 hora</option><option value="6" selected>6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select></label>
     </div>
     <p>O aviso NEW aparece no ícone quando houver um ZIP disponível. A consulta usa a API pública do GitHub, mesmo com o bot pausado. Nenhum dado do jogo é enviado.</p>
+  </div>
+  <div class="card">
+    <strong>Conferir dados locais</strong>
+    <p>Compare as preferências e as chamadas dos últimos 7 dias. O resumo não inclui o interruptor geral, os dados do atualizador ou credenciais.</p>
+    <div class="updateActions"><button type="button" id="inspectData">Gerar resumo</button><button type="button" id="copyData" hidden>Copiar resumo</button></div>
+    <output id="localSummary"></output>
+    <p id="copyStatus" role="status"></p>
   </div>
   <div class="card">
     <strong>Instalação na pasta local</strong>
@@ -850,5 +863,6 @@
 <script src="installer.js"></script>
 <script src="install-panel.js"></script>
 <script src="update-panel.js"></script>
+<script src="local-summary.js"></script>
 <script src="navigation.js"></script>
 </body></html>

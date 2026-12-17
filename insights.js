@@ -171,6 +171,20 @@
       return row;
     }));
   }
+  /** @param {object} data Eventos filtrados, mais recentes primeiro, e tamanho da amostra.
+   * Calcula a média sobre a mesma amostra usada nos gráficos, incluindo erros e perdas. */
+  function callDetails(data){
+    const last=data.events[0];
+    let sum=0;
+    for(let i=0;i<data.total;i++) sum+=data.events[i].ms;
+    el("averageMs").textContent=data.total ? format(Math.round(sum/data.total))+" ms" : "—";
+    el("lastOperation").textContent=last ? H.routes[last.op][0] : "—";
+    const outcome=el("lastOutcome");
+    outcome.textContent=last ? {ok:"Sucesso",error:"Erro",loss:"Perda na roleta"}[last.result]+
+      " · "+(last.status?"HTTP "+last.status:"Sem HTTP") : "—";
+    outcome.className=last?.result || "";
+  }
+
   /** Consulta somente a janela selecionada. Descarta leituras superadas por novos filtros. */
   async function refresh(){
     if(location.hash!=="#estatisticas" || document.hidden) return;
@@ -194,14 +208,14 @@
         card.append(node("strong",format(data.counts[k])),node("span",percent(data.counts[k],base)+(resolvedOnly?" das roletas concluídas":"")));
         return card;
       }));
-      timeline(data,now);breakdown(data);
+      callDetails(data);timeline(data,now);breakdown(data);
       el("historyTitle").textContent="Histórico · "+(H.routes[scope.value]?.[0]||{all:"Todas as chamadas",read:"Consultas e prévias",write:"Ações do bot"}[scope.value])+" · "+H.windows[hours].label;
       el("clearScope").hidden=scope.value==="all";
       renderEvents();
     } catch {
       el("summary").textContent="Não foi possível ler o histórico local. Tente atualizar.";
       for(const id of ["timeline","grid","breakdown","outcomes","peak","timeAxis"]) el(id).replaceChildren();
-      events=[];eligible=false;renderEvents();
+      callDetails({events:[],total:0});events=[];eligible=false;renderEvents();
     }
   }
   for(const [value,period] of Object.entries(H.windows)){

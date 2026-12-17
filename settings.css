@@ -150,3 +150,9 @@ header{flex-wrap:wrap;gap:10px}
 #upgradeNotice p{margin:6px 0 12px;color:#c3ddd6}
 #upgradeNotice a{color:#a3dcff;font-size:14px}
 #dismissUpgrade{background:transparent;border:1px solid #498176;color:#d5f5ed;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:13px}
+
+#callDetails{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+#callDetails dt,#nextCheck{font-size:13px;color:#a7b5c8}
+#callDetails dd{margin:4px 0 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#localSummary{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 monospace;user-select:text}
+#localSummary:not(:empty){background:var(--bg);border-radius:8px;padding:12px}
