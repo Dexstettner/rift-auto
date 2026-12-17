@@ -54,7 +54,7 @@ function worker(initial={}){
   action:{setBadgeText:async b=>{w.badge=b.text},setBadgeBackgroundColor:async()=>{}},
   alarms:{get:async()=>w.alarm,create:async(n,a)=>{w.alarm=a},clear:async()=>{w.alarm=null},onAlarm:{addListener:f=>{w.fire=f}}}};
  const context=vm.createContext({chrome,console,AbortSignal,fetch:async(url,options)=>{
-  w.calls++;w.url=url;w.options=options;return {ok:w.status===200,status:w.status,json:async()=>w.rows};
+  w.calls++;w.url=url;w.options=options;return {ok:w.status===200,status:w.status,json:async()=>url.endsWith("/latest")?w.rows[0]:w.rows};
  }});
  for(const f of ['updates.js','update-worker.js']) vm.runInContext(read(f),context);
  w.command=(action,data={})=>new Promise(resolve=>w.listener({channel:'rift-updates',action,...data},
@@ -63,14 +63,14 @@ function worker(initial={}){
 }
 test('verificação a cada 6 h, aviso, ignorar, restaurar e nova versão',async()=>{
  const w=worker();await flush();
- assert.equal(w.alarm.periodInMinutes,360);assert.equal(w.badge,'NOVO');
- assert.equal(w.url,'https://api.github.com/repos/Dexstettner/rift-auto/releases?per_page=100');
+ assert.equal(w.alarm.periodInMinutes,360);assert.equal(w.badge,'NEW');
+ assert.equal(w.url,'https://api.github.com/repos/Dexstettner/rift-auto/releases/latest');
  assert.equal(w.options.credentials,'omit');assert.equal(w.options.headers.Authorization,undefined);
  w.start();w.fire({name:'rift-updates'});await flush();assert.equal(w.calls,1);
  await w.command('ignore',{version:'3.6.0'});assert.equal(w.badge,'');
- await w.command('ignore',{version:'3.6.0',undo:true});assert.equal(w.badge,'NOVO');
+ await w.command('ignore',{version:'3.6.0',undo:true});assert.equal(w.badge,'NEW');
  await w.command('ignore',{version:'3.6.0'});
- w.rows=[release('3.7.0')];await w.command('check');assert.equal(w.badge,'NOVO');
+ w.rows=[release('3.7.0')];await w.command('check');assert.equal(w.badge,'NEW');
  await w.command('configure',{hours:12});assert.equal(w.alarm.periodInMinutes,720);
  await w.command('configure',{auto:false});assert.equal(w.alarm,null);
 });
@@ -78,7 +78,7 @@ test('modo manual, ausência de releases, troca de canal e falha temporária',as
  const w=worker({auto:false});await flush();assert.equal(w.calls,0);
  w.rows=[release('3.7.0-beta.1')];await w.command('check');assert.equal(w.badge,'');
  await w.command('configure',{beta:true});assert.equal(w.calls,1);
- await w.command('check');assert.equal(w.badge,'NOVO');
+ await w.command('check');assert.equal(w.badge,'NEW');
  w.status=429;await w.command('check');
  assert.match(w.state.error,/limite/);assert.equal(w.state.release.version,'3.7.0-beta.1');
  assert.equal(w.listener({channel:'rift-updates',action:'check'},{id:'ext',url:'https://riftstream.com.br/'},()=>assert.fail()),undefined);

@@ -2,7 +2,8 @@
 (() => {
   const repo="Dexstettner/rift-auto";
   const root="https://github.com/"+repo+"/releases";
-  const endpoint="https://api.github.com/repos/"+repo+"/releases?per_page=100";
+  const apiRoot="https://api.github.com/repos/"+repo+"/releases";
+  const endpoint=apiRoot+"?per_page=100";
   /** @param {string} value Versão sem prefixo v. @returns {number[]|null} Partes numéricas e ordem da beta. */
   function parse(value){
     if(typeof value!=="string") return null;
@@ -60,5 +61,5 @@
     const ignored=newer && state.ignored===version;
     return {version:valid?version:null,newer,ignored,available:newer && release.ready && !ignored};
   }
-  globalThis.RiftUpdates={endpoint,root,parse,compare,installed,links,latest,view};
+  globalThis.RiftUpdates={apiRoot,endpoint,root,parse,compare,installed,links,latest,view};
 })();

@@ -417,7 +417,8 @@ test('popup só liga, desliga e abre configurações sem alterar os filtros',asy
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
  assert.equal(manifest.options_ui.open_in_tab,true);
  const html=fs.readFileSync(path.join(root,manifest.action.default_popup),'utf8');
- assert.equal((html.match(/<(?:input|button|a|select)\b/g)||[]).length,2);
+ assert.equal((html.match(/<(?:input|button|a|select)\b/g)||[]).length,3);
+ assert.match(html,/id="updateNotice" hidden/);
  const ui={master:{},status:{},error:{},settings:{}};
  const stored={autoFuse:true};
  let opened=false;

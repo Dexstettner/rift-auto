@@ -24,6 +24,7 @@
       !info.version?"Nenhuma release compatível com este canal.":"Nenhuma versão mais recente neste canal.";
     el("updateError").textContent=state.error?(state.checked?"Exibindo a última consulta válida. ":"")+state.error:"";
     el("newVersion").hidden=!info.available;
+    globalThis.RiftInstallPanel?.show(info);
     el("downloadUpdate").hidden=!info.available;
     el("releaseNotes").hidden=!info.version;
     el("ignoreVersion").hidden=!info.newer;

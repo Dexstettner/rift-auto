@@ -13,9 +13,11 @@ input:before{content:"";display:block;border-radius:50%;margin:3px;width:18px;he
 input:checked:before{transform:translateX(18px)}
 button{width:100%;padding:10px 12px;background:#202e45;border:1px solid #374d70;border-radius:8px;font:inherit;color:inherit}
 button:hover{background:#293c59}#error:empty{display:none}#error{color:#ffaf98}
+#updateNotice:not([hidden]){display:block;margin:0 0 12px;background:#203652;color:#a9d1ff;padding:10px;border-radius:8px;text-decoration:none}
 </style></head>
 <body>
 <label><span id="status">Rift Auto</span><input id="master" type="checkbox" role="switch" aria-label="Ligar ou desligar Rift Auto" disabled></label>
+<a id="updateNotice" hidden target="_blank" rel="noopener"></a>
 <button id="settings">Configurações <span aria-hidden="true">↗</span></button>
 <div id="error" role="alert"></div>
 <script src="popup.js"></script></body></html>

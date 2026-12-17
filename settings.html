@@ -289,7 +289,7 @@
 <body>
 <header><img src="icon128.png" width="36" height="36" alt=""> Rift Auto <span id="power" class="header-badge"></span></header>
 <div class="layout">
-<nav aria-label="Configurações"><a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a><a href="#estatisticas">Estatísticas</a><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NOVO</span></a></nav>
+<nav aria-label="Configurações"><a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a><a href="#estatisticas">Estatísticas</a><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a></nav>
 <main><h1>Configurações</h1><p>As preferências são salvas automaticamente.</p>
 <aside id="presencePanel" hidden aria-labelledby="presenceHeading">
   <h2 id="presenceHeading">Atividade do personagem</h2>
@@ -788,9 +788,15 @@
       <div><dt>Última verificação válida</dt><dd id="checkedAt">—</dd></div>
     </dl>
     <p id="updateStatus" role="status"></p><p id="updateError" role="alert"></p>
+    <div id="installBanner" hidden>
+      <strong id="installTitle"></strong>
+      <button type="button" id="installNow" disabled>Atualizar agora</button>
+    </div>
+    <progress id="installProgress" max="100" value="0" hidden></progress>
+    <p id="installMessage" role="status"></p>
     <div class="updateActions">
       <button id="checkUpdates">Verificar agora</button>
-      <a id="downloadUpdate" target="_blank" rel="noopener noreferrer" hidden>Baixar atualização</a>
+      <a id="downloadUpdate" target="_blank" rel="noopener noreferrer" hidden>Baixar ZIP manualmente</a>
       <a id="releaseNotes" target="_blank" rel="noopener noreferrer" hidden>Ver changelog ↗</a>
       <button id="ignoreVersion" hidden>Ignorar esta versão</button>
     </div>
@@ -801,17 +807,27 @@
       <label>Canal<select id="updateChannel"><option value="stable">Estável</option><option value="beta">Estável e beta</option></select></label>
       <label>Intervalo<select id="updateHours"><option value="1">1 hora</option><option value="6" selected>6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select></label>
     </div>
-    <p>O aviso NOVO aparece no ícone quando houver um ZIP disponível. A consulta usa a API pública do GitHub, mesmo com o bot pausado. Nenhum dado do jogo é enviado.</p>
+    <p>O aviso NEW aparece no ícone quando houver um ZIP disponível. A consulta usa a API pública do GitHub, mesmo com o bot pausado. Nenhum dado do jogo é enviado.</p>
   </div>
   <div class="card">
-    <strong>Como instalar o ZIP</strong>
+    <strong>Instalação na pasta local</strong>
+    <p>Selecione a pasta carregada no navegador, onde está o manifest.json. O navegador pode pedir permissão a cada atualização.</p>
+    <div class="updateActions">
+      <button type="button" id="bindFolder" disabled>Vincular pasta</button>
+      <span id="folderName"></span>
+      <button type="button" id="restoreFiles" hidden>Recuperar instalação</button>
+    </div>
+    <p>Ao atualizar, o bot será pausado. Não feche esta aba durante a gravação. Após a recarga da extensão, atualize a página do jogo e religue o bot.</p>
+  </div>
+  <div class="card">
+    <strong>Instalação manual do ZIP</strong>
     <ol>
       <li>Pause o bot e aguarde as ações em andamento.</li>
       <li>Extraia o ZIP e substitua os arquivos na mesma pasta da extensão.</li>
       <li>Recarregue a extensão no gerenciador do navegador, depois recarregue o jogo e reabra as configurações.</li>
       <li>Confira a versão instalada e religue o bot.</li>
     </ol>
-    <p>A instalação é manual. A extensão não executa código remoto.</p>
+    <p>Use esta alternativa caso o navegador bloqueie a escrita ou o acesso aos arquivos da release.</p>
   </div>
 </section>
 </main></div>
@@ -824,6 +840,9 @@
 <script src="history.js"></script>
 <script src="insights.js"></script>
 <script src="updates.js"></script>
+<script src="fflate.js"></script>
+<script src="installer.js"></script>
+<script src="install-panel.js"></script>
 <script src="update-panel.js"></script>
 <script src="navigation.js"></script>
 </body></html>

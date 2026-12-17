@@ -22,20 +22,24 @@
   async function badge(state){
     const visible=U.view(state,current).available;
     if(visible) await api.action.setBadgeBackgroundColor({color:"#2859B0"});
-    await api.action.setBadgeText({text:visible?"NOVO":""});
+    await api.action.setBadgeText({text:visible?"NEW":""});
   }
   /** @param {object} state Estado local. Mantém a última consulta válida em falhas temporárias. */
   async function check(state){
     state.attempt=Date.now();
     try{
-      const response=await fetch(U.endpoint,{credentials:"omit",redirect:"error",cache:"no-store",
+      const response=await fetch(state.beta?U.endpoint:U.apiRoot+"/latest",{credentials:"omit",redirect:"error",cache:"no-store",
         headers:{Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(12000)});
+      if(!state.beta && response.status===404){
+        state.release=null;state.checked=Date.now();state.error="";return;
+      }
       if(!response.ok){
         state.error=[403,429].includes(response.status)?"GitHub recusou a consulta ou atingiu o limite. Tente mais tarde.":
           "Falha ao consultar o GitHub (HTTP "+response.status+").";
         return;
       }
-      state.release=U.latest(await response.json(),state.beta);
+      const body=await response.json();
+      state.release=U.latest(state.beta?body:[body],state.beta);
       state.checked=Date.now();state.error="";
       if(state.ignored && U.compare(current,state.ignored)>=0) state.ignored=null;
     } catch {
@@ -63,7 +67,11 @@
     const due=state.auto && (!state.attempt || Date.now()-state.attempt>=state.hours*3600000);
     if(action==="check" || (action==="alarm" && state.auto && Date.now()-state.attempt>60000) ||
         (due && ["init","configure"].includes(action))) await check(state);
-    if(action!=="init" || due) await api.storage.local.set({[key]:state});
+    const available=U.view(state,current).available;
+    if(action!=="init" || due || state.available!==available){
+      state.available=available;
+      await api.storage.local.set({[key]:state});
+    }
     await badge(state);
     return state;
   }

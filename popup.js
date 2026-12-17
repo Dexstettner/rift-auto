@@ -20,6 +20,15 @@
     try { await api.storage.local.set({masterEnabled:value}); render(value); }
     catch { render(!value); error.textContent="Não foi possível salvar a alteração."; }
   };
-  try { render((await api.storage.local.get("masterEnabled")).masterEnabled); }
+  try {
+    const {masterEnabled,riftUpdates}=await api.storage.local.get(["masterEnabled","riftUpdates"]);
+    render(masterEnabled);
+    const notice=document.getElementById("updateNotice");
+    if(notice && riftUpdates?.available){
+      notice.textContent="Nova versão v"+riftUpdates.release.version+" disponível · Atualizar agora ↗";
+      notice.href=api.runtime.getURL("settings.html#atualizacoes");
+      notice.hidden=false;
+    }
+  }
   catch { error.textContent="Não foi possível ler as opções."; }
 })();

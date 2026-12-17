@@ -1,0 +1,142 @@
+/** @fileoverview Instalação em memória e simulação de falhas de disco, permissões e GitHub. */
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+require('../updates.js');require('../fflate.js');require('../installer.js');
+const I=globalThis.RiftInstaller,U=globalThis.RiftUpdates;
+const manifest=require('../manifest.json'),version=U.installed(manifest);
+const current={...manifest,version:'3.5.0',version_name:undefined};
+const text=s=>new TextEncoder().encode(s);
+const decode=b=>new TextDecoder().decode(b);
+const payload={'manifest.json':text('new-manifest'),'a.js':text('new'),'b.js':text('second')};
+/** @returns {object} Diretório simulado com substituição atômica por arquivo. */
+function folder(){
+ const map=new Map([['a.js',text('old')],['manifest.json',text('original')]]),writes=[];
+ const dir={name:'rift',map,writes,blocks:new Set(),
+   async removeEntry(name){map.delete(name)},
+   async getFileHandle(name,opts){
+     if(!map.has(name)){
+       if(!opts?.create)throw new DOMException('missing','NotFoundError');
+       map.set(name,new Uint8Array());
+     }
+     return {getFile:async()=>new Blob([map.get(name)]),createWritable:async()=>{
+       if(dir.blocks.has(name))throw new DOMException('locked','NoModificationAllowedError');
+       let bytes;
+       return {write:async b=>{bytes=b},close:async()=>{map.set(name,bytes);writes.push(name)},abort:async()=>{}};
+     }};
+   }};
+ return dir;
+}
+/** @param {object} dir Diretório simulado. @returns {object} Transação de atualização simulada. */
+function job(dir){
+ const j={dir,files:payload,version,save:async data=>{j.backup=data},report(){}};
+ return j;
+}
+test('ZIP real do projeto passa pelo fflate, inclusive manifesto e dependências',()=>{
+ const files=fs.readdirSync(root).filter(f=>/\.(js|css|html|png)$/.test(f)||f==='manifest.json');
+ const pkg=execFileSync('zip',['-q','-X','-',...files],{cwd:root,maxBuffer:10485760});
+ const decoded=I.unpack(new Uint8Array(pkg),current,version);
+ assert.deepEqual(Object.keys(decoded).sort(),files.sort());
+ assert.throws(()=>I.unpack(pkg,manifest,version),/mais recente/);
+ assert.throws(()=>I.unpack(pkg,current,'9.9.9'),/incompatível/);
+ assert.throws(()=>I.unpack(pkg,{...current,host_permissions:[]},version),/permissões/);
+});
+test('bloqueia nomes com travessia de diretórios antes de iniciar a escrita',()=>{
+ const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'rift-'));
+ try{
+  fs.mkdirSync(path.join(temp,'inside'));fs.writeFileSync(path.join(temp,'bad.js'),'bad');
+  const pkg=execFileSync('zip',['-q','-X','-','../bad.js'],{cwd:path.join(temp,'inside')});
+  assert.throws(()=>I.unpack(pkg,current,version),/inseguro/);
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
+});
+test('verifica nome, versão da pasta e arquivos exigidos antes da instalação',async()=>{
+ const dir=folder();
+ dir.map.set('manifest.json',text(JSON.stringify(current)));
+ await assert.rejects(I.verifyFolder(dir,current),/completa/);
+ for(const name of ['background.js','settings.html','page-hook.js'])dir.map.set(name,text('x'));
+ await I.verifyFolder(dir,current);
+ await assert.rejects(I.verifyFolder(dir,manifest),/incompatível/);
+});
+test('manifesto é gravado por último e relido antes da conclusão',async()=>{
+ const dir=folder(),j=job(dir);
+ await I.apply(j);
+ assert.deepEqual(dir.writes,['a.js','b.js','manifest.json']);assert.equal(j.backup,null);
+ assert.equal(decode(dir.map.get('manifest.json')),'new-manifest');
+});
+test('bloqueio do manifesto restaura arquivos e remove os recém-criados',async()=>{
+ const dir=folder(),j=job(dir);
+ dir.blocks.add('manifest.json');
+ await assert.rejects(I.apply(j),{name:'NoModificationAllowedError'});
+ assert.equal(decode(dir.map.get('a.js')),'old');assert.equal(dir.map.has('b.js'),false);
+ assert.equal(decode(dir.map.get('manifest.json')),'original');assert.equal(j.backup,null);
+});
+test('bloqueio na recuperação preserva cópia até que seja possível restaurar',async()=>{
+ const dir=folder(),j=job(dir);
+ j.report=(_,label)=>{if(label.includes('b.js')){dir.blocks.add('a.js');dir.blocks.add('b.js')}};
+ await assert.rejects(I.apply(j),/Recuperação pendente/);
+ assert.ok(j.backup);assert.ok(!dir.writes.includes('manifest.json'));
+ dir.blocks.clear();assert.deepEqual(await I.restore(j.backup),[]);
+ assert.equal(decode(dir.map.get('a.js')),'old');
+});
+test('falha no backup impede qualquer escrita na instalação',async()=>{
+ const dir=folder(),j=job(dir);j.save=async()=>{throw Error('quota')};
+ await assert.rejects(I.apply(j),/quota/);assert.equal(dir.writes.length,0);
+});
+test('valida SHA-256 do anexo, detecta adulteração e recusa ausência de hash',async t=>{
+ const bytes=text('package'),digest=await I.hash(bytes);
+ const {name,download}=U.links(version);
+ const asset={state:'uploaded',id:1,size:bytes.length,name,browser_download_url:download};
+ const sum={...asset,id:2,name:name+'.sha256',browser_download_url:download+'.sha256'};
+ const release={tag_name:'v'+version,draft:false,prerelease:version.includes('beta'),assets:[asset,sum]};
+ let checksum=digest;
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+   assert.ok(url.startsWith(U.apiRoot));assert.equal(opts.credentials,'omit');
+   const response=new Response(url.endsWith('/1')?bytes:url.endsWith('/2')?checksum+'  '+name:JSON.stringify(release));
+   Object.defineProperty(response,'url',{value:url});return response;
+ });
+ assert.deepEqual(await I.fetchRelease(version,true,()=>{}),bytes);
+ checksum='0'.repeat(64);
+ await assert.rejects(I.fetchRelease(version,true,()=>{}),/divergente/);
+ release.assets.pop();
+ await assert.rejects(I.fetchRelease(version,true,()=>{}),/não fornece/);
+ asset.digest='sha256:'+digest;assert.deepEqual(await I.fetchRelease(version,true,()=>{}),bytes);
+});
+/** @returns {Promise<object>} Simula IndexedDB, seleção e permissões na página dedicada. */
+async function panel(){
+ const store=new Map(),nodes={},calls=[];
+ const get=id=>nodes[id]??={};
+ const directory={name:'Rift',queryPermission:async()=>{calls.push('query');return 'prompt'},
+   requestPermission:async()=>{calls.push('request');return 'granted'}};
+ const db={transaction(){
+   const tx={objectStore:()=>({get:key=>({result:store.get(key)}),put:(v,key)=>{store.set(key,v);return {}},delete:key=>{store.delete(key);return {}}})};
+   queueMicrotask(()=>tx.oncomplete());return tx;
+ }};
+ const win={addEventListener(){},showDirectoryPicker:async()=>{calls.push('picker');return directory}};
+ const ctx=vm.createContext({RiftUpdates:U,window:win,document:{getElementById:get},navigator:{locks:{request:async(n,o,fn)=>fn(true)}},
+   indexedDB:{open:()=>{const req={result:db};queueMicrotask(()=>req.onsuccess());return req}},
+   chrome:{runtime:{getManifest:()=>current,reload:()=>calls.push('reload')},storage:{local:{
+     get:async()=>({riftUpdates:{release:{version,ready:true},beta:true}}),set:async()=>calls.push('pause')}}},
+   RiftInstaller:{verifyFolder:async()=>{},fetchRelease:async()=>calls.push('download'),unpack:()=>({}),apply:async()=>calls.push('write')}});
+ vm.runInContext(fs.readFileSync(path.join(root,'install-panel.js'),'utf8'),ctx);
+ await new Promise(setImmediate);ctx.RiftInstallPanel.show({available:true,version});
+ return {get,calls,directory,ctx,store};
+}
+test('primeiro clique seleciona a pasta, próximo usa permissão antes do download',async()=>{
+ const h=await panel();
+ await h.get('bindFolder').onclick();assert.equal(h.store.get('directory'),h.directory);
+ await h.get('installNow').onclick();
+ assert.deepEqual(h.calls,['picker','query','request','download','pause','write','reload']);
+});
+test('permissão negada e arquivo bloqueado nunca recarregam a extensão',async()=>{
+ const h=await panel();await h.get('bindFolder').onclick();
+ h.directory.requestPermission=async()=>'denied';
+ await h.get('installNow').onclick();assert.ok(!h.calls.includes('download'));
+ h.directory.queryPermission=async()=>'granted';
+ h.ctx.RiftInstaller.apply=async()=>{throw new DOMException('locked','NoModificationAllowedError')};
+ await h.get('installNow').onclick();
+ assert.match(h.get('installMessage').textContent,/bloqueado/);assert.ok(!h.calls.includes('reload'));
+});

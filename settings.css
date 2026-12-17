@@ -136,3 +136,9 @@ main{min-width:0}
 #atualizacoes li{margin:6px 0}
 #updateStatus{color:#a6caff}
 #updateError{color:#ffa3a9}
+#installBanner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;margin-top:12px;border-radius:10px;border:1px solid #366a96;background:#152d48;color:#dbeeff}
+#atualizacoes #installNow{color:#102444;background:#91c3ff;font-weight:650}
+#installProgress{margin-top:16px;width:100%;accent-color:#78dcbd}
+#installMessage{margin-top:8px;color:#cae0ff}
+#installMessage.failed{color:#ffacb5}
+#folderName{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

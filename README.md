@@ -1,4 +1,4 @@
-# Rift Auto 3.5.0
+# Rift Auto 3.6.0
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
@@ -68,21 +68,35 @@ Com Node.js 24, execute npm run check, npm run validate:manifest e npm test. Os 
 
 ## Sobre e atualizações
 
-A 3.5.0 instala o verificador. O popup continua com o interruptor e o atalho para as configurações. A seção **Sobre e atualizações** permite consultar o GitHub, ver notas, abrir o download e ignorar ou restaurar o aviso de uma versão. O indicador NOVO só aparece para versões superiores com ZIP correspondente. Nenhum executável externo é necessário.
+A versão 3.6.0 introduz a instalação assistida para a extensão carregada sem compactação. Instale a 3.6.0 manualmente. As versões seguintes podem usar o botão **Atualizar agora**. Nenhum executável ou script externo é necessário.
 
-O serviço verifica até 100 releases públicas recentes de Dexstettner/rift-auto pela API do GitHub, sem credenciais nem dados do jogo. A consulta inicial e a verificação a cada seis horas são automáticas, inclusive com o bot pausado. São configuráveis intervalos de 1, 6, 12 ou 24 horas. Desative a consulta automática para usar apenas o botão manual. Uma falha preserva a última resposta válida e exibe um aviso. Por padrão, o canal estável ignora betas. O canal beta inclui também versões estáveis. A mesma versão estável tem prioridade sobre suas betas.
+### Como atualizar
 
-A extensão verifica o nome, o endereço e a disponibilidade do arquivo na release. O navegador baixa o ZIP quando você clica. A instalação continua manual, conforme a seção de instalação. O arquivo .sha256 da release permite conferir o download separadamente. O verificador não lê arquivos baixados, não interpreta código remoto e não substitui os arquivos locais.
+1. Em **Sobre e atualizações**, use **Vincular pasta** se quiser preparar a instalação. Se pular esta etapa, o primeiro clique em **Atualizar agora** abre o seletor de pasta.
+2. Escolha a pasta exata carregada no navegador, com manifest.json na raiz. Use uma pasta separada da cópia de desenvolvimento. A extensão confere a identidade e a versão, mas o navegador não permite distinguir automaticamente duas cópias idênticas.
+3. Quando houver uma versão superior disponível, o ícone mostra **NEW**. O banner do popup abre as configurações em uma aba que permanece aberta durante a autorização. Clique em **Atualizar agora** nessa aba e conceda a permissão de escrita se o navegador solicitar.
+4. Não feche a aba durante a instalação. A extensão baixa e valida o pacote em memória, pausa o bot, guarda a cópia de segurança no IndexedDB e grava os arquivos, com o manifesto por último. Apenas arquivos presentes na nova release são gravados. Arquivos antigos ausentes no ZIP ficam intocados.
+5. Após a recarga da extensão, recarregue as abas do jogo e religue o bot. A pausa é intencional para evitar ações em abas antigas. O histórico e as demais configurações permanecem no perfil.
+
+### Verificação e recuperação
+
+O serviço verifica releases públicas sem credenciais nem dados do jogo. O canal estável consulta releases/latest. O canal beta considera até 100 releases recentes, incluindo estáveis. O intervalo inicial é de seis horas e pode ser alterado para 1, 12 ou 24 horas. Também é possível desativar a consulta automática, conferir manualmente, abrir o changelog e ignorar ou restaurar o aviso de uma versão. Só um clique na aba de configurações pode iniciar a instalação.
+
+A extensão consulta api.github.com e recebe os arquivos da API ou de release-assets.githubusercontent.com. O SHA-256 é conferido pela Web Crypto API usando o arquivo .zip.sha256 ou o digest publicado no GitHub. Isso verifica integridade. O repositório e quem publica a release continuam sendo a fonte de confiança. Mudanças que exigem novas permissões requerem revisão e instalação manual. Pacotes com subpastas, nomes inválidos ou tamanho acima dos limites de 8 MiB compactados e 16 MiB descompactados são recusados.
+
+Em caso de falha de escrita, o instalador tenta restaurar os arquivos anteriores, sem recarregar a extensão. Se a recuperação ficar pendente, desbloqueie os arquivos em uso, reabra **Sobre e atualizações** e clique em **Recuperar instalação**. O backup temporário é excluído ao concluir a instalação ou a restauração. Se o navegador impedir a escrita ou a extensão não abrir, use o ZIP manual de uma release conhecida na mesma pasta e recarregue a extensão. Não desinstale a extensão para preservar os dados do perfil.
+
+A biblioteca fflate 0.8.2 está incluída em fflate.js com a licença MIT. Fonte de distribuição mrdoob/three.js, tag r180, examples/jsm/libs/fflate.module.js, blob 06383895963036ad297dc51421e6b2d1910f5df7. O arquivo usa um escopo local e expõe somente unzipSync.
 
 ### Publicar a próxima versão
 
 1. Inclua no repositório o projeto completo, com a pasta .github/workflows, os testes e scripts. Confirme que o GitHub Actions está habilitado e permite publicar releases.
-2. Atualize version em manifest.json e package.json, por exemplo para 3.6.0. Inclua uma seção com o título "# Rift Auto 3.6.0" em CHANGELOG.md. Para uma beta, use version 3.6.0 e version_name 3.6.0-beta.1 no manifesto, com version 3.6.0-beta.1 em package.json.
+2. Atualize version em manifest.json e package.json, por exemplo para 3.7.0. Inclua uma seção com o título "# Rift Auto 3.7.0" em CHANGELOG.md. Para uma beta, use version 3.7.0 e version_name 3.7.0-beta.1 no manifesto, com version 3.7.0-beta.1 em package.json.
 3. Faça commit e envie as alterações. No commit desejado, crie e envie uma tag correspondente, por exemplo com os comandos abaixo.
 
 ```sh
-git tag v3.6.0
-git push origin v3.6.0
+git tag v3.7.0
+git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.6.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.5.0 na versão 3.5.0 em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.0 na versão 3.6.0 em ambiente com zip e unzip. O resultado fica em dist/.

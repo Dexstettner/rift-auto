@@ -1,3 +1,11 @@
+# Rift Auto 3.6.0
+
+- Adiciona instalação assistida pela página de configurações para versões futuras, com referência à pasta no IndexedDB e autorização de escrita pelo navegador.
+- Exibe NEW no ícone e um atalho para a atualização no popup. O canal estável consulta releases/latest.
+- Confere SHA-256 e valida o conteúdo da release antes de descompactar e gravar os arquivos. Inclui fflate sob licença MIT.
+- Pausa a automação antes da gravação, preserva um backup temporário, verifica os arquivos no disco e grava o manifesto por último. Em caso de erro, tenta restaurar e não recarrega a extensão.
+- Acesso adicional a release-assets.githubusercontent.com para receber os arquivos do GitHub. Instale a 3.6.0 manualmente, recarregue as abas do jogo e religue o bot.
+
 # Rift Auto 3.5.0
 
 - Adiciona Sobre e atualizações com consulta pública de releases do GitHub, canal estável ou beta e verificação manual ou periódica.
