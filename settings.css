@@ -1248,3 +1248,164 @@ header {
 #estatisticas :is(.hour, .track) .kept {
   background: #6bc9ff;
 }
+
+/* Agrupa os controles pela função e adapta as opções à largura real do painel. */
+#advanced .card > h3:first-child {
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.forge-panel {
+  container-type: inline-size;
+  line-height: 1.45;
+}
+#advanced .forge-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+}
+#advanced .forge-line:first-of-type {
+  padding-top: 4px;
+}
+#advanced .forge-line:last-child {
+  padding-bottom: 0;
+}
+.forge-line + .forge-line {
+  border-top: 1px solid var(--border);
+}
+#advanced .forge-line label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.forge-line small {
+  color: #acbbce;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+#advanced .forge-switch {
+  appearance: none;
+  width: 40px;
+  height: 23px;
+  background: #38465b;
+  border: 1px solid #53637a;
+  border-radius: 20px;
+  margin: 0;
+  padding: 3px;
+  display: grid;
+  align-items: center;
+}
+.forge-switch::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #eef4ff;
+}
+#advanced .forge-switch:checked {
+  background: #336ed3;
+  border-color: #6eabff;
+}
+.forge-switch:checked::before {
+  justify-self: end;
+}
+.forge-panel :focus-visible {
+  outline: 2px solid #91bcff;
+  outline-offset: 3px;
+}
+.forge-filters {
+  border-block: 1px solid var(--border);
+  padding: 16px 0 18px;
+}
+.forge-filters p {
+  font-size: 13px;
+  color: #afc0d8;
+}
+.forge-filters fieldset {
+  padding: 0;
+  margin: 15px 0 0;
+  min-width: 0;
+  border: none;
+}
+.forge-filters legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: #dbe6f7;
+}
+.forge-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.forge-choice {
+  display: flex;
+  align-items: center;
+  flex: 1 1 128px;
+  min-width: 0;
+  border: 1px solid #324054;
+  background: #111925;
+  border-radius: 9px;
+  padding-right: 9px;
+}
+.forge-choice:hover {
+  border-color: #6382ae;
+}
+.forge-choice:has(input:checked) {
+  border-color: #508ee8;
+  background: #1d3455;
+  color: #d8eaff;
+}
+#advanced .forge-choice label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 3px 12px 10px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.forge-choice input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+.forge-choice .hint {
+  width: 17px;
+  height: 17px;
+  font-size: 11px;
+  color: #abc0db;
+  background: transparent;
+  border-color: #455b78;
+}
+@container (max-width: 680px) {
+  .forge-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .forge-choice:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width: 285px) {
+  .forge-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #advanced .forge-line {
+    gap: 8px;
+  }
+}
+@media (forced-colors: active) {
+  #advanced .forge-switch {
+    appearance: auto;
+  }
+}

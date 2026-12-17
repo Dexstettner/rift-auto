@@ -486,759 +486,807 @@
         </section>
         <section id="estrategias">
           <h2>Orçamento e estratégias</h2>
-          <div class="card" id="advanced">
-            <h3>Modo conservador</h3>
-            <p>
-              Limites compartilhados pelas abas deste perfil. Zero bloqueia o recurso. Cada tentativa reserva
-              o custo previsto e os materiais em risco, mesmo se falhar ou preservar os itens. Ações manuais
-              ficam fora do limite.
-            </p>
-            <div class="budget-grid">
-              <span class="with-help"
-                ><label
-                  >Ativar limites
-                  <input
-                    aria-describedby="tip-conservative"
-                    data-pref="conservative"
-                    type="checkbox" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Ativar limites"
-                    aria-describedby="tip-conservative"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-conservative"
-                    >Bloqueia automações com custo desconhecido. Atributos sobem um ponto por vez. A reserva
-                    de ouro continua valendo.</span
+          <div id="advanced">
+            <div class="card">
+              <h3>Modo conservador</h3>
+              <p>
+                Limites compartilhados pelas abas deste perfil. Zero bloqueia o recurso. Cada tentativa
+                reserva o custo previsto e os materiais em risco, mesmo se falhar ou preservar os itens. Ações
+                manuais ficam fora do limite.
+              </p>
+              <div class="budget-grid">
+                <span class="with-help"
+                  ><label
+                    >Ativar limites
+                    <input
+                      aria-describedby="tip-conservative"
+                      data-pref="conservative"
+                      type="checkbox" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Ativar limites"
+                      aria-describedby="tip-conservative"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-conservative"
+                      >Bloqueia automações com custo desconhecido. Atributos sobem um ponto por vez. A reserva
+                      de ouro continua valendo.</span
+                    ></span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Período
-                  <select aria-describedby="tip-period" data-pref="period">
-                    <option value="1">1 hora</option>
-                    <option value="6">6 horas</option>
-                    <option value="24">Dia</option>
-                  </select></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Período"
-                    aria-describedby="tip-period"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-period"
-                    >Blocos do relógio local iniciados à meia-noite. A troca do período reutiliza as reservas
-                    das horas correspondentes.</span
+                ><span class="with-help"
+                  ><label
+                    >Período
+                    <select aria-describedby="tip-period" data-pref="period">
+                      <option value="1">1 hora</option>
+                      <option value="6">6 horas</option>
+                      <option value="24">Dia</option>
+                    </select></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Período"
+                      aria-describedby="tip-period"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-period"
+                      >Blocos do relógio local iniciados à meia-noite. A troca do período reutiliza as
+                      reservas das horas correspondentes.</span
+                    ></span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Ouro
-                  <input
-                    aria-describedby="tip-cap_gold"
-                    data-pref="cap_gold"
-                    type="number"
-                    min="0"
-                    max="999999999999"
-                    value="0" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Ouro"
-                    aria-describedby="tip-cap_gold"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-cap_gold"
-                    >Custo previsto no planejamento. O preço final pode variar.</span
+                ><span class="with-help"
+                  ><label
+                    >Ouro
+                    <input
+                      aria-describedby="tip-cap_gold"
+                      data-pref="cap_gold"
+                      type="number"
+                      min="0"
+                      max="999999999999"
+                      value="0" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Ouro"
+                      aria-describedby="tip-cap_gold"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cap_gold"
+                      >Custo previsto no planejamento. O preço final pode variar.</span
+                    ></span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Equipamentos
-                  <input
-                    aria-describedby="tip-cap_items"
-                    data-pref="cap_items"
-                    type="number"
-                    min="0"
-                    max="999999999999"
-                    value="0" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Equipamentos"
-                    aria-describedby="tip-cap_items"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-cap_items"
-                    >Soma peças usadas na forja, auras, doadores e itens reciclados.</span
+                ><span class="with-help"
+                  ><label
+                    >Equipamentos
+                    <input
+                      aria-describedby="tip-cap_items"
+                      data-pref="cap_items"
+                      type="number"
+                      min="0"
+                      max="999999999999"
+                      value="0" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Equipamentos"
+                      aria-describedby="tip-cap_items"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cap_items"
+                      >Soma peças usadas na forja, auras, doadores e itens reciclados.</span
+                    ></span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Gemas
-                  <input
-                    aria-describedby="tip-cap_gems"
-                    data-pref="cap_gems"
-                    type="number"
-                    min="0"
-                    max="999999999999"
-                    value="0" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Gemas"
-                    aria-describedby="tip-cap_gems"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-cap_gems"
-                    >Três por combinação comum e quatro por tentativa superior. Inclui etapas intermediárias
-                    em lote.</span
+                ><span class="with-help"
+                  ><label
+                    >Gemas
+                    <input
+                      aria-describedby="tip-cap_gems"
+                      data-pref="cap_gems"
+                      type="number"
+                      min="0"
+                      max="999999999999"
+                      value="0" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Gemas"
+                      aria-describedby="tip-cap_gems"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cap_gems"
+                      >Três por combinação comum e quatro por tentativa superior. Inclui etapas intermediárias
+                      em lote.</span
+                    ></span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Pergaminhos
-                  <input
-                    aria-describedby="tip-cap_scrolls"
-                    data-pref="cap_scrolls"
-                    type="number"
-                    min="0"
-                    max="999999999999"
-                    value="0" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Pergaminhos"
-                    aria-describedby="tip-cap_scrolls"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-cap_scrolls"
-                    >Soma Sorte e Biblioteca em todas as automações.</span
+                ><span class="with-help"
+                  ><label
+                    >Pergaminhos
+                    <input
+                      aria-describedby="tip-cap_scrolls"
+                      data-pref="cap_scrolls"
+                      type="number"
+                      min="0"
+                      max="999999999999"
+                      value="0" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Pergaminhos"
+                      aria-describedby="tip-cap_scrolls"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cap_scrolls"
+                      >Soma Sorte e Biblioteca em todas as automações.</span
+                    ></span
                   ></span
-                ></span
-              >
+                >
+              </div>
+              <p id="budgetNow"></p>
             </div>
-            <p id="budgetNow"></p>
-            <hr />
-            <h3>Forja e proteção</h3>
-            <p>
-              O Pergaminho da Biblioteca reduz a chance em 5 pontos percentuais e protege as peças se a forja
-              falhar. Ouro e pergaminho são gastos. Selecione pelo menos um destino e um tipo.
-            </p>
-            <div class="budget-grid">
-              <span class="with-help"
-                ><label
-                  >Usar Biblioteca
-                  <input aria-describedby="tip-library" data-pref="library" type="checkbox" /></label
+            <div class="card forge-panel" aria-labelledby="forgeHeading">
+              <h3 id="forgeHeading">Forja e proteção</h3>
+              <div class="forge-line">
+                <label for="forge-library"
+                  ><span>Usar Pergaminho da Biblioteca</span
+                  ><small
+                    >Se a forja falhar, você mantém as peças. A chance de sucesso cai 5 pontos
+                    percentuais.</small
+                  ></label
                 ><span class="explain"
                   ><button
-                    type="button"
                     class="hint"
-                    aria-label="Ajuda sobre Usar Biblioteca"
+                    type="button"
+                    aria-label="Ajuda sobre Usar Pergaminho da Biblioteca"
                     aria-describedby="tip-library"
                   >
                     i</button
                   ><span role="tooltip" id="tip-library"
-                    >Autoriza o uso na forja somente nas combinações selecionadas. Não se aplica às
+                    >Você gasta o ouro e o pergaminho mesmo se a forja falhar. A proteção não se aplica a
                     gemas.</span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Priorizar proteção
-                  <input
-                    aria-describedby="tip-preferProtection"
-                    data-pref="preferProtection"
-                    type="checkbox" /></label
+                ><input
+                  class="forge-switch"
+                  type="checkbox"
+                  id="forge-library"
+                  data-pref="library"
+                  role="switch"
+                  aria-describedby="tip-library"
+                />
+              </div>
+              <div class="forge-filters">
+                <p>Escolha pelo menos uma raridade de destino e um tipo de item para proteger.</p>
+                <fieldset>
+                  <legend>Raridade de destino</legend>
+                  <div class="forge-choices">
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_4"
+                          aria-describedby="tip-protect_4"
+                        />Lendário</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Lendário"
+                          aria-describedby="tip-protect_4"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_4"
+                          >Protege as peças usadas para produzir um item lendário.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_6"
+                          aria-describedby="tip-protect_6"
+                        />Imortal</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Imortal"
+                          aria-describedby="tip-protect_6"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_6"
+                          >Protege as peças usadas para produzir um item imortal.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_7"
+                          aria-describedby="tip-protect_7"
+                        />Arcano</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Arcano"
+                          aria-describedby="tip-protect_7"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_7"
+                          >Protege as peças usadas para produzir um item arcano.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_8"
+                          aria-describedby="tip-protect_8"
+                        />Celestial</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Celestial"
+                          aria-describedby="tip-protect_8"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_8"
+                          >Protege as peças usadas para produzir um item celestial.</span
+                        ></span
+                      >
+                    </div>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Tipo de item</legend>
+                  <div class="forge-choices">
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_weapon"
+                          aria-describedby="tip-protect_weapon"
+                        />Arma</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Arma"
+                          aria-describedby="tip-protect_weapon"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_weapon"
+                          >Permite usar o pergaminho ao forjar armas.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_armor"
+                          aria-describedby="tip-protect_armor"
+                        />Armadura</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Armadura"
+                          aria-describedby="tip-protect_armor"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_armor"
+                          >Permite usar o pergaminho ao forjar armaduras.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_helmet"
+                          aria-describedby="tip-protect_helmet"
+                        />Capacete</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Capacete"
+                          aria-describedby="tip-protect_helmet"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_helmet"
+                          >Permite usar o pergaminho ao forjar capacetes.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_ring"
+                          aria-describedby="tip-protect_ring"
+                        />Anel</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Anel"
+                          aria-describedby="tip-protect_ring"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_ring"
+                          >Permite usar o pergaminho ao forjar anéis.</span
+                        ></span
+                      >
+                    </div>
+                    <div class="forge-choice">
+                      <label
+                        ><input
+                          type="checkbox"
+                          data-pref="protect_cosmetic"
+                          aria-describedby="tip-protect_cosmetic"
+                        />Aura</label
+                      ><span class="explain"
+                        ><button
+                          class="hint"
+                          type="button"
+                          aria-label="Ajuda sobre Aura"
+                          aria-describedby="tip-protect_cosmetic"
+                        >
+                          i</button
+                        ><span role="tooltip" id="tip-protect_cosmetic"
+                          >Permite proteger auras. Para produzi-las, ative Forjar auras abaixo.</span
+                        ></span
+                      >
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+              <div class="forge-line">
+                <label for="forge-preferProtection"
+                  ><span>Priorizar proteção</span
+                  ><small
+                    >Se os dois pergaminhos estiverem disponíveis, use Biblioteca antes de Sorte.</small
+                  ></label
                 ><span class="explain"
                   ><button
-                    type="button"
                     class="hint"
+                    type="button"
                     aria-label="Ajuda sobre Priorizar proteção"
                     aria-describedby="tip-preferProtection"
                   >
                     i</button
                   ><span role="tooltip" id="tip-preferProtection"
-                    >Prefere Biblioteca à Sorte. Desligada, usa Sorte primeiro. A chance mínima ainda pode
-                    bloquear o lote.</span
+                    >Quando desativada, a prioridade é Sorte. A chance mínima da forja continua valendo.</span
                   ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Forjar auras
-                  <input aria-describedby="tip-auras" data-pref="auras" type="checkbox" /></label
+                ><input
+                  class="forge-switch"
+                  type="checkbox"
+                  id="forge-preferProtection"
+                  data-pref="preferProtection"
+                  role="switch"
+                  aria-describedby="tip-preferProtection"
+                />
+              </div>
+              <div class="forge-line">
+                <label for="forge-auras"
+                  ><span>Forjar auras</span
+                  ><small>Inclua auras na forja automática, mesmo sem usar o pergaminho.</small></label
                 ><span class="explain"
                   ><button
-                    type="button"
                     class="hint"
+                    type="button"
                     aria-label="Ajuda sobre Forjar auras"
                     aria-describedby="tip-auras"
                   >
                     i</button
                   ><span role="tooltip" id="tip-auras"
-                    >Usa auras épicas, lendárias e imortais respeitando o limite da forja. Exclui VIP e
-                    promocionais.</span
+                    >Usa auras épicas, lendárias e imortais até o teto da forja. Auras VIP e promocionais
+                    ficam de fora.</span
+                  ></span
+                ><input
+                  class="forge-switch"
+                  type="checkbox"
+                  id="forge-auras"
+                  data-pref="auras"
+                  role="switch"
+                  aria-describedby="tip-auras"
+                />
+              </div>
+            </div>
+            <div class="card">
+              <h3>Estratégias gerais</h3>
+              <span class="with-help"
+                ><label
+                  >Monitorar sem automações de consumo
+                  <input aria-describedby="tip-monitor" data-pref="monitor" type="checkbox" /></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Monitorar sem automações de consumo"
+                    aria-describedby="tip-monitor"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-monitor"
+                    >Com o bot ligado, mantém consultas de personagem e presets mesmo sem forja ou
+                    aprimoramento. Acompanhe a leitura em Monitor e finanças.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  >Reserva de ouro
+                  <input
+                    aria-describedby="tip-reserve"
+                    type="number"
+                    min="0"
+                    max="1000000000000"
+                    value="0"
+                    data-pref="reserve" /></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Reserva de ouro"
+                    aria-describedby="tip-reserve"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-reserve"
+                    >Quanto ouro manter após os gastos automáticos. Com 1.000 de reserva e 1.500 de saldo, o
+                    bot planeja gastar até 500. A forja usa um custo estimado.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  >Chance mínima da forja (%)
+                  <input
+                    aria-describedby="tip-minChance"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value="0"
+                    data-pref="minChance" /></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Chance mínima da forja (%)"
+                    aria-describedby="tip-minChance"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-minChance"
+                    >Chance mínima estimada para forjas de equipamento com roleta. Use 0 para ignorar o
+                    limite. Com limite positivo, a forja aguarda se faltar informação. Um pergaminho permitido
+                    pode completar a chance.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  >Doadores por aprimoramento
+                  <input
+                    aria-describedby="tip-batch"
+                    type="number"
+                    min="1"
+                    max="30"
+                    value="3"
+                    data-pref="batch" /></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Doadores por aprimoramento"
+                    aria-describedby="tip-batch"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-batch"
+                    >Quantidade máxima de doadores consumidos por aprimoramento, de 1 a 30. Um lote menor
+                    reduz o gasto por tentativa. O bot verifica o custo na prévia.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  ><input aria-describedby="tip-cheap" type="checkbox" data-pref="cheap" /> Forjar itens de
+                  menor nível primeiro</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Forjar itens de menor nível primeiro"
+                    aria-describedby="tip-cheap"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cheap"
+                    >Marcado, escolhe primeiro os itens de menor nível dentro do mesmo slot e raridade.
+                    Desmarcado, começa pelos de maior nível.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  ><input aria-describedby="tip-single" type="checkbox" data-pref="single" /> Filtrar gemas
+                  baixas em vez de combinar todas</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Filtrar gemas baixas em vez de combinar todas"
+                    aria-describedby="tip-single"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-single"
+                    >Ative também a fusão de gemas baixas na aba Gemas. Marcado, combina três pedras iguais
+                    por chamada, respeitando os tipos e o tier abaixo. Desmarcado, combina tudo em lote.</span
                   ></span
                 ></span
               >
-            </div>
-            <h4>Raridade de destino</h4>
-            <div class="budget-grid">
+              <div>
+                <span class="with-help"
+                  ><label><input aria-describedby="tip-ruby" type="checkbox" data-pref="ruby" /> Rubi</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Rubi"
+                      aria-describedby="tip-ruby"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-ruby"
+                      >Permite combinar rubis no modo filtrado até o tier de entrada escolhido. Se nenhum tipo
+                      estiver marcado, o modo filtrado fica pausado.</span
+                    ></span
+                  ></span
+                >
+                <span class="with-help"
+                  ><label
+                    ><input aria-describedby="tip-topaz" type="checkbox" data-pref="topaz" /> Topázio</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Topázio"
+                      aria-describedby="tip-topaz"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-topaz"
+                      >Permite combinar topázios no modo filtrado até o tier de entrada escolhido. Se nenhum
+                      tipo estiver marcado, o modo filtrado fica pausado.</span
+                    ></span
+                  ></span
+                >
+                <span class="with-help"
+                  ><label
+                    ><input aria-describedby="tip-sapphire" type="checkbox" data-pref="sapphire" />
+                    Safira</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Safira"
+                      aria-describedby="tip-sapphire"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-sapphire"
+                      >Permite combinar safiras no modo filtrado até o tier de entrada escolhido. Se nenhum
+                      tipo estiver marcado, o modo filtrado fica pausado.</span
+                    ></span
+                  ></span
+                >
+                <span class="with-help"
+                  ><label
+                    ><input aria-describedby="tip-amethyst" type="checkbox" data-pref="amethyst" />
+                    Ametista</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Ametista"
+                      aria-describedby="tip-amethyst"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-amethyst"
+                      >Permite combinar ametistas no modo filtrado até o tier de entrada escolhido. Se nenhum
+                      tipo estiver marcado, o modo filtrado fica pausado.</span
+                    ></span
+                  ></span
+                >
+                <span class="with-help"
+                  ><label
+                    ><input aria-describedby="tip-emerald" type="checkbox" data-pref="emerald" />
+                    Esmeralda</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Esmeralda"
+                      aria-describedby="tip-emerald"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-emerald"
+                      >Permite combinar esmeraldas no modo filtrado até o tier de entrada escolhido. Se nenhum
+                      tipo estiver marcado, o modo filtrado fica pausado.</span
+                    ></span
+                  ></span
+                >
+              </div>
               <span class="with-help"
                 ><label
-                  >Lendário
-                  <input aria-describedby="tip-protect_4" data-pref="protect_4" type="checkbox" /></label
+                  >Tier máximo de entrada
+                  <input
+                    aria-describedby="tip-tier"
+                    type="number"
+                    min="1"
+                    max="3"
+                    value="3"
+                    data-pref="tier" /></label
                 ><span class="explain"
                   ><button
                     type="button"
                     class="hint"
-                    aria-label="Ajuda sobre Lendário"
-                    aria-describedby="tip-protect_4"
+                    aria-label="Ajuda sobre Tier máximo de entrada"
+                    aria-describedby="tip-tier"
                   >
                     i</button
-                  ><span role="tooltip" id="tip-protect_4"
-                    >Permite Biblioteca para produzir um item de raridade Lendário.</span
-                  ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Imortal
-                  <input aria-describedby="tip-protect_6" data-pref="protect_6" type="checkbox" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Imortal"
-                    aria-describedby="tip-protect_6"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-protect_6"
-                    >Permite Biblioteca para produzir um item de raridade Imortal.</span
-                  ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Arcano
-                  <input aria-describedby="tip-protect_7" data-pref="protect_7" type="checkbox" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Arcano"
-                    aria-describedby="tip-protect_7"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-protect_7"
-                    >Permite Biblioteca para produzir um item de raridade Arcano.</span
-                  ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Celestial
-                  <input aria-describedby="tip-protect_8" data-pref="protect_8" type="checkbox" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Celestial"
-                    aria-describedby="tip-protect_8"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-protect_8"
-                    >Permite Biblioteca para produzir um item de raridade Celestial.</span
+                  ><span role="tooltip" id="tip-tier"
+                    >Maior nível que pode ser consumido no modo filtrado. 1 usa Lascas, 2 inclui Comuns e 3
+                    inclui Lapidadas para produzir Perfeitas.</span
                   ></span
                 ></span
               >
-            </div>
-            <h4>Tipos que podem usar Biblioteca</h4>
-            <div class="budget-grid">
+              <hr />
+              <strong>Alquimia automática</strong><br />
               <span class="with-help"
                 ><label
-                  >Arma
-                  <input
-                    aria-describedby="tip-protect_weapon"
-                    data-pref="protect_weapon"
-                    type="checkbox" /></label
+                  ><input
+                    aria-describedby="tip-autoAlchemyLevel"
+                    type="checkbox"
+                    data-pref="autoAlchemyLevel"
+                  />
+                  Subir nível usando ouro disponível</label
                 ><span class="explain"
                   ><button
                     type="button"
                     class="hint"
-                    aria-label="Ajuda sobre Arma"
-                    aria-describedby="tip-protect_weapon"
+                    aria-label="Ajuda sobre Subir nível usando ouro disponível"
+                    aria-describedby="tip-autoAlchemyLevel"
                   >
                     i</button
-                  ><span role="tooltip" id="tip-protect_weapon"
-                    >Autoriza proteção para este tipo quando sua forja estiver habilitada.</span
+                  ><span role="tooltip" id="tip-autoAlchemyLevel"
+                    >Quando a experiência estiver completa, paga o custo do próximo nível com o ouro acima da
+                    reserva. Funciona mesmo sem reciclagem automática.</span
                   ></span
                 ></span
-              ><span class="with-help"
+              ><br />
+              <span class="with-help"
                 ><label
-                  >Armadura
-                  <input
-                    aria-describedby="tip-protect_armor"
-                    data-pref="protect_armor"
-                    type="checkbox" /></label
+                  ><input aria-describedby="tip-recycle" type="checkbox" data-pref="recycle" /> Reciclar
+                  definitivamente 1 item por ciclo (mín. 30 s)</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Reciclar definitivamente 1 item por ciclo (mín. 30 s)"
+                    aria-describedby="tip-recycle"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-recycle"
+                    >Destrói um equipamento elegível de menor nível por ciclo, com intervalo mínimo de 30
+                    segundos. Escolha os slots e a raridade antes de ativar. A reciclagem pausa com a
+                    experiência cheia.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  >Raridade máxima para reciclar
+                  <select aria-describedby="tip-recycleMax" data-pref="recycleMax">
+                    <option value="0">Comum</option>
+                    <option value="1">Incomum</option>
+                    <option value="2">Raro</option>
+                    <option value="3">Épico e Evento</option>
+                    <option value="4">Lendário</option>
+                    <option value="6">Imortal</option>
+                  </select></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Raridade máxima para reciclar"
+                    aria-describedby="tip-recycleMax"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-recycleMax"
+                    >Consome até a raridade selecionada. Itens de Evento contam como Épicos. Marque como
+                    favorito o que quiser preservar.</span
+                  ></span
+                ></span
+              ><br />
+              <span class="with-help"
+                ><label
+                  ><input aria-describedby="tip-recycle_armor" type="checkbox" data-pref="recycle_armor" />
+                  Armadura</label
                 ><span class="explain"
                   ><button
                     type="button"
                     class="hint"
                     aria-label="Ajuda sobre Armadura"
-                    aria-describedby="tip-protect_armor"
+                    aria-describedby="tip-recycle_armor"
                   >
                     i</button
-                  ><span role="tooltip" id="tip-protect_armor"
-                    >Autoriza proteção para este tipo quando sua forja estiver habilitada.</span
+                  ><span role="tooltip" id="tip-recycle_armor"
+                    >Permite destruir armaduras dentro do limite de raridade. Itens equipados, favoritos, com
+                    gemas, sigilos ou em presets são preservados.</span
                   ></span
                 ></span
-              ><span class="with-help"
+              >
+              <span class="with-help"
                 ><label
-                  >Capacete
-                  <input
-                    aria-describedby="tip-protect_helmet"
-                    data-pref="protect_helmet"
-                    type="checkbox" /></label
+                  ><input aria-describedby="tip-recycle_helmet" type="checkbox" data-pref="recycle_helmet" />
+                  Elmo</label
                 ><span class="explain"
                   ><button
                     type="button"
                     class="hint"
-                    aria-label="Ajuda sobre Capacete"
-                    aria-describedby="tip-protect_helmet"
+                    aria-label="Ajuda sobre Elmo"
+                    aria-describedby="tip-recycle_helmet"
                   >
                     i</button
-                  ><span role="tooltip" id="tip-protect_helmet"
-                    >Autoriza proteção para este tipo quando sua forja estiver habilitada.</span
+                  ><span role="tooltip" id="tip-recycle_helmet"
+                    >Permite destruir elmos dentro do limite de raridade. Itens equipados, favoritos, com
+                    gemas, sigilos ou em presets são preservados.</span
                   ></span
                 ></span
-              ><span class="with-help"
+              >
+              <span class="with-help"
                 ><label
-                  >Anel
-                  <input
-                    aria-describedby="tip-protect_ring"
-                    data-pref="protect_ring"
-                    type="checkbox" /></label
+                  ><input aria-describedby="tip-recycle_weapon" type="checkbox" data-pref="recycle_weapon" />
+                  Arma</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Arma"
+                    aria-describedby="tip-recycle_weapon"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-recycle_weapon"
+                    >Permite destruir armas dentro do limite de raridade. Itens equipados, favoritos, com
+                    gemas, sigilos ou em presets são preservados.</span
+                  ></span
+                ></span
+              >
+              <span class="with-help"
+                ><label
+                  ><input aria-describedby="tip-recycle_ring" type="checkbox" data-pref="recycle_ring" />
+                  Anel</label
                 ><span class="explain"
                   ><button
                     type="button"
                     class="hint"
                     aria-label="Ajuda sobre Anel"
-                    aria-describedby="tip-protect_ring"
+                    aria-describedby="tip-recycle_ring"
                   >
                     i</button
-                  ><span role="tooltip" id="tip-protect_ring"
-                    >Autoriza proteção para este tipo quando sua forja estiver habilitada.</span
-                  ></span
-                ></span
-              ><span class="with-help"
-                ><label
-                  >Aura
-                  <input
-                    aria-describedby="tip-protect_cosmetic"
-                    data-pref="protect_cosmetic"
-                    type="checkbox" /></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Aura"
-                    aria-describedby="tip-protect_cosmetic"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-protect_cosmetic"
-                    >Autoriza proteção para este tipo quando sua forja estiver habilitada.</span
+                  ><span role="tooltip" id="tip-recycle_ring"
+                    >Permite destruir anéis dentro do limite de raridade. Itens equipados, favoritos, com
+                    gemas, sigilos ou em presets são preservados.</span
                   ></span
                 ></span
               >
             </div>
-            <hr />
-            <h3>Estratégias gerais</h3>
-            <span class="with-help"
-              ><label
-                >Monitorar sem automações de consumo
-                <input aria-describedby="tip-monitor" data-pref="monitor" type="checkbox" /></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Monitorar sem automações de consumo"
-                  aria-describedby="tip-monitor"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-monitor"
-                  >Com o bot ligado, mantém consultas de personagem e presets mesmo sem forja ou
-                  aprimoramento. Acompanhe a leitura em Monitor e finanças.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                >Reserva de ouro
-                <input
-                  aria-describedby="tip-reserve"
-                  type="number"
-                  min="0"
-                  max="1000000000000"
-                  value="0"
-                  data-pref="reserve" /></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Reserva de ouro"
-                  aria-describedby="tip-reserve"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-reserve"
-                  >Quanto ouro manter após os gastos automáticos. Com 1.000 de reserva e 1.500 de saldo, o bot
-                  planeja gastar até 500. A forja usa um custo estimado.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                >Chance mínima da forja (%)
-                <input
-                  aria-describedby="tip-minChance"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value="0"
-                  data-pref="minChance" /></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Chance mínima da forja (%)"
-                  aria-describedby="tip-minChance"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-minChance"
-                  >Chance mínima estimada para forjas de equipamento com roleta. Use 0 para ignorar o limite.
-                  Com limite positivo, a forja aguarda se faltar informação. Um pergaminho permitido pode
-                  completar a chance.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                >Doadores por aprimoramento
-                <input
-                  aria-describedby="tip-batch"
-                  type="number"
-                  min="1"
-                  max="30"
-                  value="3"
-                  data-pref="batch" /></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Doadores por aprimoramento"
-                  aria-describedby="tip-batch"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-batch"
-                  >Quantidade máxima de doadores consumidos por aprimoramento, de 1 a 30. Um lote menor reduz
-                  o gasto por tentativa. O bot verifica o custo na prévia.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-cheap" type="checkbox" data-pref="cheap" /> Forjar itens de
-                menor nível primeiro</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Forjar itens de menor nível primeiro"
-                  aria-describedby="tip-cheap"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-cheap"
-                  >Marcado, escolhe primeiro os itens de menor nível dentro do mesmo slot e raridade.
-                  Desmarcado, começa pelos de maior nível.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-single" type="checkbox" data-pref="single" /> Filtrar gemas
-                baixas em vez de combinar todas</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Filtrar gemas baixas em vez de combinar todas"
-                  aria-describedby="tip-single"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-single"
-                  >Ative também a fusão de gemas baixas na aba Gemas. Marcado, combina três pedras iguais por
-                  chamada, respeitando os tipos e o tier abaixo. Desmarcado, combina tudo em lote.</span
-                ></span
-              ></span
-            >
-            <div>
-              <span class="with-help"
-                ><label><input aria-describedby="tip-ruby" type="checkbox" data-pref="ruby" /> Rubi</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Rubi"
-                    aria-describedby="tip-ruby"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-ruby"
-                    >Permite combinar rubis no modo filtrado até o tier de entrada escolhido. Se nenhum tipo
-                    estiver marcado, o modo filtrado fica pausado.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-topaz" type="checkbox" data-pref="topaz" /> Topázio</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Topázio"
-                    aria-describedby="tip-topaz"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-topaz"
-                    >Permite combinar topázios no modo filtrado até o tier de entrada escolhido. Se nenhum
-                    tipo estiver marcado, o modo filtrado fica pausado.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-sapphire" type="checkbox" data-pref="sapphire" />
-                  Safira</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Safira"
-                    aria-describedby="tip-sapphire"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-sapphire"
-                    >Permite combinar safiras no modo filtrado até o tier de entrada escolhido. Se nenhum tipo
-                    estiver marcado, o modo filtrado fica pausado.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-amethyst" type="checkbox" data-pref="amethyst" />
-                  Ametista</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Ametista"
-                    aria-describedby="tip-amethyst"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-amethyst"
-                    >Permite combinar ametistas no modo filtrado até o tier de entrada escolhido. Se nenhum
-                    tipo estiver marcado, o modo filtrado fica pausado.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-emerald" type="checkbox" data-pref="emerald" />
-                  Esmeralda</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Esmeralda"
-                    aria-describedby="tip-emerald"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-emerald"
-                    >Permite combinar esmeraldas no modo filtrado até o tier de entrada escolhido. Se nenhum
-                    tipo estiver marcado, o modo filtrado fica pausado.</span
-                  ></span
-                ></span
-              >
-            </div>
-            <span class="with-help"
-              ><label
-                >Tier máximo de entrada
-                <input
-                  aria-describedby="tip-tier"
-                  type="number"
-                  min="1"
-                  max="3"
-                  value="3"
-                  data-pref="tier" /></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Tier máximo de entrada"
-                  aria-describedby="tip-tier"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-tier"
-                  >Maior nível que pode ser consumido no modo filtrado. 1 usa Lascas, 2 inclui Comuns e 3
-                  inclui Lapidadas para produzir Perfeitas.</span
-                ></span
-              ></span
-            >
-            <hr />
-            <strong>Alquimia automática</strong><br />
-            <span class="with-help"
-              ><label
-                ><input
-                  aria-describedby="tip-autoAlchemyLevel"
-                  type="checkbox"
-                  data-pref="autoAlchemyLevel"
-                />
-                Subir nível usando ouro disponível</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Subir nível usando ouro disponível"
-                  aria-describedby="tip-autoAlchemyLevel"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-autoAlchemyLevel"
-                  >Quando a experiência estiver completa, paga o custo do próximo nível com o ouro acima da
-                  reserva. Funciona mesmo sem reciclagem automática.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-recycle" type="checkbox" data-pref="recycle" /> Reciclar
-                definitivamente 1 item por ciclo (mín. 30 s)</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Reciclar definitivamente 1 item por ciclo (mín. 30 s)"
-                  aria-describedby="tip-recycle"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycle"
-                  >Destrói um equipamento elegível de menor nível por ciclo, com intervalo mínimo de 30
-                  segundos. Escolha os slots e a raridade antes de ativar. A reciclagem pausa com a
-                  experiência cheia.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                >Raridade máxima para reciclar
-                <select aria-describedby="tip-recycleMax" data-pref="recycleMax">
-                  <option value="0">Comum</option>
-                  <option value="1">Incomum</option>
-                  <option value="2">Raro</option>
-                  <option value="3">Épico e Evento</option>
-                  <option value="4">Lendário</option>
-                  <option value="6">Imortal</option>
-                </select></label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Raridade máxima para reciclar"
-                  aria-describedby="tip-recycleMax"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycleMax"
-                  >Consome até a raridade selecionada. Itens de Evento contam como Épicos. Marque como
-                  favorito o que quiser preservar.</span
-                ></span
-              ></span
-            ><br />
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-recycle_armor" type="checkbox" data-pref="recycle_armor" />
-                Armadura</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Armadura"
-                  aria-describedby="tip-recycle_armor"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycle_armor"
-                  >Permite destruir armaduras dentro do limite de raridade. Itens equipados, favoritos, com
-                  gemas, sigilos ou em presets são preservados.</span
-                ></span
-              ></span
-            >
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-recycle_helmet" type="checkbox" data-pref="recycle_helmet" />
-                Elmo</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Elmo"
-                  aria-describedby="tip-recycle_helmet"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycle_helmet"
-                  >Permite destruir elmos dentro do limite de raridade. Itens equipados, favoritos, com gemas,
-                  sigilos ou em presets são preservados.</span
-                ></span
-              ></span
-            >
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-recycle_weapon" type="checkbox" data-pref="recycle_weapon" />
-                Arma</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Arma"
-                  aria-describedby="tip-recycle_weapon"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycle_weapon"
-                  >Permite destruir armas dentro do limite de raridade. Itens equipados, favoritos, com gemas,
-                  sigilos ou em presets são preservados.</span
-                ></span
-              ></span
-            >
-            <span class="with-help"
-              ><label
-                ><input aria-describedby="tip-recycle_ring" type="checkbox" data-pref="recycle_ring" />
-                Anel</label
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Anel"
-                  aria-describedby="tip-recycle_ring"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-recycle_ring"
-                  >Permite destruir anéis dentro do limite de raridade. Itens equipados, favoritos, com gemas,
-                  sigilos ou em presets são preservados.</span
-                ></span
-              ></span
-            >
           </div>
         </section>
         <section id="inventario">

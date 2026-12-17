@@ -1,3 +1,9 @@
+# Rift Auto 4.0.0-beta.2
+
+- Em Orçamento e estratégias, a proteção da forja agora tem controles próprios para raridades, itens e prioridade. A forja de auras fica em uma linha separada.
+- As opções selecionadas ganham destaque e a grade se adapta à largura disponível. As preferências salvas e as regras de consumo permanecem iguais.
+- README simplificado com instruções de instalação, configuração e atualização.
+
 # Rift Auto 4.0.0-beta.1
 
 - O limite de forja passa a indicar o resultado máximo. Raro consome apenas Comuns e Incomuns. Para usar Arcanos, selecione Celestial. Revise o limite após atualizar.
