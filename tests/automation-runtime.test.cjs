@@ -223,3 +223,91 @@ test("uma resposta 401 interrompe o ciclo de atributos sem avançar o índice", 
   assert.equal(state.statRoundRobinIndex, 0);
   assert.equal(locks.isUpgradingStats, false);
 });
+
+test("automação sem RiftRoutes corresponde aos 20 contratos da página em outro contexto", async () => {
+  const isolated = manifest.content_scripts.find((entry) => entry.js.includes("automation.js"));
+  assert.ok(!isolated.js.includes("routes.js"));
+  const page = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "routes.js"), "utf8"), page);
+  const { run, ctx, sent } = fixture();
+  for (const [type, command] of Object.entries(page.RiftRoutes.commands)) {
+    if (command.poll) continue;
+    await run.request(ctx, 1, command.op);
+    assert.equal(sent.at(-1).type, type);
+    assert.equal(sent.at(-1).expected, command.resultType);
+  }
+  assert.equal(sent.length, 20);
+});
+
+test("consultas periódicas não entram na fila que aguarda respostas por ID", async () => {
+  const { run, ctx, sent } = fixture();
+  await assert.rejects(run.request(ctx, 1, "POLL_CHARACTER"), /inválido/);
+  assert.equal(sent.length, 0);
+});
+
+test("forja atravessa a ponte isolada e recebe a resposta do hook sem compartilhar globais", async () => {
+  const { window, ctx, state, locks, reserved } = fixture();
+  state.autoFuse = true;
+  state.fuseSlotsEnabled.armor = true;
+  state.lastCharacterSnapshot.items = ["a", "b", "c"].map((id) => ({
+    id,
+    slot: "armor",
+    rarity: 0,
+    itemLevel: 1
+  }));
+  const calls = [];
+  let receive, reply;
+  class XHR {
+    open() {}
+    send() {}
+    setRequestHeader() {}
+  }
+  const game = {
+    location: new URL("https://riftstream.com.br/"),
+    addEventListener: (type, fn) => {
+      if (type === "message") receive = fn;
+    },
+    postMessage: (msg) => {
+      if (msg.type === "RIFTSTREAM_FUSE_RESULT") reply(msg);
+    },
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return Response.json({ success: true, character: { items: [], gold: 90 } });
+    }
+  };
+  const page = vm.createContext({
+    window: game,
+    XMLHttpRequest: XHR,
+    URL,
+    console,
+    setTimeout,
+    clearTimeout
+  });
+  for (const file of manifest.content_scripts.find((e) => e.world === "MAIN").js) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), page);
+  }
+  await game.fetch(page.RiftRoutes.resolve({ type: "RIFTSTREAM_POLL_CHARACTER" }).url, {
+    headers: { Authorization: "Bearer test" }
+  });
+  ctx.postAndWait = (type, expected, extra, timeoutMs, epoch) =>
+    new Promise((resolve) => {
+      reply = (msg) => {
+        assert.equal(msg.type, expected);
+        state.lastCharacterSnapshot = msg.body.character;
+        resolve(msg);
+      };
+      receive({
+        source: game,
+        origin: game.location.origin,
+        data: { ...extra, type, timeoutMs, epoch, requestId: "test-1" }
+      });
+    });
+  ctx.isEpochCurrent = (epoch) => epoch === 0;
+  await window.RiftStreamFusion.runForgeLoop(0, ctx, locks);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].init.method, "POST");
+  assert.ok(calls[1].url.endsWith("/api/me/items/fuse"));
+  assert.deepEqual(JSON.parse(calls[1].init.body).itemIds, ["a", "b", "c"]);
+  assert.equal(reserved.size, 0);
+  assert.equal(locks.isForging, false);
+});

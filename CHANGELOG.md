@@ -1,3 +1,9 @@
+# Rift Auto 3.6.6
+
+- Corrige a interrupção da forja e de outras automações quando o catálogo RiftRoutes está indisponível no contexto isolado.
+- Mantém a validação dos comandos no hook e os nomes em português no histórico. O log de depuração da automação identifica cada operação pelo código do comando.
+- Após atualizar, recarregue todas as abas do jogo antes de religar o bot.
+
 # Rift Auto 3.6.5
 
 - Compartilha travas, rotação de candidatos, tratamento HTTP e logs entre automações.

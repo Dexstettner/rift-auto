@@ -33,7 +33,7 @@
   }
 
   /**
-   * Usa o contrato do catálogo e interrompe resultados obsoletos antes de atualizar os ciclos.
+   * Correlaciona mensagens no contexto isolado. O hook valida o comando e resolve a rota no contexto MAIN.
    * @param {object} ctx Contexto da automação.
    * @param {number} epoch Sessão de origem.
    * @param {string} op Comando sem prefixo.
@@ -42,25 +42,26 @@
    * @returns {Promise<object>} Resultado com ok falso em cancelamento ou falha.
    */
   async function request(ctx, epoch, op, extra = {}, timeout = 10000) {
+    if (typeof op !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(op) || op.startsWith("POLL_")) {
+      throw Error("Comando de automação inválido");
+    }
     const type = "RIFTSTREAM_" + op;
-    const { commands, history } = globalThis.RiftRoutes;
-    const route = commands[type];
-    if (!route?.resultType) throw Error("Comando de automação inválido");
-    const label = history[route.metric][0];
+    // As respostas de forja e atributos omitem o prefixo TRIGGER_.
+    const resultType = "RIFTSTREAM_" + op.replace(/^TRIGGER_/, "") + "_RESULT";
     if (!ctx.isEpochCurrent(epoch)) return { ok: false, aborted: true };
-    const result = await ctx.postAndWait(type, route.resultType, extra, timeout, epoch);
+    const result = await ctx.postAndWait(type, resultType, extra, timeout, epoch);
     if (!ctx.isEpochCurrent(epoch)) return { ...result, ok: false, aborted: true };
     if (ctx.checkUnauthorizedResult(result) || result.aborted) return { ...result, ok: false, aborted: true };
     if (!result.ok || result.error || result.outcomeUnknown) {
       ctx.logError(
-        label,
+        op,
         result.outcomeUnknown ? "Resultado incerto" : "Falha",
         result.status,
         result.error || result.body?.message
       );
       return { ...result, ok: false };
     }
-    ctx.logInfo(label, "HTTP", result.status);
+    ctx.logInfo(op, "HTTP", result.status);
     return result;
   }
 

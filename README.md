@@ -1,12 +1,14 @@
-# Rift Auto 3.6.5
+# Rift Auto 3.6.6
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.5. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.6. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
+
+O script isolado monta os nomes das mensagens sem acessar o catálogo da página. O hook em `MAIN` valida os comandos e escolhe os endpoints. Recarregue todas as abas do jogo após atualizar para encerrar os scripts da versão anterior.
 
 O módulo `automation.js` controla as travas, a rotação de candidatos e a resposta das chamadas. A forja monta um lote por vez em `fusion.js`. O planejamento e a validação antes do envio consultam o saldo disponível em `planner.js`.
 
@@ -139,4 +141,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.5 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.6 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.

@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 
 function loadModules(files) {
   const context = vm.createContext({ window: {}, document: { hidden: false, hasFocus: () => true } });
-  for (const file of ["routes.js", "automation.js", "planner.js", ...files]) {
+  for (const file of ["automation.js", "planner.js", ...files]) {
     new vm.Script(fs.readFileSync(path.join(root, file), "utf8"), { filename: file }).runInContext(context);
   }
   return context.window;

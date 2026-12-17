@@ -35,7 +35,7 @@ function load(files, extras = {}) {
       )
     )
   ) {
-    files = [...new Set(["routes.js", "automation.js", "planner.js", ...files])];
+    files = [...new Set(["automation.js", "planner.js", ...files])];
   }
   for (const file of files)
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), ctx, { filename: file });
