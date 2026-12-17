@@ -56,9 +56,10 @@
           state.statRoundRobinIndex
         );
         if (!candidate) break;
-        const amount = state.options?.reserve ? 1 : UPGRADE_AMOUNT;
+        const amount = state.options?.reserve || state.options?.conservative ? 1 : UPGRADE_AMOUNT;
         const result = await request(ctx, epoch, "TRIGGER_STAT_UPGRADE", {
           stat: candidate.stat,
+          price: candidate.cost,
           payload: { amount },
           seq: state.snapshotSeq
         });

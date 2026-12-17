@@ -7,6 +7,32 @@
   const { supportsRarityForSlot, normalizeFusionRarity, normalizeScrollRarity } =
     window.RiftStreamHelpersCore;
 
+  /** @param {object} item Consumível. @returns {boolean} Proteção exclusiva da forja. */
+  function library(item) {
+    return (
+      item?.kind === "luckscroll" &&
+      item.slot === "consumable" &&
+      (Number(item.look) === 3 || item.name?.trim?.().toLowerCase() === "pergaminho da biblioteca")
+    );
+  }
+  /** @param {object} state Estado local. @param {number} rarity Origem. @param {string} slot Tipo. @returns {boolean} Seleção explícita por destino e peça. */
+  function enabled(state, rarity, slot) {
+    const o = state.options,
+      target = window.RiftStreamHelpersCore.forgeTarget(rarity, slot);
+    return !!(o?.library && target >= 4 && o["protect_" + target] && o["protect_" + slot]);
+  }
+  /** @param {object} snap Personagem. @param {object} ctx Contexto. @returns {object|undefined} Pergaminho livre. */
+  function shield(snap, ctx) {
+    return (Array.isArray(snap) ? snap : [...(snap.items || []), ...(snap.consumables || [])]).find(
+      (i) =>
+        library(i) &&
+        i.id &&
+        !i.favorite &&
+        !i.equipped &&
+        Number(i.count ?? i.quantity ?? 1) > 0 &&
+        !ctx.isItemUnavailable(i.id)
+    );
+  }
   /**
    * Identifica a configuração de Pergaminho de Sorte correspondente a um item do inventário.
    * @param {Object} item Item do inventário ou consumível.
@@ -15,6 +41,7 @@
   function resolveLuckScrollConfig(item) {
     if (!item || typeof item !== "object") return null;
 
+    if (library(item) || Number(item.look) >= 3 || Number(item.bonus) < 0) return null;
     const lowerName = typeof item.name === "string" ? item.name.trim().toLowerCase() : "";
     const isScrollKindOrSlot =
       item.kind === "luckscroll" || lowerName.includes("pergaminho") || lowerName.includes("scroll");
@@ -175,6 +202,9 @@
 
   window.RiftStreamHelpersScrolls = {
     resolveLuckScrollConfig,
+    library,
+    enabled,
+    shield,
     extractAvailableScrollPool,
     pickScrollFromPool,
     getAllowedScrollForItemFusion,

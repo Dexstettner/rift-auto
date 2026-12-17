@@ -39,7 +39,7 @@
       Number.isInteger(rarity) &&
       rarity >= MIN_RARITY &&
       rarity <= MAX_RARITY &&
-      (slot == null || EQUIPMENT_SLOTS.includes(slot))
+      (slot == null || EQUIPMENT_SLOTS.includes(slot) || (slot === "cosmetic" && [3, 4, 6].includes(rarity)))
     );
   }
 
@@ -86,7 +86,11 @@
       if (typeof fallback === "boolean") settings[key] = value === true;
       else if (typeof fallback === "number") {
         settings[key] =
-          key === "minScrollRarity" ? normalizeScrollRarity(value) : clampRarity(value, fallback);
+          key === "maxFuseRarity"
+            ? forgeLimit(value)
+            : key === "minScrollRarity"
+              ? normalizeScrollRarity(value)
+              : clampRarity(value, fallback);
       } else {
         settings[key] = Object.fromEntries(
           Object.entries(fallback).map(([name, initial]) => [
@@ -168,6 +172,23 @@
     );
   }
 
+  /** @param {object} i Candidato à forja. @returns {boolean} Auras válidas ficam restritas à forja. */
+  function forgeable(i) {
+    return (
+      safeDonor(i) ||
+      Boolean(
+        i?.id &&
+        i.slot === "cosmetic" &&
+        [3, 4, 6].includes(i.rarity) &&
+        i.kind &&
+        !["vipaura", "promoaura"].includes(i.kind) &&
+        !i.equipped &&
+        !i.favorite &&
+        !i.passive &&
+        (!i.gems || (Array.isArray(i.gems) && !i.gems.length))
+      )
+    );
+  }
   /** @param {number} r Entrada normalizada. @param {string} slot Slot. @returns {number|null} Saída suportada. */
   function forgeTarget(r, slot) {
     if (!supportsRarityForSlot(r, slot)) return null;
@@ -175,14 +196,36 @@
     return [1, 2, 3, 4, 6, 4, 7][r] ?? null;
   }
 
+  /** @param {unknown} value Teto de saída salvo. @returns {number} Zero suspende. Evento legado equivale ao destino Lendário. */
+  function forgeLimit(value) {
+    const limit = typeof value === "string" && /^[0-8]$/.test(value) ? Number(value) : value;
+    if (!Number.isInteger(limit) || limit < 0 || limit > 8) return 0;
+    return limit === 5 ? 4 : limit;
+  }
+  /** @param {number} input Origem do lote. @param {string} slot Tipo. @param {unknown} limit Teto de saída.
+   * @returns {boolean} Confere o destino real, inclusive os saltos de Lendário a Imortal. */
+  function withinForgeLimit(input, slot, limit) {
+    const target = forgeTarget(input, slot);
+    return Number.isInteger(target) && target > input && target <= forgeLimit(limit);
+  }
+  /** @param {object} item Peça observada. @param {unknown} limit Teto de saída. @returns {number|null} Grupo autorizado ou bloqueio. */
+  function forgeBucket(item, limit) {
+    if (!forgeable(item) || !Number.isInteger(item.rarity)) return null;
+    const r = normalizeFusionRarity(item.rarity, item.slot);
+    return withinForgeLimit(r, item.slot, limit) ? r : null;
+  }
   /** @param {object} data Resposta da tentativa. @returns {string} Resultado da roleta. */
   function outcome(data) {
-    if (data?.success === false) return "perda";
+    if (data?.success === false) return data.itemsKept === true ? "protegida" : "perda";
     return data?.success === true || data?.result ? "sucesso" : "indeterminado";
   }
   window.RiftStreamHelpersCore = {
     safeDonor,
+    forgeable,
     forgeTarget,
+    forgeBucket,
+    forgeLimit,
+    withinForgeLimit,
     outcome,
     clampRarity,
     normalizeScrollRarity,

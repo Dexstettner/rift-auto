@@ -13,6 +13,12 @@
     if (a.name === "rift-expire") cleanup();
   });
   api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.channel === "rift-ledger" && sender.id === api.runtime.id && sender.tab) {
+      const run = ledgerQueue.then(() => ledger(msg));
+      ledgerQueue = run.catch(() => undefined);
+      run.then(reply, () => reply({ ok: false, error: "Controle de gastos indisponível" }));
+      return true;
+    }
     if (msg?.channel !== "rift-history" || sender.id !== api.runtime.id || !sender.tab) return;
     const row = normalize(msg.event);
     if (!row) return;
@@ -30,6 +36,51 @@
   });
   cleanup();
 
+  // Uma fila por perfil serializa reservas de todas as abas, inclusive no Firefox.
+  let ledgerQueue = Promise.resolve();
+  /** @param {object} msg Leitura de saldo ou reserva de uma tentativa.
+   * @returns {Promise<object>} Autorização persistida antes do envio ao jogo. */
+  async function ledger(msg) {
+    const area = api.storage.local;
+    const { advanced: o = {}, riftLedger: book = { hours: [] } } = await area.get(["advanced", "riftLedger"]);
+    const now = Date.now(),
+      hour = 3600000,
+      start = new Date(now).setMinutes(0, 0, 0);
+    book.hours = book.hours.filter((h) => h.at > start - 168 * hour);
+    let row = book.hours.find((h) => h.at === start);
+    if (!row) {
+      row = { at: start, income: 0, spent: 0, gold: 0, items: 0, gems: 0, scrolls: 0 };
+      book.hours.push(row);
+    }
+    if (msg.action === "balance") {
+      if (!Number.isFinite(msg.gold) || msg.gold < 0 || typeof msg.owner !== "string")
+        throw Error("Saldo inválido");
+      const last = book.last;
+      if (last?.owner === msg.owner && now - last.at < 300000) {
+        const delta = msg.gold - last.gold;
+        row[delta < 0 ? "spent" : "income"] += Math.abs(delta);
+      }
+      book.last = { owner: msg.owner.slice(0, 100), gold: msg.gold, at: now };
+    } else {
+      if (msg.action !== "reserve" || !o.conservative) return { ok: false, error: "Configuração alterada" };
+      const period = [1, 6, 24].includes(o.period) ? o.period : 1;
+      const boundary = new Date(now);
+      boundary.setHours(Math.floor(boundary.getHours() / period) * period, 0, 0, 0);
+      const used = book.hours.filter((h) => h.at >= boundary.getTime());
+      const labels = { gold: "ouro", items: "equipamentos", gems: "gemas", scrolls: "pergaminhos" };
+      for (const [key, label] of Object.entries(labels)) {
+        const value = msg.units[key],
+          cap = o["cap_" + key] ?? 0;
+        if (!Number.isFinite(value) || value < 0)
+          return { ok: false, error: "Custo desconhecido em " + label };
+        if (!Number.isSafeInteger(cap) || cap < 0 || used.reduce((n, h) => n + h[key], 0) + value > cap)
+          return { ok: false, error: "Limite do período atingido para " + label };
+        row[key] += value;
+      }
+    }
+    await area.set({ riftLedger: book });
+    return { ok: true };
+  }
   // Só protege abas do jogo que o próprio serviço marcou. Preserva decisões anteriores do usuário.
   if (!api.tabs || !api.storage?.session) return;
   const session = api.storage.session;

@@ -111,6 +111,7 @@
           if (!gem) break;
           const result = await request(ctx, epoch, "LOW_EXECUTE", {
             payload: { type: gem.type, tier: gem.tier },
+            price: gem.combineCost,
             seq: state.snapshotSeq
           });
           if (!result.ok || !state.lastCharacterSnapshot) break;
@@ -122,13 +123,19 @@
       const preview = await request(ctx, epoch, "GEM_COMBINE_ALL_PREVIEW");
       if (!preview.ok || !active() || state.options?.single || seq !== state.snapshotSeq) return;
       const { cost, merges, canAfford } = preview.body ?? {};
-      if (!canAfford || !Number.isFinite(merges) || merges <= 0 || !window.RiftPlan.canSpend(state, cost))
+      if (!canAfford || !Number.isFinite(merges) || merges <= 0 || !window.RiftPlan.canSpend(state, cost)) {
+        window.RiftControl?.reason(
+          "low",
+          merges > 0 ? "Saldo ou reserva insuficiente" : "Nenhuma combinação na prévia"
+        );
         return;
-      await request(ctx, epoch, "GEM_COMBINE_ALL_EXECUTE", { cost, seq });
+      }
+      await request(ctx, epoch, "GEM_COMBINE_ALL_EXECUTE", { cost, seq, units: merges * 3 });
     });
   }
 
   window.RiftStreamGemsLow = {
+    shouldPreviewLowGems,
     runGemCombineAll
   };
 })();

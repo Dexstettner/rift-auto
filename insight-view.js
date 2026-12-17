@@ -2,10 +2,10 @@
 (() => {
   const el = (id) => document.getElementById(id);
   const H = globalThis.RiftHistory;
-  const keys = ["ok", "error", "loss"];
-  const labels = { ok: "Sucessos", error: "Erros", loss: "Perdas na roleta" };
+  const keys = ["ok", "error", "loss", "kept"];
+  const labels = { ok: "Sucessos", error: "Erros", kept: "Falhas protegidas", loss: "Perdas na roleta" };
   const format = (n) => n.toLocaleString("pt-BR");
-  const total = (c) => c.ok + c.error + c.loss;
+  const total = (c) => c.ok + c.error + c.loss + (c.kept || 0);
   const date = (ms) =>
     new Date(ms).toLocaleString("pt-BR", {
       day: "2-digit",
@@ -31,7 +31,7 @@
   /** @param {object} c Totais. @param {boolean} roll Há roleta. @returns {string} Rótulo da barra. */
   function description(c, roll) {
     return keys
-      .filter((k) => roll || k !== "loss")
+      .filter((k) => (k === "kept" ? c.kept : roll || k !== "loss"))
       .map((k) => labels[k] + " " + format(c[k]))
       .join(" · ");
   }
@@ -104,7 +104,7 @@
    * @returns {string} Frequências observadas nas roletas resolvidas.
    */
   function forgeRates(c) {
-    const resolved = c.ok + c.loss;
+    const resolved = c.ok + c.loss + (c.kept || 0);
     if (!resolved) return "Nenhuma roleta concluída";
     return (
       format(resolved) +
@@ -112,7 +112,8 @@
       percent(c.ok, resolved) +
       " de sucesso · " +
       percent(c.loss, resolved) +
-      " de perda"
+      " de perda" +
+      (c.kept ? " · " + percent(c.kept, resolved) + " protegidas" : "")
     );
   }
 
@@ -151,7 +152,7 @@
     el("lastOperation").textContent = last ? H.routes[last.op][0] : "—";
     const outcome = el("lastOutcome");
     outcome.textContent = last
-      ? { ok: "Sucesso", error: "Erro", loss: "Perda na roleta" }[last.result] +
+      ? { ok: "Sucesso", error: "Erro", kept: "Falha protegida", loss: "Perda na roleta" }[last.result] +
         " · " +
         (last.status ? "HTTP " + last.status : "Sem HTTP")
       : "—";

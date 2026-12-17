@@ -57,8 +57,14 @@
             : input.unknown === true
               ? reasons.unknown
               : "Erro HTTP");
-    } else if (rolls(op) && input.lost === true) result = "loss";
+    } else if (rolls(op) && input.lost === true)
+      result = input.kept === true && op === "HIGH_FORGE" ? "kept" : "loss";
     const row = { at: now, op, status, ms: Math.round(input.ms), result, reason };
+    if (rolls(op) && result !== "error") {
+      if (Number.isFinite(input.chance) && input.chance >= 0 && input.chance < 1) row.chance = input.chance;
+      if (op === "HIGH_FORGE" && (input.shield === true || result === "kept")) row.shield = true;
+      if (result === "kept" && [3, 4].includes(input.materials)) row.materials = input.materials;
+    }
     if (op === "POLL_CHARACTER") {
       for (const key of ["gapMs", "delayMs"]) {
         const value = input[key];
@@ -94,21 +100,21 @@
       if (filter !== "all" && filter !== op && filter !== (legacy ? "write" : routes[op][2])) continue;
       events.push(row.op === op ? row : { ...row, op, legacyForge: legacy });
       const result = row.result;
-      totals[result]++;
+      totals[result] = (totals[result] || 0) + 1;
       const roll = rolls(op) || result === "loss";
       eligible ||= roll;
       if (total >= max) continue;
       total++;
       duration += row.ms;
-      counts[result]++;
+      counts[result] = (counts[result] || 0) + 1;
       let group = groups.get(op);
       if (!group) {
         group = { ok: 0, error: 0, loss: 0 };
         groups.set(op, group);
       }
-      group[result]++;
+      group[result] = (group[result] || 0) + 1;
       const bucket = buckets[count - 1 - Math.floor((now - row.at) / step)];
-      bucket[result]++;
+      bucket[result] = (bucket[result] || 0) + 1;
       if (roll) bucket.roll = true;
       if (op === "POLL_CHARACTER") {
         timing.ageMs ??= now - row.at;

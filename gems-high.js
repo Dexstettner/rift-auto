@@ -146,7 +146,12 @@
           ctx,
           epoch,
           () => [scrollItemId],
-          () => request(ctx, epoch, "GEM_SUPREME_EXECUTE", { payload, seq: state.snapshotSeq })
+          () =>
+            request(ctx, epoch, "GEM_SUPREME_EXECUTE", {
+              payload,
+              price: gemEntry.combineCost,
+              seq: state.snapshotSeq
+            })
         );
         if (!res.ok || !ctx.isEpochCurrent(epoch)) return;
         const outcome = window.RiftStreamHelpersCore.outcome(res.body);

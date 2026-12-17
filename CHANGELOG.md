@@ -1,3 +1,14 @@
+# Rift Auto 4.0.0-beta.1
+
+- O limite de forja passa a indicar o resultado máximo. Raro consome apenas Comuns e Incomuns. Para usar Arcanos, selecione Celestial. Revise o limite após atualizar.
+- O modo conservador limita ouro previsto, peças, gemas e pergaminhos por hora, bloco de seis horas ou dia. As abas compartilham os limites do perfil.
+- Monitor e finanças mostra o inventário, os motivos de espera e o fluxo de ouro observado por hora.
+- Estatísticas compara sucessos esperados e reais por operação. Falhas protegidas têm filtro próprio.
+- O Pergaminho da Biblioteca fica fora das gemas e requer autorização por destino e tipo de peça. Uma falha protegida interrompe a sequência e solicita um inventário atualizado.
+- A forja opcional de auras aceita origens Épica, Lendária e Imortal. Todas as peças Arcanas de equipamento podem virar Celestiais.
+- A reciclagem vai até Imortal. Evento conta como Épico. Use favoritos para preservar peças.
+- A beta mantém as preferências e não ativa automaticamente o uso da Biblioteca, o monitoramento adicional, os novos limites ou a forja de auras.
+
 # Rift Auto 3.7.3
 
 - Unifica o ZIP e o SHA-256 para Chrome, Opera GX e Firefox. A pipeline valida as duas formas de inicialização.

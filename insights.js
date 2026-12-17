@@ -36,14 +36,14 @@
   }
   /** Atualiza a página ao mudar de filtro ou reduzir a amostra. */
   function renderEvents() {
-    if (!eligible && kind === "loss") kind = "all";
+    if (!eligible && ["loss", "kept"].includes(kind)) kind = "all";
     page = globalThis.RiftEventHistory.render({ events, totals, kind, eligible, page }, selectResult);
   }
   /** @param {string} op Operação escolhida. @param {object} c Contagens. */
   async function selectOperation(op, c) {
     scope.value = op;
     page = 0;
-    if (kind === "loss" && !H.rolls(op) && !c.loss) kind = "all";
+    if (["loss", "kept"].includes(kind) && !H.rolls(op) && !c.loss) kind = "all";
     await refresh();
     jump();
   }
@@ -62,8 +62,9 @@
       events = data.events;
       totals = data.totals;
       eligible = data.eligible;
+      if (kind === "kept" && !totals.kept) kind = "all";
       globalThis.RiftInsightsView.diagnostics(data.timing, cache.duplicates ?? 0);
-      if (!eligible && kind === "loss") kind = "all";
+      if (!eligible && ["loss", "kept"].includes(kind)) kind = "all";
       el("summary").textContent =
         format(data.matched) +
         " chamadas em " +
@@ -74,7 +75,7 @@
         new Date(now).toLocaleTimeString("pt-BR");
       el("outcomes").replaceChildren(
         ...keys
-          .filter((k) => eligible || k !== "loss")
+          .filter((k) => (k === "kept" ? data.counts.kept : eligible || k !== "loss"))
           .map((k) => {
             const card = button(labels[k], kind === k, () => {
               selectResult(k);
@@ -83,7 +84,9 @@
             card.value = k;
             card.className = k;
             const resolvedOnly = scope.value === "HIGH_FORGE" && k !== "error";
-            const base = resolvedOnly ? data.counts.ok + data.counts.loss : data.total;
+            const base = resolvedOnly
+              ? data.counts.ok + data.counts.loss + (data.counts.kept || 0)
+              : data.total;
             card.append(
               node("strong", format(data.counts[k])),
               node("span", percent(data.counts[k], base) + (resolvedOnly ? " das roletas concluídas" : ""))
@@ -91,6 +94,7 @@
             return card;
           })
       );
+      globalThis.RiftReport?.luck(data.events.slice(0, data.total));
       callDetails(data);
       timeline(data, now, hours);
       breakdown(data, scope.value, selectOperation);
@@ -107,6 +111,7 @@
       el("summary").textContent = "Não foi possível ler o histórico local. Tente atualizar.";
       for (const id of ["timeline", "grid", "breakdown", "outcomes", "peak", "timeAxis"])
         el(id).replaceChildren();
+      globalThis.RiftReport?.luck([]);
       callDetails({ events: [], total: 0 });
       cache = {};
       totals = {};

@@ -18,7 +18,8 @@
       }
       if (input.type === "checkbox") options[key] = input.checked;
       else {
-        input.value = Math.max(+input.min, Math.min(+input.max, Math.trunc(+input.value)));
+        if (input.tagName !== "SELECT")
+          input.value = Math.max(+input.min, Math.min(+input.max, Math.trunc(+input.value)));
         options[key] = +input.value;
       }
       await storage.set({ advanced: options });

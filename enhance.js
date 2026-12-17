@@ -97,7 +97,13 @@
           const preview = await request(ctx, epoch, "ENHANCE_PREVIEW", { payload, seq });
           if (preview.aborted || !active() || seq !== state.snapshotSeq) return;
           const cost = preview.body?.gold;
-          if (!preview.ok || !window.RiftPlan.canSpend(state, cost)) continue;
+          if (!preview.ok || !window.RiftPlan.canSpend(state, cost)) {
+            window.RiftControl?.reason(
+              "enhance",
+              preview.ok ? "Reserva ou saldo insuficiente" : "Prévia indisponível"
+            );
+            continue;
+          }
           ctx.markItemsInflight(payload.donorIds);
           const result = await withReservations(
             ctx,

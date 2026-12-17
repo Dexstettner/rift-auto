@@ -1,22 +1,44 @@
-# Rift Auto 3.7.3
+# Rift Auto 4.0.0-beta.1
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
+## Guia da beta
+
+Com o bot pausado, configure **Orçamento e estratégias**. Os controles novos começam desligados. Para observar sem consumir, desative as automações de escrita, marque **Monitorar sem automações de consumo** e ligue o bot. O controle de monitoramento solicita leituras mesmo sem automações e não desliga as que já estiverem selecionadas.
+
+### Limites por período
+
+O modo conservador reserva ouro estimado, peças, gemas e pergaminhos **antes** da operação automática. O valor zero impede o uso daquele recurso. Se o custo necessário não estiver disponível ou o serviço falhar, a ação é interrompida. A reserva mínima de ouro continua valendo. Atributos sobem um ponto por tentativa. O custo da forja é calculado com os níveis dos itens e pode divergir do débito do servidor.
+
+As abas compartilham as reservas em armazenamento local. Os períodos seguem o relógio local. No modo de seis horas, os blocos começam às 00h, 06h, 12h e 18h. Trocar o período reaproveita as horas já contabilizadas. O contador mede exposição por tentativa e inclui falhas, respostas incertas, cancelamentos após a autorização e itens preservados. Em combinações em lote, cada etapa soma três gemas. Ações manuais e gastos feitos diretamente no site ficam fora dos limites.
+
+### Inventário, diagnóstico e saldo
+
+A última aba que atualizou o monitor fornece o diagnóstico. Equipamentos em espera incluem reservas pendentes e peças sem confirmação de presets. Os elegíveis são o subconjunto dos disponíveis que forma lotes completos segundo slot e raridade, antes da análise de preço e probabilidade. Os dados antigos recebem indicação ao reabrir o painel. A atualização manual continua disponível em **Inventário e alquimia**.
+
+O painel mostra a hora atual e as 23 anteriores com leitura ou reserva. As entradas e saídas são diferenças entre saldos confirmados. Ganhos e gastos simultâneos podem se compensar. Recarregar, alternar abas de origem, trocar o personagem ou ficar cinco minutos sem leitura reinicia a referência. A primeira leitura não é receita. Os agregados são mantidos por até 168 blocos horários, com expiração ao gravar. Limpar o histórico de chamadas não zera o orçamento.
+
+### Sorte e proteção
+
+Em **Estatísticas**, o número esperado de sucessos é a soma das chances informadas pelo jogo para a amostra. A taxa esperada é a média dessas chances. A taxa real usa as mesmas tentativas. Erros e registros sem probabilidade ficam fora da comparação. As falhas protegidas entram como tentativas sem sucesso e ficam separadas das perdas de peças.
+
+A Biblioteca exige ativação, pelo menos uma raridade de destino e um tipo autorizado. Se houver dois pergaminhos compatíveis, a prioridade padrão é Sorte. O filtro de chance mínima pode impedir a tentativa. O uso de proteção reduz a chance em cinco pontos percentuais e não protege ouro nem pergaminho. A opção de auras depende da forja geral, respeita a raridade máxima e exclui auras VIP e promocionais. Não há automação de duelos nem bloqueio adicional por exclusividade.
+
 ## Pacote único
 
-Use o projeto completo no Git. A release publica apenas `rift-auto-3.7.3.zip` e o SHA-256. O mesmo manifesto declara o service worker para Chromium e os scripts em ordem para Firefox. O arquivo de instalação contém apenas os arquivos de execução.
+Use o projeto completo no Git. A release publica apenas `rift-auto-4.0.0-beta.1.zip` e o SHA-256. O mesmo manifesto declara o service worker para Chromium e os scripts em ordem para Firefox. O arquivo de instalação contém apenas os arquivos de execução.
 
 ### Migração
 
-Para usar a instalação assistida a partir da 3.7.1, instale primeiro a 3.7.2 enquanto ela for a última release. Se a 3.7.3 já estiver disponível, pause o bot, extraia o ZIP universal na pasta atual, recarregue a extensão e depois a aba do jogo. Mantenha o perfil e a pasta de instalação.
+Para usar a instalação assistida a partir da 3.7.1, instale primeiro a 3.7.2 enquanto ela for a última release. Se a 4.0.0-beta.1 já estiver disponível, pause o bot, extraia o ZIP universal na pasta atual, recarregue a extensão e depois a aba do jogo. Mantenha o perfil e a pasta de instalação.
 
 ### Firefox
 
 Em `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e selecione o ZIP universal ou o manifesto extraído. O pacote não é assinado. Repita a instalação após reiniciar o Firefox. A verificação de releases aponta para o ZIP comum. Para atualizar uma pasta extraída, pause o bot, substitua os arquivos e recarregue a extensão e o jogo.
 
-## Atualizar para a versão estável no Chrome e Opera GX
+## Atualizar para a beta no Chrome e Opera GX
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.7.3. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, selecione **Estável e beta**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 4.0.0-beta.1. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
 
@@ -84,12 +106,12 @@ Ao desligar, o bot suspende novas requisições, consultas periódicas e ações
 ## Configurações
 
 - **Geral** controla escala da página, aprimoramento, atributos, missões e depuração. O resgate desliga após todas as missões diárias e semanais terem sido resgatadas. Reative após a renovação das missões.
-- **Forja** usa a raridade máxima de entrada e os slots marcados. Quatro Arcanos do mesmo slot podem ser selecionados para criar um Celestial em arma, elmo, armadura ou anel. Se o servidor retornar HTTP 400 ou 422 para a forja de Celestial de elmo ou armadura, a extensão aguarda cinco minutos para tentar novamente aquele slot na mesma aba. Celestiais não participam como insumo de forja. Equipamentos favoritos, equipados, com gemas, sigilos ou em presets ficam protegidos contra consumo. Se a leitura dos presets falhar, os doadores ficam bloqueados.
+- **Forja** usa o teto de **saída** e os slots marcados. Na migração, o número salvo passa a representar o resultado máximo. Raro usa apenas Comuns e Incomuns. Arcano usa até Imortais. Para consumir Arcanos selecione Celestial. O valor legado Evento corresponde à saída Lendário e o antigo Comum pausa a forja. A fila reconfirma o limite no armazenamento antes do envio e cancela em caso de divergência. Aprimoramento e reciclagem continuam independentes. Quatro Arcanos do mesmo slot podem ser selecionados para criar um Celestial em arma, elmo, armadura ou anel. Se o servidor retornar HTTP 400 ou 422 na forja, a extensão aguarda cinco minutos para tentar novamente o mesmo tipo e raridade na mesma aba. Celestiais não participam como insumo de forja. Equipamentos favoritos, equipados, com gemas, sigilos ou em presets ficam protegidos contra consumo. Se a leitura dos presets falhar, os doadores ficam bloqueados.
 - **Gemas** separa a combinação baixa, a criação de Supremas e a criação de Prismáticas. Marque os tipos de cada etapa superior. Sem filtro individual de gemas baixas, a combinação em lote inclui todos os tipos elegíveis.
 - **Orçamento e estratégias** reúne reserva de ouro, chance mínima da forja, quantidade de doadores (1–30), filtros de gemas baixas e alquimia automática. Custo e chance são estimativas. Com reserva positiva, atributos sobem um nível por vez.
-- **Inventário e alquimia** permite atualizar dados, comparar equipamentos, organizar baús, criar com fragmentos e subir o nível de alquimia. Quando há várias abas do jogo, selecione uma e atualize. A seleção afeta apenas as ações manuais do painel. As métricas são por aba e zeram ao recarregar.
+- **Inventário e alquimia** permite atualizar dados, comparar equipamentos, organizar baús, criar com fragmentos e subir o nível de alquimia. Quando há várias abas do jogo, selecione uma e atualize. A seleção afeta apenas as ações manuais do painel. O resumo desta aba zera ao recarregar. O painel financeiro persiste no perfil.
 
-A reciclagem automática vem desativada. Quando ativada, destrói permanentemente itens comuns ou incomuns dos slots marcados, no máximo um a cada 30 segundos por aba enquanto houver espaço na barra de XP. Escolha os filtros antes de ativá-la.
+A reciclagem automática vem desativada. Quando ativada, destrói permanentemente itens dos slots marcados até o limite escolhido, incluindo Evento a partir de Épico e permitindo até Imortal, no máximo um a cada 30 segundos por aba enquanto houver espaço na barra de XP. Escolha os filtros antes de ativá-la.
 
 ## Atividade do personagem
 
@@ -214,12 +236,12 @@ A biblioteca fflate 0.8.2 está incluída em fflate.js com a licença MIT. Fonte
 ### Publicar a próxima versão
 
 1. Inclua no repositório o projeto completo, com a pasta .github/workflows, os testes e scripts. Confirme que o GitHub Actions está habilitado e permite publicar releases.
-2. Atualize version em manifest.json, package.json e package-lock.json, por exemplo para 3.7.3. Inclua uma seção com o título "# Rift Auto 3.7.3" em CHANGELOG.md. Para uma beta, use version 3.7.3 e version_name 3.7.3-beta.1 no manifesto, com version 3.7.3-beta.1 em package.json e package-lock.json.
+2. Para a beta use `version` igual a `4.0.0` e `version_name` igual a `4.0.0-beta.1` no manifesto. O package.json, as duas versões do package-lock.json e o título do changelog devem usar o nome completo da beta. Para a estável remova version_name e alinhe todos os números somente após validar a beta.
 3. Faça commit e envie as alterações. No commit desejado, crie e envie uma tag correspondente, por exemplo com os comandos abaixo.
 
 ```sh
-git tag v3.7.3
-git push origin v3.7.3
+git tag v4.0.0-beta.1
+git push origin v4.0.0-beta.1
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.3-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.7.3 nesta versão em ambiente com zip e unzip. O resultado em dist/ inclui um ZIP universal e seu SHA-256.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v4.0.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v4.0.0-beta.1 nesta versão em ambiente com zip e unzip. O resultado em dist/ inclui um ZIP universal e seu SHA-256.

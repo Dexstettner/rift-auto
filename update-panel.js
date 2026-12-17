@@ -7,7 +7,7 @@
   let state = {},
     busy = false;
   el("installedVersion").textContent = current;
-  el("downloadUpdate").textContent = "Baixar ZIP";
+  el("downloadUpdate").textContent = "Baixar ZIP universal";
   el("releasePage").href = U.root;
   let sequence = 0;
   /** Lê a hora efetivamente agendada pelo worker sem reagendar ou consultar o GitHub. */

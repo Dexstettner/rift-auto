@@ -132,6 +132,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;
     syncConsumedIdsWithFreshItems(inventoryEntries());
+    window.RiftControl?.observe(snapshot, state);
     try {
       window.RiftPresenceTab?.update(snapshot, state.lastUpdate);
     } catch {
@@ -205,17 +206,16 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
       if (
         !Array.isArray(p.itemIds) ||
         new Set(p.itemIds).size !== p.itemIds.length ||
-        !H.forgeTarget(extra.rarity, extra.slot) ||
-        !selected(state.fuseSlotsEnabled, extra.slot) ||
-        extra.rarity > state.maxFuseRarity ||
+        !H.withinForgeLimit(extra.rarity, extra.slot, state.maxFuseRarity) ||
+        !(extra.slot === "cosmetic" ? state.options?.auras : selected(state.fuseSlotsEnabled, extra.slot)) ||
         p.itemIds.length !== H.getRequiredCountByFusionBucket(extra.rarity) ||
         !p.itemIds.every(
           (id) =>
             donor(id) &&
             !window.RiftWorkshop?.blocked(id) &&
-            H.safeDonor(find(id)) &&
             find(id).slot === extra.slot &&
-            H.normalizeFusionRarity(Number(find(id).rarity), extra.slot) === extra.rarity
+            H.forgeBucket(find(id), state.maxFuseRarity) === extra.rarity &&
+            items.filter((i) => i.id === id).length === 1
         )
       )
         return false;
@@ -243,6 +243,17 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     if (p.scrollItemId) {
       const scroll = find(p.scrollItemId);
       const S = window.RiftStreamHelpersScrolls;
+      const cover = S.library(scroll);
+      if (
+        cover &&
+        !(
+          type === "RIFTSTREAM_TRIGGER_FUSE" &&
+          extra.protectedForge === true &&
+          S.enabled(state, extra.rarity, extra.slot)
+        )
+      )
+        return false;
+      if (!cover && extra.protectedForge) return false;
       const config = S.resolveLuckScrollConfig(scroll);
       const allowed =
         type === "RIFTSTREAM_TRIGGER_FUSE"
@@ -250,10 +261,8 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
           : S.getAllowedScrollForHighGem(p.fromTier, context);
       if (
         !donor(p.scrollItemId) ||
-        !config ||
-        Number(scroll.count ?? scroll.quantity ?? 1) <= 0 ||
-        allowed === "none" ||
-        (allowed !== "any" && allowed !== config.key)
+        (!cover && (!config || allowed === "none" || (allowed !== "any" && allowed !== config.key))) ||
+        Number(scroll.count ?? scroll.quantity ?? 1) <= 0
       )
         return false;
     }
@@ -272,7 +281,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
         return false;
     }
     if (type === "RIFTSTREAM_TRIGGER_STAT_UPGRADE") {
-      if (state.options?.reserve && p.amount !== 1) return false;
+      if ((state.options?.reserve || state.options?.conservative) && p.amount !== 1) return false;
       if (
         extra.stat === "luk" &&
         state.lastCharacterSnapshot.statLevels?.luk >= (state.lastCharacterSnapshot.lukCap ?? 100)

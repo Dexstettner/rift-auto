@@ -71,11 +71,16 @@
       seq = s.snapshotSeq;
     batch.seq = seq;
     const target = window.RiftStreamHelpersCore.forgeTarget(batch.rarity, batch.slot);
+    if (!window.RiftStreamHelpersCore.withinForgeLimit(batch.rarity, batch.slot, s.maxFuseRarity))
+      return false;
     batch.cost = cost(
       snap.items.filter((i) => batch.itemIds.includes(i.id)),
       target
     );
-    if (!canSpend(s, batch.cost)) return false;
+    if (!canSpend(s, batch.cost)) {
+      window.RiftControl?.reason("forge", "Saldo ou reserva insuficiente para o lote");
+      return false;
+    }
     if (target < 4) return true;
     if (Date.now() >= expires) {
       const res = await window.RiftAutomation.request(ctx, epoch, "WIKI");
@@ -90,8 +95,11 @@
       return false;
     const base = chance(cached, history.ok ? history.body : null, target, batch.slot);
     const min = (o?.minChance || 0) / 100;
-    if (min && base == null) return false;
-    if (min && batch.scrollItemId) {
+    if (min && base == null) {
+      window.RiftControl?.reason("forge", "Chance da forja indisponível");
+      return false;
+    }
+    if (min && batch.scrollItemId && !batch.protectedForge) {
       const S = window.RiftStreamHelpersScrolls;
       ctx.releaseItemsInflight([batch.scrollItemId]);
       const key = S.getAllowedScrollForItemFusion(batch.rarity, batch.slot, ctx);
@@ -100,12 +108,18 @@
         .sort((a, b) => a.bonus - b.bonus);
       batch.scrollItemId = base >= min ? null : (S.pickScrollFromPool(pool, key, new Map(), ctx)?.id ?? null);
     }
-    const bonus = snap.items.find((i) => i.id === batch.scrollItemId)?.bonus ?? 0;
+    const bonus = batch.protectedForge
+      ? -0.05
+      : ([...snap.items, ...(snap.consumables || [])].find((i) => i.id === batch.scrollItemId)?.bonus ?? 0);
     const total =
-      base == null ? null : Math.min(1, base + (Number.isFinite(bonus) && bonus <= 1 ? bonus : 0));
+      base == null
+        ? null
+        : Math.max(0, Math.min(1, base + (Number.isFinite(bonus) && bonus <= 1 ? bonus : 0)));
     batch.estimatedChance = total;
     ctx.logInfo("Previsão da forja", { target, cost: batch.cost, chance: total });
-    return !min || total >= min;
+    if (min && total + 1e-10 < min)
+      window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
+    return !min || total + 1e-10 >= min;
   }
   window.RiftPlan = { available, canSpend, cost, chance, low, plan };
 })();

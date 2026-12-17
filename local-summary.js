@@ -25,7 +25,8 @@
       api.storage.local.get(null),
       globalThis.RiftHistory.transact("read", undefined, undefined, 168)
     ]);
-    for (const k of ["masterEnabled", "riftVersion", "riftUpdates"]) delete prefs[k];
+    for (const k of ["masterEnabled", "riftVersion", "riftUpdates", "riftLedger", "riftMonitor"])
+      delete prefs[k];
     const [settings, history] = await Promise.all([fingerprint(prefs), fingerprint(rows)]);
     return [
       "Rift Auto " + globalThis.RiftUpdates.installed(api.runtime.getManifest()),

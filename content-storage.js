@@ -37,6 +37,7 @@
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
     applyBackgroundPollingState(changes);
+    window.RiftControl?.publish();
     if (state.masterEnabled && state.lastCharacterSnapshot)
       void window.RiftStreamContentMain?.runCharacterCycle();
   }
@@ -70,6 +71,7 @@
         loading = false;
         syncDebugToPage(state.debug);
         applyBackgroundPollingState();
+        window.RiftControl?.publish();
       });
   }
 

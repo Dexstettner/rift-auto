@@ -63,77 +63,120 @@ window.createRequestManager = function createRequestManager({ state, session, in
     epoch = state.characterEpoch
   ) {
     const optionVersion = state.options;
-    return enqueueOperation(
-      () =>
-        new Promise((resolve) => {
-          const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
-          if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
-            resolve({
-              status: 0,
-              ok: false,
-              aborted: true,
-              outcomeUnknown: true,
-              error:
-                "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior."
-            });
-            return;
-          }
-          if (
-            (optionVersion !== state.options && mutatingRequest) ||
-            !validateOperation(requestType, extraPayload)
-          ) {
-            resolve({
-              status: 0,
-              ok: false,
-              aborted: true,
-              error: "Dados ou configuração obsoletos; operação cancelada."
-            });
-            return;
-          }
-          const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
-          const pending = {
-            requestId,
-            expectedType: resultType,
-            epoch,
-            resolve,
-            mutatingRequest,
-            extraPayload
-          };
-          active = pending;
+    return enqueueOperation(async () => {
+      const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
+      if (
+        mutatingRequest &&
+        state.options?.conservative &&
+        !extraPayload.manual &&
+        !requestType.endsWith("CLAIM")
+      ) {
+        if (
+          !isEpochCurrent(epoch) ||
+          optionVersion !== state.options ||
+          inventory.needsRefresh() ||
+          !validateOperation(requestType, extraPayload)
+        )
+          return { ok: false, aborted: true };
+        const allowed = await window.RiftControl?.authorize(requestType, extraPayload);
+        if (!allowed || !isEpochCurrent(epoch))
+          return { ok: false, aborted: true, error: "Limite de recursos ou contexto alterado." };
+      }
+      if (requestType === "RIFTSTREAM_TRIGGER_FUSE") {
+        let saved;
+        try {
+          saved = await window.RiftStreamStorage.get({
+            masterEnabled: false,
+            autoFuse: false,
+            maxFuseRarity: window.RiftStreamConstants.DEFAULT_MAX_FUSE_RARITY,
+            fuseSlotsEnabled: {},
+            advanced: {}
+          });
+        } catch {
+          saved = null;
+        }
+        const H = window.RiftStreamHelpersCore;
+        const { slot, rarity } = extraPayload;
+        if (
+          !isEpochCurrent(epoch) ||
+          saved?.masterEnabled !== true ||
+          saved.autoFuse !== true ||
+          !(slot === "cosmetic" ? saved.advanced?.auras === true : saved.fuseSlotsEnabled?.[slot] === true) ||
+          !H.withinForgeLimit(rarity, slot, saved.maxFuseRarity) ||
+          H.forgeLimit(saved.maxFuseRarity) !== state.maxFuseRarity
+        ) {
+          const error = "Forja bloqueada · confira o limite salvo e as peças selecionadas";
+          window.RiftControl?.reason("forge", error);
+          return { ok: false, aborted: true, error };
+        }
+      }
+      return new Promise((resolve) => {
+        if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
+          resolve({
+            status: 0,
+            ok: false,
+            aborted: true,
+            outcomeUnknown: true,
+            error:
+              "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior."
+          });
+          return;
+        }
+        if (
+          (optionVersion !== state.options && mutatingRequest) ||
+          !validateOperation(requestType, extraPayload)
+        ) {
+          resolve({
+            status: 0,
+            ok: false,
+            aborted: true,
+            error: "Dados ou configuração obsoletos; operação cancelada."
+          });
+          return;
+        }
+        const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
+        const pending = {
+          requestId,
+          expectedType: resultType,
+          epoch,
+          resolve,
+          mutatingRequest,
+          extraPayload
+        };
+        active = pending;
 
-          pending.deadline = Date.now() + timeoutMs;
-          pending.expire = () => {
-            if (detach(pending)) {
-              if (mutatingRequest) invalidateSnapshot();
-              resolve({
-                status: 0,
-                ok: false,
-                body: null,
-                outcomeUnknown: true,
-                error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
-              });
-            }
-          };
-          pending.timer = setTimeout(pending.expire, timeoutMs);
-          try {
-            window.postMessage(
-              {
-                ...extraPayload,
-                type: requestType,
-                requestId,
-                epoch,
-                timeoutMs,
-                snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision
-              },
-              window.location.origin
-            );
-          } catch (error) {
-            if (!detach(pending)) return;
-            resolve({ status: 0, ok: false, aborted: true, error: String(error) });
+        pending.deadline = Date.now() + timeoutMs;
+        pending.expire = () => {
+          if (detach(pending)) {
+            if (mutatingRequest) invalidateSnapshot();
+            resolve({
+              status: 0,
+              ok: false,
+              body: null,
+              outcomeUnknown: true,
+              error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
+            });
           }
-        }),
-      epoch
-    );
+        };
+        pending.timer = setTimeout(pending.expire, timeoutMs);
+        try {
+          window.postMessage(
+            {
+              ...extraPayload,
+              type: requestType,
+              requestId,
+              epoch,
+              timeoutMs,
+              snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision
+            },
+            window.location.origin
+          );
+        } catch (error) {
+          if (!detach(pending)) return;
+          resolve({ status: 0, ok: false, aborted: true, error: String(error) });
+        }
+      });
+    }, epoch);
   }
 
   /**
@@ -193,6 +236,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
       msg = { status: 0, ok: false, outcomeUnknown: pending.mutatingRequest, error: String(error) };
     } finally {
       pending.resolve(msg);
+      window.RiftControl?.result(pending, msg);
     }
     return true;
   }
@@ -286,6 +330,7 @@ window.createPollManager = function createPollManager(state) {
   /** @returns {boolean} Existe uma automação dependente do inventário ou dos atributos. */
   function usesCharacter() {
     return (
+      state.options?.monitor ||
       state.options?.recycle ||
       state.options?.autoAlchemyLevel ||
       state.autoFuse ||

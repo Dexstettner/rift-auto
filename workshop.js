@@ -39,17 +39,26 @@
   }
 
   /** @param {string} action Chave fixa. @param {object} payload Corpo validado.
+   * @param {boolean} [manual] Ação confirmada no painel.
+   * @param {number} [price] Custo previsto do nível.
    * @param {string} id ID para rotas por equipamento. @returns {Promise<object>} Dados confirmados. */
-  async function request(action, payload = {}, id) {
+  async function request(action, payload = {}, id, price, manual = false) {
     const epoch = s.characterEpoch;
     const type = "RIFTSTREAM_" + action;
     const res = await ctx.postAndWait(
       type,
       type + "_RESULT",
-      { payload, id, seq: s.snapshotSeq },
+      { payload, id, seq: s.snapshotSeq, price, manual },
       12000,
       epoch
     );
+    if (
+      res.aborted &&
+      !manual &&
+      ctx.isEpochCurrent(epoch) &&
+      ["LEVEL_EXECUTE", "RECYCLE_EXECUTE"].includes(action)
+    )
+      return null;
     if (!res.ok || !ctx.isEpochCurrent(epoch))
       throw Error(res.body?.message || res.error || "Ação indisponível. Atualize os dados.");
     return res.body;
@@ -71,8 +80,8 @@
     return (
       safeDonor(item) &&
       !blocked(item.id) &&
-      [0, 1].includes(item.rarity) &&
-      item.rarity <= (s.options?.recycleMax || 0) &&
+      [0, 1, 2, 3, 4, 5, 6].includes(item.rarity) &&
+      (item.rarity === 5 ? 3 : item.rarity) <= Math.min(6, s.options?.recycleMax || 0) &&
       s.options?.["recycle_" + item.slot] === true &&
       !ctx.isItemUnavailable(item.id)
     );
@@ -102,8 +111,10 @@
     const epoch = s.characterEpoch;
     if (o.recycle) await prepare();
     const a = await request("ALCHEMY");
-    if (!ctx.isEpochCurrent(epoch) || !s.lastCharacterSnapshot || o !== s.options || !a.enabled) return;
-    if (o.autoAlchemyLevel && canUpgrade(a)) await request("LEVEL_EXECUTE");
+    if (!ctx.isEpochCurrent(epoch) || !s.lastCharacterSnapshot || o !== s.options) return;
+    window.RiftControl?.alchemy(a);
+    if (!a.enabled) return;
+    if (o.autoAlchemyLevel && canUpgrade(a)) await request("LEVEL_EXECUTE", {}, undefined, a.levelCost);
     else if (o.recycle && !a.xpReady && a.level < a.maxLevel) {
       const item = s.lastCharacterSnapshot.items
         .filter(recyclable)
@@ -157,6 +168,7 @@
         const a = await request("ALCHEMY").catch(() => null);
         if (!ch || ch !== s.lastCharacterSnapshot || !ready())
           throw Error("Inventário mudou. Atualize novamente.");
+        window.RiftControl?.publish();
         return {
           cls: ch.cls,
           seq: s.snapshotSeq,
@@ -195,13 +207,15 @@
           text: "Força de combate " + c.power + " → " + c.newPower + " (Δ " + (c.newPower - c.power) + ")"
         };
       }
-      if (msg.action === "organize") await request("ORGANIZE_EXECUTE", { by: msg.by });
+      if (msg.action === "organize")
+        await request("ORGANIZE_EXECUTE", { by: msg.by }, undefined, undefined, true);
       else {
         const a = await request("ALCHEMY");
         if (!fresh()) throw Error("Inventário alterado.");
         if (msg.action === "craft" && canCraft(a, msg.rarity))
-          await request("CRAFT_EXECUTE", { slot: msg.slot, rarity: msg.rarity });
-        else if (msg.action === "upgrade" && canUpgrade(a)) await request("LEVEL_EXECUTE");
+          await request("CRAFT_EXECUTE", { slot: msg.slot, rarity: msg.rarity }, undefined, undefined, true);
+        else if (msg.action === "upgrade" && canUpgrade(a))
+          await request("LEVEL_EXECUTE", {}, undefined, a.levelCost, true);
         else throw Error("Recursos insuficientes ou operação indisponível.");
       }
       return { text: "Operação concluída. Atualize para conferir o resultado." };
@@ -212,10 +226,23 @@
   /** @param {object} pending Pedido anterior. @param {object} msg Resposta. Registra apenas agregados da aba. */
   function record(pending, msg) {
     if (!msg.ok || !pending.mutatingRequest) return;
-    const delta = (msg.body?.character ?? msg.body)?.gold - s.lastCharacterSnapshot?.gold;
+    const snapshot = window.RiftStreamHelpersCore.extractInventorySnapshot(msg.body);
+    if (!snapshot) return;
+    const delta = snapshot.gold - s.lastCharacterSnapshot?.gold;
     if (Number.isFinite(delta)) metrics[delta < 0 ? "goldSpent" : "goldReceived"] += Math.abs(delta);
   }
-  window.RiftWorkshop = { prepare, blocked, reset, automate, validate, record, protectedIds, canCraft };
+  window.RiftWorkshop = {
+    ready,
+    recyclable,
+    prepare,
+    blocked,
+    reset,
+    automate,
+    validate,
+    record,
+    protectedIds,
+    canCraft
+  };
   const runtime = (globalThis.browser || globalThis.chrome)?.runtime;
   runtime?.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== runtime.id || msg?.channel !== "workshop") return;

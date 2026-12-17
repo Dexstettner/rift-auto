@@ -16,6 +16,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     cancel(reason);
     window.RiftWorkshop?.reset();
     window.RiftPresenceTab?.reset();
+    window.RiftControl?.publish();
   }
 
   /**

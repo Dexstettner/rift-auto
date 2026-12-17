@@ -386,7 +386,11 @@
             ms: Math.max(0, Date.now() - start),
             reason,
             unknown,
-            lost: roll && body?.success === false
+            lost: roll && body?.success === false,
+            kept: forge && body?.itemsKept === true,
+            chance: roll ? body?.chance : undefined,
+            shield: forge && msg.protectedForge === true,
+            materials: forge ? payload.itemIds?.length : undefined
           }
         },
         window.location.origin

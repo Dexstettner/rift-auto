@@ -1,0 +1,411 @@
+/** @fileoverview Testes sem rede para limites, decisões de forja, proteção e observações financeiras. */
+const test = require("node:test"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm");
+const load = (c, ...files) =>
+  files.forEach((f) =>
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f + ".js"), "utf8"), c, { filename: f })
+  );
+const library = { kind: "luckscroll", id: "book", slot: "consumable", look: 3, rarity: 7, bonus: -0.05 };
+const lucky = { ...library, id: "luck", look: 2, bonus: 0.25 };
+const pieces = (slot = "helmet", rarity = 7) =>
+  Array.from({ length: 4 }, (_, id) => ({ id: "piece" + id, slot, rarity, itemLevel: 130, kind: "common" }));
+/** @returns {object} Contexto mínimo com o mesmo conjunto de helpers do jogo. */
+function game() {
+  const c = vm.createContext({
+    chrome: {},
+    crypto: require("node:crypto"),
+    console,
+    setTimeout,
+    clearTimeout
+  });
+  c.window = c;
+  load(c, "constants", "helpers-core", "helpers-scrolls", "automation", "planner", "fusion", "control");
+  const state = {
+    ...c.RiftStreamHelpersCore.normalizeSettings(),
+    options: { library: true, protect_8: true, protect_helmet: true },
+    autoFuse: true,
+    maxFuseRarity: 8,
+    fuseSlotsEnabled: { helmet: true },
+    snapshotSeq: 1,
+    lastCharacterSnapshot: { gold: 1e7, items: [...pieces(), library, lucky] }
+  };
+  const ctx = {
+    getState: () => state,
+    isEpochCurrent: () => true,
+    isItemUnavailable: () => false,
+    markItemsInflight() {},
+    releaseItemsInflight() {},
+    logInfo() {},
+    checkUnauthorizedResult: () => false
+  };
+  return {
+    c,
+    state,
+    ctx,
+    batch: () => c.RiftStreamFusion.buildFusionBatches(state.lastCharacterSnapshot, ctx, 1)[0]
+  };
+}
+test("Biblioteca nunca entra no pool de gemas nem se confunde com Supremo", () => {
+  const { c, ctx, state } = game(),
+    S = c.RiftStreamHelpersScrolls;
+  assert.equal(S.resolveLuckScrollConfig(library), null);
+  assert.equal(S.resolveLuckScrollConfig({ ...library, look: undefined }), null);
+  assert.equal(S.extractAvailableScrollPool(state.lastCharacterSnapshot, ctx).length, 1);
+  assert.equal(S.resolveLuckScrollConfig(lucky).key, "supreme_25");
+});
+test("proteção exige autorização, destino, tipo e ausência de favorito", () => {
+  const { state, batch } = game();
+  assert.equal(batch().scrollItemId, "book");
+  for (const key of ["library", "protect_8", "protect_helmet"]) {
+    state.options[key] = false;
+    assert.equal(batch().scrollItemId, null);
+    state.options[key] = true;
+  }
+  state.lastCharacterSnapshot.items = [...pieces(), { ...library, favorite: true }];
+  assert.equal(batch().scrollItemId, null);
+});
+test("prioridade entre Sorte e Biblioteca e chance mínima após penalidade", async () => {
+  const { state, batch, c, ctx } = game();
+  state.useLuckScroll = true;
+  state.allowAnyScrollEverywhere = true;
+  assert.equal(batch().scrollItemId, "luck");
+  state.options.preferProtection = true;
+  state.options.minChance = 16;
+  const b = batch();
+  assert.equal(b.scrollItemId, "book");
+  ctx.postAndWait = async () => ({ ok: true, body: { fuseCelestialChance: 0.2 } });
+  assert.equal(await c.RiftPlan.plan(ctx, 1, b), false);
+  assert.equal(Math.round(b.estimatedChance * 100), 15);
+  state.options.minChance = 15;
+  assert.equal(await c.RiftPlan.plan(ctx, 1, b), true);
+});
+test("falha protegida não consome IDs, encerra o ciclo e força leitura", async () => {
+  const { c, ctx } = game();
+  let posts = 0,
+    refresh = 0;
+  ctx.markItemsConsumed = () => assert.fail();
+  ctx.invalidateSnapshot = () => refresh++;
+  ctx.postAndWait = async (type) => {
+    if (type.endsWith("TRIGGER_FUSE")) posts++;
+    return { ok: true, body: { success: false, itemsKept: true, fuseCelestialChance: 0.2 } };
+  };
+  await c.RiftStreamFusion.runForgeLoop(1, ctx, {});
+  assert.equal(posts, 1);
+  assert.equal(refresh, 1);
+});
+test("auras limitadas a três origens, sem VIP nem promocionais", () => {
+  const { batch, state } = game();
+  for (const r of [3, 4, 6]) {
+    state.lastCharacterSnapshot.items = pieces("cosmetic", r);
+    state.options.auras = false;
+    assert.equal(batch(), undefined);
+    state.options.auras = true;
+    assert.equal(batch().rarity, r);
+    for (const kind of ["vipaura", "promoaura"]) {
+      state.lastCharacterSnapshot.items[0].kind = kind;
+      assert.equal(batch(), undefined);
+    }
+  }
+  state.lastCharacterSnapshot.items = pieces("cosmetic", 7);
+  assert.equal(batch(), undefined);
+});
+test("monitor conta lotes completos, favoritos e presets sem reservar", () => {
+  const { c, state, ctx } = game();
+  c.RiftWorkshop = { ready: () => true, blocked: (id) => id === "preset" };
+  state.lastCharacterSnapshot.items.push(
+    { id: "fav", slot: "helmet", favorite: true },
+    { id: "preset", slot: "helmet" }
+  );
+  const r = c.RiftControl.inventory(state, ctx).helmet;
+  assert.equal(r.free, 4);
+  assert.equal(r.eligible, 4);
+  assert.equal(r.protected, 2);
+  state.lastCharacterSnapshot.items[0].favorite = true;
+  assert.equal(c.RiftControl.inventory(state, ctx).helmet.eligible, 0);
+});
+test("diagnóstico considera automação desligada, presets e bloqueio por orçamento", () => {
+  const { c, state, ctx } = game();
+  state.masterEnabled = true;
+  c.RiftWorkshop = { ready: () => false };
+  const check = () => c.RiftControl.diagnose(state, ctx, {});
+  assert.match(check().Forja, /presets/);
+  assert.equal(check().Aprimoramento, "Desativada");
+  c.RiftControl.reason("forge", "Limite do período");
+  assert.match(check().Forja, /Limite/);
+});
+/** @returns {object} Armazenamento simulado compartilhado por abas. */
+function worker() {
+  let listener,
+    now = new Date(2026, 11, 17, 9, 50).getTime();
+  const store = {
+    advanced: { conservative: true, cap_gold: 100, cap_items: 4, cap_gems: 4, cap_scrolls: 1 }
+  };
+  const c = vm.createContext({
+    Date: class extends Date {
+      static now() {
+        return now;
+      }
+    },
+    RiftHistory: { transact: async () => {} },
+    chrome: {
+      storage: {
+        local: {
+          get: async () => structuredClone(store),
+          set: async (p) => Object.assign(store, structuredClone(p))
+        }
+      },
+      runtime: {
+        id: "x",
+        onMessage: {
+          addListener: (f) => {
+            listener = f;
+          }
+        }
+      },
+      alarms: { onAlarm: { addListener() {} }, get: async () => true }
+    }
+  });
+  load(c, "background");
+  const send = (m) =>
+    new Promise((resolve) => {
+      listener({ channel: "rift-ledger", ...m }, { tab: {}, id: "x" }, resolve);
+    });
+  return {
+    store,
+    send,
+    tick: (ms) => {
+      now += ms;
+    },
+    reserve: (patch) =>
+      send({ action: "reserve", units: { gold: 0, items: 0, gems: 0, scrolls: 0, ...patch } })
+  };
+}
+test("duas abas disputando o mesmo limite não conseguem gastar em duplicidade", async () => {
+  const { reserve, tick } = worker();
+  const a = await Promise.all([reserve({ gold: 60 }), reserve({ gold: 60 })]);
+  assert.equal(a.filter((r) => r.ok).length, 1);
+  tick(3600000);
+  assert.ok((await reserve({ gold: 100 })).ok);
+});
+test("falha de autorização não debita outros recursos e seis horas acumulam reservas", async () => {
+  const { reserve, tick, store } = worker();
+  store.advanced.period = 6;
+  assert.equal((await reserve({ gold: null })).ok, false);
+  assert.equal((await reserve({ gold: 100, items: 5 })).ok, false);
+  assert.ok((await reserve({ gold: 100, items: 4, gems: 4, scrolls: 1 })).ok);
+  tick(3600000);
+  for (const k of ["gold", "items", "gems", "scrolls"]) assert.equal((await reserve({ [k]: 1 })).ok, false);
+  tick(2 * 3600000);
+  assert.ok((await reserve({ gold: 100 })).ok);
+});
+test("fluxo por hora separa entradas, saídas, troca de personagem e lacunas", async () => {
+  const { store, send, tick } = worker();
+  const balance = (gold, owner = "a") => send({ action: "balance", gold, owner });
+  await balance(200);
+  await balance(300);
+  await balance(280);
+  await balance(900, "b");
+  tick(360000);
+  await balance(100, "b");
+  assert.equal(store.riftLedger.hours[0].income, 100);
+  assert.equal(store.riftLedger.hours[0].spent, 20);
+  tick(360000);
+  await balance(120, "b");
+  await balance(119, "b");
+  assert.equal(store.riftLedger.hours[1].spent, 1);
+});
+test("recursos por tentativa incluem doadores, pergaminhos e gemas intermediárias", () => {
+  const u = game().c.RiftControl.units;
+  assert.equal(u("GEM_COMBINE_ALL_EXECUTE", { units: 12 }).gems, 12);
+  assert.equal(u("GEM_SUPREME_EXECUTE", { payload: { scrollItemId: "x" } }).scrolls, 1);
+  assert.equal(u("ENHANCE_EXECUTE", { payload: { donorIds: ["1", "2"] } }).items, 2);
+});
+test("roleta protegida não soma perda nem sucesso; sorte exclui erros e chances ausentes", () => {
+  const c = vm.createContext({
+    document: { getElementById: () => ({ replaceChildren() {}, append() {} }), createElement: () => ({}) },
+    RiftStreamStorage: { get: () => new Promise(() => {}), onChanged() {} },
+    addEventListener() {}
+  });
+  c.window = c;
+  load(c, "routes", "history", "report");
+  const H = c.RiftHistory;
+  const rows = [
+    { chance: 0.2 },
+    { lost: true, kept: true, materials: 4, chance: 0.15 },
+    { status: 400, chance: 0.2 },
+    { lost: true }
+  ].map((x) => H.normalize({ op: "HIGH_FORGE", ms: 1, status: 200, ...x }, 100));
+  const data = H.summarize(rows, "all", 100, 101, 1);
+  assert.equal(data.counts.kept, 1);
+  assert.equal(data.counts.loss, 1);
+  const view = c.RiftReport.summarize(rows),
+    g = view.groups.HIGH_FORGE;
+  assert.equal(g.count, 2);
+  assert.equal(g.wins, 1);
+  assert.equal(g.expected, 0.35);
+  assert.equal(view.kept, 4);
+  assert.equal(view.excluded, 1);
+});
+test("revalidação final rejeita Biblioteca em gemas e quando a proteção está desligada", () => {
+  const { c, state } = game();
+  load(c, "inventory-tracker");
+  const tracker = c.createInventoryTracker({ state });
+  const extra = {
+    rarity: 7,
+    slot: "helmet",
+    protectedForge: true,
+    payload: { itemIds: pieces().map((p) => p.id), scrollItemId: "book" }
+  };
+  assert.ok(tracker.validateOperation("RIFTSTREAM_TRIGGER_FUSE", extra));
+  assert.equal(tracker.validateOperation("RIFTSTREAM_GEM_SUPREME_EXECUTE", extra), false);
+  state.options.library = false;
+  assert.equal(tracker.validateOperation("RIFTSTREAM_TRIGGER_FUSE", extra), false);
+});
+test("fila não envia escrita quando o orçamento acaba ou muda o personagem durante a reserva", async () => {
+  const { c, state } = game();
+  load(c, "request-manager");
+  state.options.conservative = true;
+  let current = true;
+  const manager = c.createRequestManager({
+    state,
+    session: { isEpochCurrent: () => current },
+    inventory: { validateOperation: () => true, needsRefresh: () => false }
+  });
+  c.postMessage = () => assert.fail("envio inesperado");
+  c.RiftControl.authorize = async () => false;
+  assert.ok((await manager.postAndWait("RIFTSTREAM_ENHANCE_EXECUTE", "RESULT")).aborted);
+  c.RiftControl.authorize = async () => {
+    current = false;
+    return true;
+  };
+  assert.ok((await manager.postAndWait("RIFTSTREAM_TRIGGER_FUSE", "RESULT")).aborted);
+});
+test("reciclagem trata Evento como Épico e mantém favoritos e Arcanos", async () => {
+  const { c, state, ctx } = game();
+  c.RiftStreamContentState = { state, botCtx: ctx };
+  load(c, "workshop");
+  state.options = { recycle_helmet: true, recycleMax: 3 };
+  ctx.postAndWait = async () => ({ ok: true, body: { slots: [] } });
+  await c.RiftWorkshop.prepare();
+  const item = pieces("helmet", 5)[0];
+  assert.ok(c.RiftWorkshop.recyclable(item));
+  assert.equal(c.RiftWorkshop.recyclable({ ...item, favorite: true }), false);
+  state.options.recycleMax = 2;
+  assert.equal(c.RiftWorkshop.recyclable(item), false);
+  state.options.recycleMax = 6;
+  assert.equal(c.RiftWorkshop.recyclable({ ...item, rarity: 7 }), false);
+});
+test("Raro encerra a cadeia no resultado Raro com todas as raridades simultâneas", async () => {
+  const { c, state, ctx } = game();
+  state.maxFuseRarity = 2;
+  state.options.auras = true;
+  const inventory = Array.from({ length: 9 }, (_, r) =>
+    pieces("helmet", r).map((i) => ({ ...i, id: r + "-" + i.id }))
+  )
+    .flat()
+    .reverse();
+  state.lastCharacterSnapshot.items = [...inventory, ...pieces("cosmetic", 6), library, lucky];
+  const sent = [];
+  ctx.postAndWait = async (type, _expected, extra) => {
+    assert.equal(type, "RIFTSTREAM_TRIGGER_FUSE");
+    const ids = extra.payload.itemIds;
+    const source = state.lastCharacterSnapshot.items.filter((i) => ids.includes(i.id));
+    assert.ok(source.every((i) => i.rarity < 2));
+    sent.push(extra.rarity);
+    state.lastCharacterSnapshot.items = state.lastCharacterSnapshot.items.filter((i) => !ids.includes(i.id));
+    state.lastCharacterSnapshot.items.push({
+      id: "new" + sent.length,
+      slot: "helmet",
+      rarity: extra.rarity + 1,
+      itemLevel: 130
+    });
+    state.snapshotSeq++;
+    return { ok: true, status: 200, body: { success: true } };
+  };
+  ctx.markItemsConsumed = () => {};
+  await c.RiftStreamFusion.runForgeLoop(1, ctx, {});
+  assert.deepEqual(sent, [1, 0]);
+  assert.equal(
+    state.lastCharacterSnapshot.items.filter((i) => i.rarity === 7 && i.slot === "helmet").length,
+    4
+  );
+  assert.equal(state.lastCharacterSnapshot.items.filter((i) => i.rarity === 2).length, 5);
+});
+test("matriz de limites por destino, incluindo saltos de raridade, Evento e auras", () => {
+  const { c } = game(),
+    H = c.RiftStreamHelpersCore;
+  for (const slot of ["armor", "helmet", "ring", "weapon", "cosmetic"]) {
+    for (const limit of [0, 1, 2, 3, 4, 6, 7, 8]) {
+      for (const [r, dest] of [1, 2, 3, 4, 6, 4, 7, 8, null].entries()) {
+        const expected = dest !== null && dest <= limit && (slot !== "cosmetic" || [3, 4, 6].includes(r));
+        assert.equal(
+          H.forgeBucket(pieces(slot, r)[0], limit) !== null,
+          expected,
+          slot + " " + r + " → " + limit
+        );
+      }
+    }
+  }
+  for (const limit of [null, undefined, NaN, Infinity, 9, -1, 3.8, "7.1", true])
+    assert.equal(H.forgeBucket(pieces("armor", 0)[0], limit), null);
+  assert.equal(H.forgeBucket({ ...pieces()[0], rarity: null }, 8), null);
+});
+test("a fila cancela Arcanos com aba desatualizada, leitura indisponível ou limite alterado", async () => {
+  const { c, state } = game();
+  load(c, "request-manager", "inventory-tracker");
+  state.characterEpoch = 1;
+  const session = { isEpochCurrent: () => true },
+    inventory = c.createInventoryTracker({ state, ...session });
+  const queue = c.createRequestManager({ inventory, state, session });
+  const saved = { masterEnabled: true, autoFuse: true, maxFuseRarity: 2, fuseSlotsEnabled: { helmet: true } };
+  let sent = 0;
+  c.location = { origin: "https://riftstream.com.br" };
+  c.postMessage = () => {
+    sent++;
+  };
+  const submit = () =>
+    queue.postAndWait(
+      "RIFTSTREAM_TRIGGER_FUSE",
+      "RIFTSTREAM_FUSE_RESULT",
+      { slot: "helmet", rarity: 7, payload: { itemIds: pieces().map((p) => p.id) } },
+      10,
+      1
+    );
+  for (const get of [
+    async () => saved,
+    async () => {
+      throw Error("storage");
+    },
+    async () => {
+      state.maxFuseRarity = 2;
+      return { ...saved, maxFuseRarity: 8 };
+    }
+  ]) {
+    c.RiftStreamStorage = { get };
+    assert.ok((await submit()).aborted);
+  }
+  assert.equal(sent, 0);
+});
+test("revalida os IDs reais e não aceita um lote de Arcanos rotulado como Incomum", () => {
+  const { c, state } = game();
+  load(c, "inventory-tracker");
+  state.maxFuseRarity = 2;
+  const tracker = c.createInventoryTracker({ state });
+  const payload = {
+    itemIds: pieces()
+      .slice(0, 3)
+      .map((p) => p.id)
+  };
+  assert.equal(
+    tracker.validateOperation("RIFTSTREAM_TRIGGER_FUSE", { slot: "helmet", rarity: 1, payload }),
+    false
+  );
+  state.lastCharacterSnapshot.items = pieces("helmet", 1);
+  assert.equal(
+    tracker.validateOperation("RIFTSTREAM_TRIGGER_FUSE", { slot: "helmet", rarity: 1, payload }),
+    true
+  );
+});

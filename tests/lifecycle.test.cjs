@@ -14,7 +14,18 @@ function fixture() {
     sent = [];
   let seq = 0,
     now = 10000000;
-  const window = { location: { origin: "https://riftstream.com.br" }, postMessage: (m) => sent.push(m) };
+  const window = {
+    RiftStreamStorage: {
+      get: async () => ({
+        masterEnabled: true,
+        autoFuse: true,
+        maxFuseRarity: 3,
+        fuseSlotsEnabled: { armor: true }
+      })
+    },
+    location: { origin: "https://riftstream.com.br" },
+    postMessage: (m) => sent.push(m)
+  };
   const context = vm.createContext({
     window,
     console,

@@ -12,8 +12,8 @@
     const counts = { all: events.length, ok: 0, loss: 0, error: 0, ...totals };
     const length = counts[kind];
     el("eventFilters").replaceChildren(
-      ...["all", "error", "loss", "ok"]
-        .filter((k) => eligible || k !== "loss")
+      ...["all", "error", "loss", "kept", "ok"]
+        .filter((k) => (k === "kept" ? counts.kept : eligible || k !== "loss"))
         .map((k) =>
           button((labels[k] || "Todos os eventos") + " (" + format(counts[k]) + ")", kind === k, () =>
             selectResult(k)
@@ -46,7 +46,7 @@
       }
       const result = node(
         "td",
-        { ok: "Sucesso", error: "Erro", loss: "Perda na roleta" }[e.result],
+        { ok: "Sucesso", error: "Erro", kept: "Falha protegida", loss: "Perda na roleta" }[e.result],
         e.result
       );
       if (e.reason) result.append(node("small", e.reason));

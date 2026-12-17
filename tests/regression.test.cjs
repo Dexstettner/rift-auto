@@ -148,7 +148,17 @@ test("missões: resposta incompleta exige GET antes de outro POST", async () => 
 function setupState() {
   const sent = [];
   const w = load(["constants.js", "helpers-core.js", "helpers-scrolls.js", ...stateScripts], {
-    window: { postMessage: (m) => sent.push(m) }
+    window: {
+      RiftStreamStorage: {
+        get: async () => ({
+          masterEnabled: true,
+          autoFuse: true,
+          maxFuseRarity: 3,
+          fuseSlotsEnabled: { armor: true }
+        })
+      },
+      postMessage: (m) => sent.push(m)
+    }
   });
   return { ...w.RiftStreamContentState, sent };
 }
@@ -969,7 +979,7 @@ test("rejeição de elmo celestial não pausa armadura nem consome Celestiais", 
     Array.from({ length: 4 }, (_, i) => ({ id: slot + i, slot, rarity: 7 }))
   );
   const ctx = {
-    getState: () => ({ maxFuseRarity: 7, fuseSlotsEnabled: { helmet: true, armor: true } }),
+    getState: () => ({ maxFuseRarity: 8, fuseSlotsEnabled: { helmet: true, armor: true } }),
     isItemUnavailable: () => false,
     markItemsInflight() {}
   };
@@ -1186,7 +1196,7 @@ test("normalização unifica limites, Evento, mapas isolados e dados inválidos"
     prismaticGemsEnabled: { ruby: true },
     unknown: true
   });
-  assert.equal(initial.maxFuseRarity, 3);
+  assert.equal(initial.maxFuseRarity, 0);
   assert.equal(initial.maxDonorRarity, 1);
   assert.equal(initial.minScrollRarity, 3);
   assert.equal(normalizeScrollRarity("5.7"), 3);

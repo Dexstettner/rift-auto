@@ -73,7 +73,10 @@
         rerun = false;
         const epoch = state.characterEpoch;
         const current = () => (isEpochCurrent(epoch) ? state.lastCharacterSnapshot : null);
-        if (current() && (state.autoFuse || state.autoEnhance || state.options?.recycle)) {
+        if (
+          current() &&
+          (state.autoFuse || state.autoEnhance || state.options?.monitor || state.options?.recycle)
+        ) {
           try {
             await window.RiftWorkshop.prepare();
           } catch (e) {
@@ -91,6 +94,7 @@
       logError("Erro no ciclo:", error);
     } finally {
       running = false;
+      window.RiftControl?.publish();
     }
   }
 

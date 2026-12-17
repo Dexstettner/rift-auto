@@ -37,6 +37,25 @@
     if (settingsScaleValue) settingsScaleValue.textContent = `${clamped}%`;
   }
 
+  /** @param {number} limit Teto de saída. @param {boolean} [saved] Confirmação da escrita. */
+  function displayLimit(limit, saved = true) {
+    const note = document.getElementById("forgeLimitNote");
+    if (!note) return;
+    const names = window.RiftStreamConstants.RARITY_LABELS;
+    const allowed = [0, 1, 2, 3, 4, 6, 7].filter((r) =>
+      window.RiftStreamHelpersCore.withinForgeLimit(r, "weapon", limit)
+    );
+    note.textContent = !saved
+      ? "Não foi possível confirmar o limite. Pause o bot e confira a configuração."
+      : !allowed.length
+        ? "Forja de itens pausada."
+        : "Produz até " +
+          names[limit] +
+          " · Consome até " +
+          names[allowed.at(-1)] +
+          (limit >= 4 ? " (Evento conta como Épico)." : ".") +
+          " Aprimoramento e reciclagem têm limites próprios.";
+  }
   const fields = {
     autoFuse: "autoFuseToggle",
     useLuckScroll: "useLuckScrollToggle",
@@ -112,7 +131,18 @@
     pending.set(key, ticket);
     queue = queue
       .then(() => storage.set({ [key]: value }))
-      .catch(console.error)
+      .then(async () => {
+        if (key !== "maxFuseRarity" || pending.get(key) !== ticket) return;
+        const saved = await storage.get({ maxFuseRarity: null });
+        if (pending.get(key) !== ticket) return;
+        const actual = window.RiftStreamHelpersCore.forgeLimit(saved.maxFuseRarity);
+        renderers.get(key)(actual);
+        displayLimit(actual, actual === value);
+      })
+      .catch((error) => {
+        console.error(error);
+        if (key === "maxFuseRarity") displayLimit(0, false);
+      })
       .finally(() => {
         if (pending.get(key) === ticket) pending.delete(key);
       });
@@ -124,6 +154,7 @@
     renderers.set(key, (value) => {
       if (toggle) field.checked = value;
       else field.value = String(value);
+      if (key === "maxFuseRarity") displayLimit(value);
     });
     field.addEventListener("change", () =>
       save(key, toggle ? field.checked : normalizeSettings({ [key]: field.value })[key])
