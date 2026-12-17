@@ -21,7 +21,10 @@
     const runtime = (globalThis.browser || chrome).runtime;
     const message = { channel: "rift-history", event, key: crypto.randomUUID(), at: Date.now() };
     for (const delay of [0, 500, 2000, 5000]) {
-      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      if (delay)
+        await new Promise((resolve) => {
+          setTimeout(resolve, delay);
+        });
       try {
         if (!runtime.id) return;
         let timer;
@@ -43,6 +46,13 @@
     logError("Falha ao salvar estatística após novas tentativas.");
   }
 
+  const steps = [
+    ["autoGemCombine", window.RiftStreamGemsLow.runGemCombineAll],
+    ["autoSupremeGems", window.RiftStreamGemsHigh.runSupremeGemsLoop],
+    ["autoPrismaticGems", window.RiftStreamGemsHigh.runPrismaticGemsLoop],
+    ["autoEnhance", window.RiftStreamEnhance.runEquipmentEnhanceLoop],
+    ["autoStatLevelUp", window.RiftStreamStats.runStatUpgradeLoop]
+  ];
   let running = false;
   let rerun = false;
 
@@ -70,16 +80,9 @@
             logError("Consumo bloqueado por falta de presets", e.message);
           }
         }
-        const steps = [
-          ["autoGemCombine", window.RiftStreamGemsLow.runGemCombineAll],
-          ["autoSupremeGems", window.RiftStreamGemsHigh.runSupremeGemsLoop],
-          ["autoPrismaticGems", window.RiftStreamGemsHigh.runPrismaticGemsLoop],
-          ["autoEnhance", window.RiftStreamEnhance.runEquipmentEnhanceLoop],
-          ["autoStatLevelUp", window.RiftStreamStats.runStatUpgradeLoop]
-        ];
         for (const [flag, run] of steps) {
           if (!current()) break;
-          if (state[flag]) await run(current(), epoch, botCtx, locks);
+          if (state[flag]) await run(epoch, botCtx, locks);
         }
         if (current()) await window.RiftWorkshop.automate();
         if (current() && state.autoFuse) await window.RiftStreamFusion.runForgeLoop(epoch, botCtx, locks);

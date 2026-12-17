@@ -89,10 +89,11 @@
   /** Busca somente metadados locais das abas enquanto o painel está visível. */
   async function refresh() {
     const seq = ++generation;
-    panel.hidden = !["#estatisticas", "#inventario"].includes(location.hash);
+
     if (panel.hidden || document.hidden) return;
     try {
       const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
+      if (seq !== generation) return;
       const results = await Promise.all(tabs.map(query));
       if (seq !== generation) return;
       entries = [];
@@ -106,12 +107,24 @@
       }
     }
   }
-  window.addEventListener("hashchange", refresh);
-  document.addEventListener("visibilitychange", refresh);
-  api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.masterEnabled) refresh();
+  const visible = globalThis.RiftPanels.register({
+    sections: ["#estatisticas", "#inventario"],
+    tasks: [
+      [refresh, 5000],
+      [tick, 1000]
+    ],
+    start() {
+      panel.hidden = false;
+      void refresh();
+    },
+    stop() {
+      generation++;
+      entries = [];
+      panel.hidden = true;
+      list.replaceChildren();
+    }
   });
-  setInterval(refresh, 5000);
-  setInterval(tick, 1000);
-  refresh();
+  api.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.masterEnabled && visible()) void refresh();
+  });
 })();

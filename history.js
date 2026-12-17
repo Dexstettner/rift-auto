@@ -135,10 +135,7 @@
       totals,
       eligible,
       duration,
-      timing,
-      get errors() {
-        return events.filter((e) => e.result === "error");
-      }
+      timing
     };
   }
 

@@ -12,7 +12,10 @@
     return new Promise((resolve, reject) => {
       const area = api?.storage?.local;
       if (!area) throw Error("Armazenamento local indisponível.");
-      if (api === globalThis.browser) return resolve(area[method](data));
+      if (api === globalThis.browser) {
+        resolve(area[method](data));
+        return;
+      }
       const pending = area[method](data, (result) => {
         const error = api.runtime?.lastError;
         if (error) reject(Error(error.message));

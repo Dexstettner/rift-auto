@@ -49,13 +49,7 @@
   }
   /** Consulta somente a janela selecionada. Descarta leituras superadas por novos filtros. */
   async function refresh() {
-    if (location.hash !== "#estatisticas" || document.hidden) {
-      ++revision;
-      cache = {};
-      events = [];
-      totals = {};
-      return;
-    }
+    if (location.hash !== "#estatisticas" || document.hidden) return;
     const token = ++revision;
     try {
       const next = { ...cache };
@@ -183,8 +177,15 @@
         page = 0;
         refresh();
       };
-  window.addEventListener("hashchange", refresh);
-  document.addEventListener("visibilitychange", refresh);
-  setInterval(refresh, 15000);
-  refresh();
+  globalThis.RiftPanels.register({
+    sections: ["#estatisticas"],
+    tasks: [[refresh, 15000]],
+    start: refresh,
+    stop() {
+      ++revision;
+      cache = {};
+      events = [];
+      totals = {};
+    }
+  });
 })();

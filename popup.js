@@ -44,7 +44,12 @@
       info = globalThis.RiftUpdates.view(state.riftUpdates || {}, current);
     notice.hidden = !info.available;
     if (info.available) {
-      notice.textContent = "Nova versão v" + info.version + " disponível · Atualizar agora ↗";
+      notice.textContent =
+        "Nova versão v" +
+        info.version +
+        (globalThis.RiftUpdates.firefox
+          ? " disponível · Baixar para Firefox ↗"
+          : " disponível · Atualizar agora ↗");
       notice.href = api.runtime.getURL("settings.html#atualizacoes");
     }
     tick();

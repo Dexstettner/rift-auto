@@ -1,5 +1,8 @@
 /** @fileoverview Contrato de versões e arquivos das releases públicas do Rift Auto. */
 (() => {
+  const firefox = Array.isArray(
+    (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.()?.background?.scripts
+  );
   const repo = "Dexstettner/rift-auto";
   const root = "https://github.com/" + repo + "/releases";
   const apiRoot = "https://api.github.com/repos/" + repo + "/releases";
@@ -29,11 +32,11 @@
     const name = manifest.version_name;
     return parse(name) && name.split("-")[0] === manifest.version ? name : manifest.version;
   }
-  /** @param {string} version Versão validada. @returns {object} Links derivados apenas do repositório fixo. */
-  function links(version) {
+  /** @param {string} version Versão validada. @param {boolean} [forFirefox] Seleciona o pacote de página de fundo. @returns {object} Links derivados apenas do repositório fixo. */
+  function links(version, forFirefox = firefox) {
     if (!parse(version)) throw Error("Versão inválida");
     const tag = "v" + version,
-      name = "rift-auto-" + version + ".zip";
+      name = "rift-auto-" + version + (forFirefox ? "-firefox" : "") + ".zip";
     return { name, notes: root + "/tag/" + tag, download: root + "/download/" + tag + "/" + name };
   }
   /** @param {object[]} releases Resposta pública do GitHub. @param {boolean} beta Inclui pré-lançamentos.
@@ -77,5 +80,16 @@
     const ignored = newer && state.ignored === version;
     return { version: valid ? version : null, newer, ignored, available: newer && release.ready && !ignored };
   }
-  globalThis.RiftUpdates = { apiRoot, endpoint, root, parse, compare, installed, links, latest, view };
+  globalThis.RiftUpdates = {
+    firefox,
+    apiRoot,
+    endpoint,
+    root,
+    parse,
+    compare,
+    installed,
+    links,
+    latest,
+    view
+  };
 })();

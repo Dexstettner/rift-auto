@@ -163,25 +163,23 @@
 
   /**
    * Executa exclusivamente Perfeita (4) → Suprema (5).
-   * @param {Object} character Snapshot inicial (a execução lê o mais recente no contexto).
    * @param {number} epoch Época da sessão.
    * @param {Object} ctx Contexto do bot.
    * @param {Object} locks Travas compartilhadas.
    * @returns {Promise<void>}
    */
-  function runSupremeGemsLoop(character, epoch, ctx, locks) {
+  function runSupremeGemsLoop(epoch, ctx, locks) {
     return runHighGemStage(0, epoch, ctx, locks);
   }
 
   /**
    * Executa exclusivamente Suprema (5) → Prismática (6).
-   * @param {Object} character Snapshot inicial (a execução lê o mais recente no contexto).
    * @param {number} epoch Época da sessão.
    * @param {Object} ctx Contexto do bot.
    * @param {Object} locks Travas compartilhadas.
    * @returns {Promise<void>}
    */
-  function runPrismaticGemsLoop(character, epoch, ctx, locks) {
+  function runPrismaticGemsLoop(epoch, ctx, locks) {
     return runHighGemStage(5, epoch, ctx, locks);
   }
 

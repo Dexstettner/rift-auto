@@ -4,17 +4,6 @@
  */
 (() => {
   const { STAT_ORDER, UPGRADE_AMOUNT } = window.RiftStreamConstants;
-  const { extractCharacterSnapshot } = window.RiftStreamHelpersCore;
-
-  /**
-   * Verifica se um atributo está selecionado para upgrade round-robin.
-   * @param {string} stat Nome do atributo (`str`, `vit`, `def`, `agi`, `luk`).
-   * @param {Record<string, boolean>} statsEnabled Mapa de atributos habilitados.
-   * @returns {boolean} Verdadeiro se elegível.
-   */
-  function isStatSelectedForRoundRobin(stat, statsEnabled) {
-    return Boolean(statsEnabled[stat]);
-  }
 
   /**
    * Seleciona o próximo atributo elegível cujo custo cabe no saldo atual de gold.
@@ -32,7 +21,7 @@
 
     for (const { value: stat, next } of window.RiftAutomation.roundRobin(STAT_ORDER, roundRobinIndex)) {
       if (stat === "luk" && character.statLevels?.luk >= (character.lukCap ?? 100)) continue;
-      if (!isStatSelectedForRoundRobin(stat, statsEnabled)) continue;
+      if (!statsEnabled[stat]) continue;
 
       const cost = costs[stat];
       if (typeof cost !== "number" || Number.isNaN(cost) || cost <= 0) continue;
@@ -47,16 +36,15 @@
 
   /**
    * Executa upgrades contínuos de atributos em round-robin enquanto houver gold suficiente.
-   * @param {Object} initialCharacter Snapshot inicial do personagem.
    * @param {number} epoch Época atual da sessão.
    * @param {Object} ctx Contexto compartilhado do bot.
    * @param {{ isUpgradingStats: boolean }} locks Controle de concorrência.
    * @returns {Promise<void>}
    */
-  async function runStatUpgradeLoop(initialCharacter, epoch, ctx, locks) {
+  async function runStatUpgradeLoop(epoch, ctx, locks) {
     const { exclusive, request } = window.RiftAutomation;
     if (!ctx.getState().autoStatLevelUp || !ctx.isEpochCurrent(epoch)) return;
-    if (!extractCharacterSnapshot(initialCharacter) && !ctx.getState().lastCharacterSnapshot) return;
+    if (!ctx.getState().lastCharacterSnapshot) return;
     return exclusive(locks, "isUpgradingStats", async () => {
       for (let attempt = 0; attempt < 50 && ctx.isEpochCurrent(epoch); attempt++) {
         const state = ctx.getState();

@@ -85,7 +85,6 @@
   }
 
   window.RiftStreamMissions = {
-    extractMissions,
     extractClaimableMissionsFromData,
     allMissionsClaimed,
     runAutoMissions

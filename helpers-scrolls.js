@@ -177,7 +177,6 @@
     resolveLuckScrollConfig,
     extractAvailableScrollPool,
     pickScrollFromPool,
-    isItemFusionEligibleForScroll,
     getAllowedScrollForItemFusion,
     getAllowedScrollForHighGem
   };

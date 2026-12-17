@@ -5,6 +5,12 @@
     I = globalThis.RiftInstaller;
   const current = api.runtime.getManifest(),
     el = (id) => document.getElementById(id);
+  if (U.firefox) {
+    el("localInstall").hidden = true;
+    el("installMessage").textContent =
+      "Firefox · Baixe o ZIP para Firefox e carregue a extensão temporária em about:debugging#/runtime/this-firefox. Ao reiniciar o navegador, carregue-a novamente.";
+    return;
+  }
   const supported =
     typeof window.showDirectoryPicker === "function" && !!navigator.locks && !!globalThis.indexedDB;
   let db,

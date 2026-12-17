@@ -69,5 +69,5 @@
     document.addEventListener(event, evaluateBackgroundPolling);
   for (const event of ["pageshow", "blur", "focus"])
     window.addEventListener(event, evaluateBackgroundPolling);
-  window.RiftStreamContentPolling = { applyBackgroundPollingState, evaluateBackgroundPolling };
+  window.RiftStreamContentPolling = { applyBackgroundPollingState };
 })();

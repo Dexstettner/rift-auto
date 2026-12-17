@@ -7,7 +7,6 @@
     GEM_ORDER,
     GEM_PT_NAMES,
     GEM_TIER_LABELS,
-    RARITY_LABELS,
     MIN_RARITY,
     MAX_RARITY,
     EQUIPMENT_SLOTS,
@@ -42,16 +41,6 @@
       rarity <= MAX_RARITY &&
       (slot == null || EQUIPMENT_SLOTS.includes(slot))
     );
-  }
-
-  /**
-   * Retorna o nome legível em português para uma raridade numérica.
-   * @param {number} rarity Código numérico da raridade.
-   * @returns {string} Nome da raridade ou `"Desconhecida"`.
-   */
-  function getRarityName(rarity) {
-    if (typeof rarity !== "number" || !(rarity in RARITY_LABELS)) return "Desconhecida";
-    return RARITY_LABELS[rarity];
   }
 
   /**
@@ -123,28 +112,6 @@
   }
 
   /**
-   * Extrai o objeto principal do personagem contendo `gold` e `statCosts`.
-   * @param {unknown} data Payload bruto retornado pela API.
-   * @returns {Object|null} Objeto do personagem válido ou `null`.
-   */
-  function extractCharacterSnapshot(data) {
-    if (!data || typeof data !== "object") return null;
-    if (typeof data.gold === "number" && data.statCosts && typeof data.statCosts === "object") {
-      return data;
-    }
-    if (
-      data.character &&
-      typeof data.character === "object" &&
-      typeof data.character.gold === "number" &&
-      data.character.statCosts &&
-      typeof data.character.statCosts === "object"
-    ) {
-      return data.character;
-    }
-    return null;
-  }
-
-  /**
    * Reconhece apenas snapshots completos de inventário, sem confundir respostas de preview.
    * @param {unknown} data Resposta direta ou envelopada em character.
    * @returns {Object|null} Snapshot utilizável para operações de inventário.
@@ -152,18 +119,6 @@
   function extractInventorySnapshot(data) {
     const snapshot = Array.isArray(data?.character?.items) ? data.character : data;
     return snapshot && Number.isFinite(snapshot.gold) && Array.isArray(snapshot.items) ? snapshot : null;
-  }
-
-  /**
-   * Extrai apenas o saldo de gold de um payload de personagem ou resposta parcial.
-   * @param {unknown} data Payload da API.
-   * @returns {number|null} Valor numérico de gold ou `null`.
-   */
-  function extractGoldOnly(data) {
-    if (!data || typeof data !== "object") return null;
-    if (typeof data.gold === "number" && !Number.isNaN(data.gold)) return data.gold;
-    if (data.character && typeof data.character.gold === "number") return data.character.gold;
-    return null;
   }
 
   /**
@@ -233,13 +188,10 @@
     normalizeScrollRarity,
     normalizeSettings,
     supportsRarityForSlot,
-    getRarityName,
     formatGemTierLabel,
     normalizeFusionRarity,
     getRequiredCountByFusionBucket,
-    extractCharacterSnapshot,
     extractInventorySnapshot,
-    extractGoldOnly,
     isPageUnfocusedOrHidden,
     resolveGemTypeFromEntry
   };

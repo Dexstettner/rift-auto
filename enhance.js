@@ -4,18 +4,8 @@
  */
 (() => {
   const { EQUIPMENT_SLOTS, MAX_CONSUMED_PER_BATCH } = window.RiftStreamConstants;
-  const { supportsRarityForSlot, extractGoldOnly } = window.RiftStreamHelpersCore;
+  const { supportsRarityForSlot } = window.RiftStreamHelpersCore;
   const { resolveLuckScrollConfig } = window.RiftStreamHelpersScrolls;
-
-  /**
-   * Verifica se um slot de equipamento está habilitado para aprimoramento.
-   * @param {string} slot Slot (`armor`, `helmet`, `weapon`, `ring`).
-   * @param {Record<string, boolean>} enhanceSlotsEnabled Mapa de slots habilitados.
-   * @returns {boolean} Verdadeiro se elegível.
-   */
-  function isSlotSelectedForEnhance(slot, enhanceSlotsEnabled) {
-    return Boolean(enhanceSlotsEnabled[slot]);
-  }
 
   /**
    * Retorna os itens equipados elegíveis ordenados conforme `EQUIPMENT_SLOTS`.
@@ -29,7 +19,7 @@
     for (const item of items) {
       if (!item || !item.id || item.equipped !== true) continue;
       if (!EQUIPMENT_SLOTS.includes(item.slot)) continue;
-      if (!isSlotSelectedForEnhance(item.slot, enhanceSlotsEnabled)) continue;
+      if (!enhanceSlotsEnabled[item.slot]) continue;
       if (!bySlot.has(item.slot)) bySlot.set(item.slot, item);
     }
     return EQUIPMENT_SLOTS.map((slot) => bySlot.get(slot)).filter(Boolean);
@@ -75,17 +65,16 @@
 
   /**
    * Executa o ciclo round-robin de preview e enhance nos equipamentos habilitados enquanto houver gold e doadores.
-   * @param {Object} character Snapshot do personagem.
    * @param {number} epoch Época atual da sessão.
    * @param {Object} ctx Contexto compartilhado do bot.
    * @param {{ isEnhancingItems: boolean }} locks Controle de concorrência.
    * @returns {Promise<void>}
    */
-  async function runEquipmentEnhanceLoop(character, epoch, ctx, locks) {
+  async function runEquipmentEnhanceLoop(epoch, ctx, locks) {
     const { exclusive, roundRobin, request, withReservations } = window.RiftAutomation;
     const state = ctx.getState();
     const active = () => state.autoEnhance && ctx.isEpochCurrent(epoch);
-    if (!active() || !Number.isFinite(extractGoldOnly(state.lastCharacterSnapshot ?? character))) return;
+    if (!active() || !Number.isFinite(state.lastCharacterSnapshot?.gold)) return;
     return exclusive(locks, "isEnhancingItems", async () => {
       const used = new Set();
       for (let pass = 0; pass < 20 && active(); pass++) {

@@ -23,12 +23,12 @@
   async function summary() {
     const [prefs, rows] = await Promise.all([
       api.storage.local.get(null),
-      RiftHistory.transact("read", undefined, undefined, 168)
+      globalThis.RiftHistory.transact("read", undefined, undefined, 168)
     ]);
     for (const k of ["masterEnabled", "riftVersion", "riftUpdates"]) delete prefs[k];
     const [settings, history] = await Promise.all([fingerprint(prefs), fingerprint(rows)]);
     return [
-      "Rift Auto " + RiftUpdates.installed(api.runtime.getManifest()),
+      "Rift Auto " + globalThis.RiftUpdates.installed(api.runtime.getManifest()),
       "ID da extensão · " + api.runtime.id,
       "Preferências · " + Object.keys(prefs).length + " chaves · " + settings,
       "Histórico de 7 dias · " + rows.length + " chamadas · " + history,

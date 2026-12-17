@@ -37,7 +37,10 @@
    */
   async function probe(id, loading) {
     for (const delay of loading ? Array(20).fill(500) : [0, 250, 750]) {
-      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      if (delay)
+        await new Promise((resolve) => {
+          setTimeout(resolve, delay);
+        });
       if (loading && (await current(id)).status !== "complete") continue;
       const reply = await send(id, { action: "ping" }, 2000).catch(() => null);
       if (!reply?.ready) continue;

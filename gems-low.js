@@ -10,9 +10,9 @@
    * Verifica no inventário/gemas se há pelo menos `REQUIRED_LOW_GEM_COUNT` unidades de mesma pedra até `MAX_LOW_GEM_TIER`.
    * @param {Object} character Snapshot do personagem.
    * @param {Object} ctx Contexto de execução do bot.
-   * @returns {{ shouldRun: boolean, inspected: boolean, matches: Array<Object> }} Resultado da verificação.
+   * @returns {boolean} Permite prévia quando existe um lote ou faltam dados para decidir.
    */
-  function hasLowTierTripleMatch(character, ctx) {
+  function shouldPreviewLowGems(character, ctx) {
     const counts = new Map();
     let hasInspectableEntries = false;
 
@@ -80,47 +80,30 @@
       if (!item || typeof item !== "object" || item.equipped === true) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 
-      const isGemSlotOrType =
-        item.slot === "gem" || item.type === "gem" || item.kind === "gem" || typeof item.gemType === "string";
-
-      const gType = resolveGemTypeFromEntry(item);
-      if (!isGemSlotOrType && !gType) continue;
-
       recordGem(
-        gType,
+        resolveGemTypeFromEntry(item),
         item.tier ?? item.level ?? item.rarity,
         Number(item.count ?? item.quantity ?? item.amount ?? 1)
       );
     }
 
-    if (!hasInspectableEntries) {
-      return { shouldRun: true, inspected: false, matches: [] };
-    }
-
-    const matches = [];
-    for (const [key, qty] of counts.entries()) {
-      if (qty >= REQUIRED_LOW_GEM_COUNT) {
-        const [gemType, tierStr] = key.split("::");
-        matches.push({ gemType, tier: Number(tierStr), qty });
-      }
-    }
-
-    return { shouldRun: matches.length > 0, inspected: true, matches };
+    if (!hasInspectableEntries) return true;
+    for (const qty of counts.values()) if (qty >= REQUIRED_LOW_GEM_COUNT) return true;
+    return false;
   }
 
   /**
    * Consulta o preview de `combine-all` e executa a fusão de gemas de baixo tier caso haja saldo e merges.
-   * @param {Object} character Snapshot atual do personagem.
    * @param {number} epoch Época atual da sessão/personagem.
    * @param {Object} ctx Contexto compartilhado do bot.
    * @param {{ isCombiningGems: boolean }} locks Controle de concorrência.
    * @returns {Promise<void>}
    */
-  async function runGemCombineAll(character, epoch, ctx, locks) {
+  async function runGemCombineAll(epoch, ctx, locks) {
     const { exclusive, request } = window.RiftAutomation;
     const state = ctx.getState();
     const active = () => state.autoGemCombine && ctx.isEpochCurrent(epoch);
-    if (!active()) return;
+    if (!active() || !state.lastCharacterSnapshot) return;
     return exclusive(locks, "isCombiningGems", async () => {
       if (state.options?.single) {
         for (let i = 0; i < 20 && active() && state.options?.single; i++) {
@@ -135,7 +118,7 @@
         return;
       }
       const seq = state.snapshotSeq;
-      if (!hasLowTierTripleMatch(state.lastCharacterSnapshot ?? character, ctx).shouldRun) return;
+      if (!shouldPreviewLowGems(state.lastCharacterSnapshot, ctx)) return;
       const preview = await request(ctx, epoch, "GEM_COMBINE_ALL_PREVIEW");
       if (!preview.ok || !active() || state.options?.single || seq !== state.snapshotSeq) return;
       const { cost, merges, canAfford } = preview.body ?? {};
@@ -146,7 +129,6 @@
   }
 
   window.RiftStreamGemsLow = {
-    hasLowTierTripleMatch,
     runGemCombineAll
   };
 })();
