@@ -34,35 +34,59 @@
   if (!api.tabs || !api.storage?.session) return;
   const session = api.storage.session;
   const prefix = "rift-protected-";
-  let queue = Promise.resolve();
-  /** @param {number} id Aba modificada. Reavalia após navegação, ativação e pausa do bot. */
-  function syncTab(id) {
-    queue = queue
-      .then(async () => {
-        const key = prefix + id;
-        const owned = (await session.get(key))[key] === true;
-        let tab;
+  const pending = new Set();
+  let draining = false;
+  /** @param {number} id Aba a reconciliar com a preferência atual. */
+  async function reconcile(id) {
+    const key = prefix + id;
+    const owned = (await session.get(key))[key] === true;
+    let tab;
+    try {
+      tab = await api.tabs.get(id);
+    } catch {
+      if (owned) await session.remove(key);
+      return;
+    }
+    const game = tab.url?.startsWith("https://riftstream.com.br/");
+    if (!game && !owned) return;
+    const enabled = game && (await api.storage.local.get("masterEnabled")).masterEnabled === true;
+    if (enabled && !tab.discarded && tab.autoDiscardable === true) {
+      await api.tabs.update(id, { autoDiscardable: false });
+      await session.set({ [key]: true });
+    } else if (!enabled && owned) {
+      if (tab.autoDiscardable === false) await api.tabs.update(id, { autoDiscardable: true });
+      await session.remove(key);
+    }
+  }
+  /** Agrupa notificações repetidas. Mudanças durante uma leitura geram uma nova verificação. */
+  async function drain() {
+    if (draining) return;
+    draining = true;
+    try {
+      for (const id of pending) {
+        pending.delete(id);
         try {
-          tab = await api.tabs.get(id);
+          await reconcile(id);
         } catch {
-          if (owned) await session.remove(key);
-          return;
+          console.warn("Não foi possível atualizar a proteção da aba.");
         }
-        const game = tab.url?.startsWith("https://riftstream.com.br/");
-        if (!game && !owned) return;
-        const enabled = game && (await api.storage.local.get("masterEnabled")).masterEnabled === true;
-        if (enabled && !tab.discarded && tab.autoDiscardable === true) {
-          await api.tabs.update(id, { autoDiscardable: false });
-          await session.set({ [key]: true });
-        } else if (!enabled && owned) {
-          if (tab.autoDiscardable === false) await api.tabs.update(id, { autoDiscardable: true });
-          await session.remove(key);
-        }
-      })
-      .catch(() => console.warn("Não foi possível atualizar a proteção da aba."));
+      }
+    } finally {
+      draining = false;
+    }
+  }
+  /** @param {number} id Identificador da aba atualizada ou removida. */
+  function syncTab(id) {
+    if (!Number.isInteger(id) || id < 0) return;
+    pending.add(id);
+    void drain();
   }
   /** Inclui abas já abertas ao iniciar o serviço. */
-  async function syncAll() {
+  function syncAll() {
+    listTabs().catch(() => console.warn("Não foi possível consultar abas do jogo."));
+  }
+  /** Recupera também abas protegidas antes de uma suspensão do serviço. */
+  async function listTabs() {
     const games = await api.tabs.query({ url: "https://riftstream.com.br/*" });
     const ids = new Set(games.map((t) => t.id));
     for (const k of Object.keys(await session.get(null)))

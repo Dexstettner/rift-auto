@@ -241,6 +241,7 @@
         {
           type: "RIFTSTREAM_CHARACTER_FETCHED",
           source,
+          requestId: req.requestId,
           epoch: req.epoch,
           seq: req.seq,
           revision: req.revision,
@@ -253,6 +254,7 @@
         {
           type: "RIFTSTREAM_MISSIONS_FETCHED",
           source,
+          requestId: req.requestId,
           epoch: req.epoch,
           seq: req.seq,
           revision: req.revision,
@@ -303,7 +305,8 @@
                 ? "RIFTSTREAM_CHARACTER_FETCH_ERROR"
                 : "RIFTSTREAM_MISSIONS_FETCH_RESULT",
             source: "poll",
-            epoch: currentEpoch,
+            epoch: msg.epoch,
+            requestId: msg.requestId,
             error: result.error,
             status: result.status,
             ok: false
@@ -315,7 +318,7 @@
       sessionExpired ||
       switching ||
       writes ||
-      (!poll && msg.epoch !== currentEpoch) ||
+      (msg.epoch !== undefined && msg.epoch !== currentEpoch) ||
       !capturedAuthHeader ||
       (!poll && msg.snapshotRevision !== undefined && msg.snapshotRevision !== revision)
     ) {
@@ -328,6 +331,7 @@
       return;
     }
     const req = beginRequest(route.path, method);
+    if (poll) req.requestId = msg.requestId;
     const start = Date.now();
     let logged = false;
     /** @param {object} result Resposta efetiva ou timeout. Registra uma vez por envio. */
@@ -370,18 +374,22 @@
         window.location.origin
       );
     }
-    const timer = setTimeout(() => report({ status: 0, timeout: true }), msg.timeoutMs || 15000);
+    // Cancela apenas a consulta automática. Uma escrita pode já ter sido processada.
+    const controller = poll && globalThis.AbortController ? new AbortController() : null;
+    const timer = setTimeout(() => {
+      report({ status: 0, timeout: true });
+      controller?.abort();
+    }, msg.timeoutMs || 15000);
     let result;
     try {
-      const response = await originalFetch.call(
-        window,
-        url,
-        buildRequestInit(
+      const response = await originalFetch.call(window, url, {
+        ...buildRequestInit(
           method,
           method === "POST" && payload !== undefined,
           method === "POST" ? JSON.stringify(payload) : undefined
-        )
-      );
+        ),
+        ...(controller ? { signal: controller.signal } : {})
+      });
       const body = parseJsonSafely(await response.text());
       result = { status: response.status, ok: response.ok, body, seq: req.seq, revision: req.revision };
       if (response.status === 401 && req.epoch === currentEpoch) suspendSession();

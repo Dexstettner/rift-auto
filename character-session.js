@@ -3,7 +3,7 @@
  * @param {object} deps Estado compartilhado, logs e rotina de cancelamento da fila e do inventário.
  * @returns {object} Transições permitidas e verificação da sessão ativa.
  */
-window.createCharacterSession = function createCharacterSession({ state, logInfo, logError, cancel }) {
+window.createCharacterSession = function createCharacterSession({ state, polls, logInfo, logError, cancel }) {
   let switchTimer = null;
 
   /** @param {string} reason Motivo da interrupção para quem aguarda uma resposta. */
@@ -72,8 +72,7 @@ window.createCharacterSession = function createCharacterSession({ state, logInfo
     state.switching = false;
     switchTimer = setTimeout(() => {
       switchTimer = null;
-      if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot)
-        window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
+      if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot) polls.request("CHARACTER");
     }, 250);
   }
 

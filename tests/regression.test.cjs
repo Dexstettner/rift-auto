@@ -1299,3 +1299,25 @@ test("toda constante exportada possui referência em outro script da extensão",
   const unused = Object.keys(exports).filter((key) => !new RegExp("\\b" + key + "\\b").test(source));
   assert.deepEqual(unused, []);
 });
+
+test("hook correlaciona consultas e rejeita época anterior antes do envio", async () => {
+  const h = setupHook(() => response(snapshot([])));
+  await h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
+  const poll = { type: "RIFTSTREAM_POLL_CHARACTER", requestId: "read-1", epoch: 0 };
+  h.send(poll);
+  await tick();
+  assert.ok(
+    h.sent.some(
+      (m) =>
+        m.source === "poll" && m.type === "RIFTSTREAM_CHARACTER_FETCHED" && m.requestId === poll.requestId
+    )
+  );
+  h.send({ ...poll, epoch: 2, requestId: "read-2" });
+  await tick();
+  assert.equal(h.calls.length, 2);
+  assert.ok(
+    h.sent.some(
+      (m) => m.type === "RIFTSTREAM_CHARACTER_FETCH_ERROR" && m.requestId === "read-2" && m.epoch === 2
+    )
+  );
+});

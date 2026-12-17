@@ -118,6 +118,7 @@
       botCtx.invalidateSnapshot();
       return;
     }
+    if (msg.source === "poll" && !window.RiftStreamContentState.polls.accept(msg)) return;
     if (resolvePendingMessage(msg)) return;
     if (!isEpochCurrent(msg.epoch)) return;
     if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && state.autoMissions) {

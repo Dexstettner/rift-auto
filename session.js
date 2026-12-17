@@ -68,6 +68,7 @@
   enqueue(async () => {
     const { masterEnabled } = await api.storage.local.get("masterEnabled");
     await setStart(masterEnabled === true, opened);
-    await record();
   });
+  // Uma falha no relógio de sessão não deve impedir a migração local.
+  enqueue(() => record());
 })();

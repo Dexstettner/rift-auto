@@ -311,3 +311,18 @@ test("recarga da 3.6.1 para a 3.6.2 migra escala sem depender da ordem de onInst
   assert.equal(f.local.riftVersion.current, "3.6.2");
   assert.equal(f.local.riftVersion.from, "3.6.1");
 });
+
+test("erro no relógio de sessão não impede migração de preferências locais", async () => {
+  const f = fixture();
+  f.local.riftVersion = { current: "3.6.0" };
+  f.local.popupScale = 115;
+  f.local.masterEnabled = true;
+  f.env.chrome.storage.session.get = async () => {
+    throw Error("storage indisponível");
+  };
+  f.env.console = { warn() {} };
+  run(f.env, "updates", "session");
+  await flush();
+  assert.equal(f.local.settingsScale, 115);
+  assert.equal(f.local.popupScale, undefined);
+});

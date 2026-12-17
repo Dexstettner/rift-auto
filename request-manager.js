@@ -101,7 +101,8 @@ window.createRequestManager = function createRequestManager({ state, session, in
           };
           active = pending;
 
-          pending.timer = setTimeout(() => {
+          pending.deadline = Date.now() + timeoutMs;
+          pending.expire = () => {
             if (detach(pending)) {
               if (mutatingRequest) invalidateSnapshot();
               resolve({
@@ -112,7 +113,8 @@ window.createRequestManager = function createRequestManager({ state, session, in
                 error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
               });
             }
-          }, timeoutMs);
+          };
+          pending.timer = setTimeout(pending.expire, timeoutMs);
           try {
             window.postMessage(
               {
@@ -153,6 +155,11 @@ window.createRequestManager = function createRequestManager({ state, session, in
       logError("Resposta inválida ignorada:", { requestId: msg.requestId, type: msg.type });
       return true;
     }
+    // Uma aba suspensa pode entregar mensagens antes de executar o timer vencido.
+    if (msg.status !== 401 && Date.now() >= pending.deadline) {
+      pending.expire();
+      return true;
+    }
     detach(pending);
     if (msg.status === 401) {
       pending.resolve(msg);
@@ -191,4 +198,101 @@ window.createRequestManager = function createRequestManager({ state, session, in
   }
 
   return { postAndWait, resolvePendingMessage, cancelPendingWaits };
+};
+
+/**
+ * Controla as consultas de personagem e missões, inclusive as de recuperação.
+ * @param {object} state Estado da aba.
+ * @returns {object} Envio, correlação de resposta e cancelamento por recurso.
+ */
+window.createPollManager = function createPollManager(state) {
+  const pending = new Map();
+  const failures = new Map();
+  let sequence = 0;
+  const timeoutMs = 15000;
+  const kinds = {
+    RIFTSTREAM_CHARACTER_FETCHED: "CHARACTER",
+    RIFTSTREAM_CHARACTER_FETCH_ERROR: "CHARACTER",
+    RIFTSTREAM_MISSIONS_FETCHED: "MISSIONS",
+    RIFTSTREAM_MISSIONS_FETCH_RESULT: "MISSIONS"
+  };
+
+  /** @param {string} kind Recurso com falha. */
+  function fail(kind) {
+    const count = Math.min(6, (failures.get(kind)?.count ?? 0) + 1);
+    failures.set(kind, { count, until: Date.now() + Math.min(300000, 5000 * 2 ** count) });
+    pending.delete(kind);
+  }
+  /** @param {string} [kind] Omita para invalidar as duas leituras ao mudar de sessão. */
+  function cancel(kind) {
+    if (kind) {
+      pending.delete(kind);
+      failures.delete(kind);
+    } else {
+      pending.clear();
+      failures.clear();
+    }
+  }
+  /** @param {"CHARACTER"|"MISSIONS"} kind Recurso consultado.
+   * @returns {boolean} Indica se a consulta foi enviada.
+   */
+  function request(kind) {
+    if (
+      !state.masterEnabled ||
+      state.switching ||
+      state.sessionExpired ||
+      (kind === "MISSIONS" && !state.autoMissions)
+    )
+      return false;
+    const now = Date.now();
+    if (now < pending.get(kind)?.deadline || now < failures.get(kind)?.until) return false;
+    const requestId = globalThis.crypto?.randomUUID?.() ?? "poll-" + ++sequence;
+    const epoch = state.characterEpoch;
+    pending.set(kind, { requestId, epoch, deadline: now + timeoutMs });
+    try {
+      window.postMessage(
+        { type: "RIFTSTREAM_POLL_" + kind, epoch, requestId, timeoutMs },
+        window.location.origin
+      );
+      return true;
+    } catch {
+      fail(kind);
+      return false;
+    }
+  }
+  /** @param {object} msg Mensagem recebida do hook.
+   * @returns {boolean} Permite somente dados da consulta atual, dentro do prazo.
+   */
+  function accept(msg) {
+    const kind = kinds[msg.type];
+    const entry = pending.get(kind);
+    if (
+      !entry ||
+      entry.requestId !== msg.requestId ||
+      entry.epoch !== msg.epoch ||
+      entry.epoch !== state.characterEpoch
+    )
+      return false;
+    if (Date.now() >= entry.deadline || !msg.type.endsWith("_FETCHED")) {
+      fail(kind);
+      return false;
+    }
+    cancel(kind);
+    return true;
+  }
+  /** @returns {boolean} Existe uma automação dependente do inventário ou dos atributos. */
+  function usesCharacter() {
+    return (
+      state.options?.recycle ||
+      state.options?.autoAlchemyLevel ||
+      state.autoFuse ||
+      state.autoEnhance ||
+      state.autoGemCombine ||
+      state.autoSupremeGems ||
+      state.autoPrismaticGems ||
+      state.autoStatLevelUp
+    );
+  }
+
+  return { request, accept, cancel, usesCharacter };
 };

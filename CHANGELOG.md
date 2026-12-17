@@ -1,3 +1,11 @@
+# Rift Auto 3.6.8
+
+- Unifica as consultas periódicas e de recuperação por personagem e recurso. Descarta respostas vencidas ou de uma sessão anterior.
+- Reavalia os prazos ao retomar a aba, sem acumular consultas atrasadas ou repetir automaticamente uma escrita por timeout.
+- Agrupa eventos de proteção da mesma aba e separa o registro de versão do relógio de sessão.
+- Documenta o efeito de foco, visibilidade, congelamento e composição gráfica sobre a execução do bot.
+- Recarregue as abas do jogo após a atualização para ativar o protocolo atualizado de mensagens.
+
 # Rift Auto 3.6.7
 
 - Centraliza o catálogo de pergaminhos, os controles de preferências e os estilos da página de configurações.

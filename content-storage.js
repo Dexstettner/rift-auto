@@ -36,29 +36,7 @@
       window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
-    if (!changes.masterEnabled && changes.autoMissions && state.masterEnabled && state.autoMissions) {
-      window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
-    }
-    applyBackgroundPollingState();
-    if (
-      changes.masterEnabled &&
-      state.masterEnabled &&
-      !window.RiftStreamHelpersCore.isPageUnfocusedOrHidden()
-    ) {
-      if (state.autoMissions)
-        window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
-      if (
-        state.autoFuse ||
-        state.autoEnhance ||
-        state.autoGemCombine ||
-        state.autoSupremeGems ||
-        state.autoPrismaticGems ||
-        state.autoStatLevelUp ||
-        state.options?.recycle ||
-        state.options?.autoAlchemyLevel
-      )
-        window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
-    }
+    applyBackgroundPollingState(changes);
     if (state.masterEnabled && state.lastCharacterSnapshot)
       void window.RiftStreamContentMain?.runCharacterCycle();
   }

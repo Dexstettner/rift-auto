@@ -12,11 +12,17 @@ const snapshot = { gold: 10, items: ["a", "b", "c"].map((id) => ({ id, slot: "ar
 function fixture() {
   const timers = new Map(),
     sent = [];
-  let seq = 0;
+  let seq = 0,
+    now = 10000000;
   const window = { location: { origin: "https://riftstream.com.br" }, postMessage: (m) => sent.push(m) };
   const context = vm.createContext({
     window,
     console,
+    Date: class extends Date {
+      static now() {
+        return now;
+      }
+    },
     setTimeout(fn, ms) {
       timers.set(++seq, { fn, ms });
       return seq;
@@ -46,7 +52,19 @@ function fixture() {
   function fire(ms) {
     for (const [id, t] of [...timers]) if (t.ms === ms && timers.delete(id)) t.fn();
   }
-  return { s, window, sent, timers, request, fuse, fire };
+  return {
+    s,
+    window,
+    sent,
+    timers,
+    request,
+    fuse,
+    fire,
+    context,
+    advance(ms) {
+      now += ms;
+    }
+  };
 }
 
 test("trocas repetidas ou fora de ordem não alteram o personagem selecionado", () => {
@@ -148,5 +166,128 @@ test("401 encerra a sessão e impede o envio da próxima chamada", async () => {
   assert.ok((await b).aborted);
   assert.equal(s.state.sessionExpired, true);
   assert.equal(timers.size, 0);
+  assert.equal(sent.length, 1);
+});
+
+test("consulta repetida, atraso e troca de personagem preservam a solicitação atual", () => {
+  const { s, sent } = fixture();
+  const { polls } = s;
+  const answer = (m) => polls.accept({ ...m, type: "RIFTSTREAM_CHARACTER_FETCHED" });
+  assert.ok(polls.request("CHARACTER"));
+  assert.equal(polls.request("CHARACTER"), false);
+  s.handleCharacterSwitchDetected({ epoch: 1 });
+  assert.equal(polls.request("CHARACTER"), false);
+  s.finishCharacterSwitch(1);
+  assert.ok(polls.request("CHARACTER"));
+  assert.equal(answer(sent[0]), false);
+  assert.equal(answer({ ...sent[1], epoch: 0 }), false);
+  assert.ok(answer(sent[1]));
+  assert.equal(answer(sent[1]), false);
+  s.setMaster(false);
+  assert.equal(polls.request("CHARACTER"), false);
+});
+
+test("resposta após o prazo é rejeitada mesmo antes da execução do temporizador", async () => {
+  const { s, fuse, sent, advance } = fixture();
+  const operation = fuse();
+  await tick();
+  advance(1000);
+  s.resolvePendingMessage({
+    ...sent[0],
+    type: "RIFTSTREAM_FUSE_RESULT",
+    body: snapshot,
+    ok: true,
+    status: 200
+  });
+  assert.equal((await operation).outcomeUnknown, true);
+  assert.equal(s.state.lastCharacterSnapshot, null);
+});
+
+test("consulta vencida não bloqueia a próxima e não consome seu resultado", () => {
+  const { s, sent, advance } = fixture();
+  const p = s.polls;
+  p.request("CHARACTER");
+  advance(16000);
+  assert.ok(p.request("CHARACTER"));
+  const answer = (m) => p.accept({ ...m, type: "RIFTSTREAM_CHARACTER_FETCHED" });
+  assert.equal(answer(sent[0]), false);
+  assert.ok(answer(sent[1]));
+});
+
+test("foco, aba oculta e retomada após seis horas não acumulam leituras", () => {
+  const { s, window, sent, advance, fire, context, timers } = fixture();
+  const events = {};
+  const listen = (event, fn) => {
+    events[event] = fn;
+  };
+  context.document = { hidden: false, hasFocus: () => true, addEventListener: listen };
+  window.addEventListener = listen;
+  s.state.autoMissions = true;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../content-polling.js"), "utf8"), context);
+  const apply = window.RiftStreamContentPolling.applyBackgroundPollingState;
+  apply();
+  assert.equal(sent.length, 0);
+  advance(20000);
+  fire(20000);
+  assert.equal(sent[0].type, "RIFTSTREAM_POLL_CHARACTER");
+  context.document.hasFocus = () => false;
+  events.blur();
+  fire(300);
+  assert.equal(sent[1].type, "RIFTSTREAM_POLL_MISSIONS");
+  context.document.hidden = true;
+  events.visibilitychange();
+  fire(300);
+  assert.equal(sent.length, 2);
+  events.freeze();
+  assert.equal(timers.size, 0);
+  advance(6 * 3600000);
+  events.resume();
+  events.pageshow();
+  fire(300);
+  assert.deepEqual(
+    sent.slice(2).map((x) => x.type),
+    ["RIFTSTREAM_POLL_CHARACTER", "RIFTSTREAM_POLL_MISSIONS"]
+  );
+  assert.equal(timers.size, 2);
+  context.document.hidden = false;
+  context.document.hasFocus = () => true;
+  events.focus();
+  fire(300);
+  assert.equal(timers.size, 1);
+  s.setMaster(false);
+  apply();
+  assert.equal(timers.size, 0);
+});
+
+test("missões respeitam a espera após falha e a pausa descarta leituras antigas", () => {
+  const { s, sent, advance } = fixture();
+  const p = s.polls;
+  s.state.autoMissions = true;
+  assert.ok(p.request("MISSIONS"));
+  assert.equal(p.accept({ ...sent[0], type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", ok: false }), false);
+  assert.equal(p.request("MISSIONS"), false);
+  assert.ok(p.request("CHARACTER"));
+  advance(10001);
+  assert.ok(p.request("MISSIONS"));
+  s.setMaster(false);
+  s.setMaster(true);
+  assert.equal(p.accept({ ...sent[2], type: "RIFTSTREAM_MISSIONS_FETCHED" }), false);
+  assert.ok(p.request("MISSIONS"));
+});
+
+test("dados recentes adiam a consulta somente pelo tempo restante", () => {
+  const { s, window, sent, advance, fire, context, timers } = fixture();
+  context.document = { hidden: false, hasFocus: () => true, addEventListener() {} };
+  window.addEventListener = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../content-polling.js"), "utf8"), context);
+  window.RiftStreamContentPolling.applyBackgroundPollingState();
+  advance(200);
+  s.acceptSnapshot(snapshot, 0, 2, 1);
+  advance(19800);
+  fire(20000);
+  assert.equal(sent.length, 0);
+  assert.equal([...timers.values()][0].ms, 200);
+  advance(200);
+  fire(200);
   assert.equal(sent.length, 1);
 });

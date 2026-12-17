@@ -42,16 +42,20 @@
     if (state.debug) console.error("[RiftStream Bot]", ...args);
   }
 
+  const polls = window.createPollManager(state);
   const session = window.createCharacterSession({
+    polls,
     state,
     logInfo,
     logError,
     cancel(reason) {
+      polls.cancel();
       inventory.clearAllTrackingState();
       requests.cancelPendingWaits(reason);
     }
   });
   const inventory = window.createInventoryTracker({
+    polls,
     state,
     isEpochCurrent: session.isEpochCurrent,
     logError
@@ -85,6 +89,7 @@
   };
 
   window.RiftStreamContentState = {
+    polls,
     state,
     locks,
     botCtx,

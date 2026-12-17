@@ -521,3 +521,35 @@ test("limpar histórico exige confirmação e atualiza o painel sem alterar o pe
   assert.equal(get("clearHistory").disabled, false);
   assert.equal(get("timeline").children.length, 24);
 });
+
+test("serviço agrupa notificações da mesma aba durante a primeira consulta", async () => {
+  const ignore = { addListener() {} };
+  const first = Promise.withResolvers();
+  let count = 0,
+    notify;
+  const chrome = {
+    runtime: { onMessage: ignore },
+    alarms: { onAlarm: ignore, get: async () => true },
+    tabs: {
+      onRemoved: ignore,
+      onUpdated: {
+        addListener: (f) => {
+          notify = f;
+        }
+      },
+      query: async () => [],
+      get: async () => {
+        count++;
+        return first.promise;
+      }
+    },
+    storage: { onChanged: ignore, session: { get: async () => ({}) } }
+  };
+  vm.runInNewContext(read("background.js"), { chrome, RiftHistory: { ...H, transact: async () => {} } });
+  notify(5, { status: "complete" });
+  await new Promise(setImmediate);
+  for (let n = 0; n < 100; n++) notify(5, { status: "complete" });
+  first.resolve({ url: "https://example.org/" });
+  await new Promise(setImmediate);
+  assert.equal(count, 2);
+});

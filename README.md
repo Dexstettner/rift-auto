@@ -1,10 +1,10 @@
-# Rift Auto 3.6.7
+# Rift Auto 3.6.8
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.7. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.8. Recarregue o jogo antes de religar o bot.
 
 ### Execução das automações
 
@@ -70,6 +70,47 @@ Abra **Estatísticas** ou **Inventário e alquimia**. O painel mostra cada aba d
 Com o bot ligado e dados recentes, o título e o ponto do favicon acompanham o estado calculado. O jogo fornece o PNG usado como base do ícone. Quando esse PNG não está disponível, a extensão preserva o ícone original. Sem canal ou com AFK, o título exibe [OFF]. Com canal e dentro do prazo, exibe [ON]. O indicador estima a atividade do personagem, sem garantir a disponibilidade da live ou uma conexão WebSocket.
 
 Após dois minutos sem dados de presença, o painel sinaliza dados desatualizados e a extensão devolve o título e o ícone ao site. A pausa, a troca de personagem e o erro 401 também interrompem a sincronização visual. O bot não envia mensagens de chat nem executa ações para renovar a presença.
+
+## Foco, GPU e execução em segundo plano
+
+A aceleração gráfica afeta o trabalho de renderização do navegador. O agendador do bot usa temporizadores, mensagens e respostas HTTP. Não consulta o estado da GPU nem usa quadros de animação como relógio. O jogo pode ter custo de renderização e comportamento próprios.
+
+| Estado do documento | Personagem | Missões automáticas |
+| --- | --- | --- |
+| Visível e focado | Aproveita dados recentes. Se faltarem, solicita atualização ao vencer o prazo de 20 s. | Usa as respostas observadas do jogo. Ligar o bot ou habilitar as missões também pode disparar uma consulta. |
+| Visível sem foco | Mesma regra de atualização. | Consulta ao entrar em segundo plano se estiver no prazo e depois a cada 10 min. |
+| Oculto, por exemplo em outra aba | Mesmo prazo nominal, sujeito a atrasos. | A mesma regra de segundo plano se aplica. |
+| Congelado ou descartado | O agendador para. Após descongelar, reavalia os prazos. O descarte exige recarga. | Retoma apenas se habilitado e com a sessão válida. |
+
+A consulta periódica de personagem depende de pelo menos uma automação que use seus dados. Uma resposta atual pode adiar a próxima leitura. O intervalo real no histórico inclui latência, outras consultas e falhas. Nenhum desses prazos garante a renovação do estado online do jogo.
+
+O Chrome documenta que, sob condições de limitação intensiva, temporizadores encadeados de abas ocultas há mais de cinco minutos podem ser verificados cerca de uma vez por minuto. Isso depende também de silêncio, cadeia de temporizadores e uso de WebRTC. A proteção contra descarte automático não impede o congelamento, a suspensão do computador ou o encerramento da aba.
+
+### Ensaio local da versão 3.6.8
+
+Chromium 158.0.8127.0 em Linux sem interface gráfica. Dois documentos visíveis na mesma janela, um com foco e outro sem foco, medidos por 42 segundos em cada modo. O teste carregou os módulos reais de agendamento e correlação e simulou as respostas sem dados novos do jogo. Os tempos são relativos ao início, arredondados em milissegundos.
+
+| Composição gráfica | Foco do documento | Mensagens de personagem (ms) | Mensagens de missões |
+| --- | --- | --- | --- |
+| Ativa | Sim | 4, 20003, 40003 | 0 |
+| Ativa | Não | 2, 20002, 40002 | 1 |
+| Desativada | Sim | 4, 20004, 40005 | 0 |
+| Desativada | Não | 2, 20002, 40002 | 1 |
+
+A composição foi conferida via SystemInfo.getInfo. O dispositivo era SwiftShader, que usa software. Os quatro cenários mantiveram cerca de 20 s entre mensagens. A amostra curta não mede uma GPU física, consumo de energia, tráfego HTTP real ou uma janela minimizada. Os testes de aba oculta e retomada após seis horas usam relógio simulado em tests/lifecycle.test.cjs.
+
+### Comparação no Windows
+
+1. Use o mesmo perfil, uma aba do jogo, o mesmo personagem, as mesmas automações e o mesmo plano de energia. Confira o estado efetivo da composição em chrome://gpu ou opera://gpu após reiniciar o navegador.
+2. Para cada modo de aceleração, observe pelo menos 15 minutos em cada condição. Primeiro deixe o jogo focado, depois visível com outro aplicativo em foco, em seguida em outra aba e por fim minimizado. Anote os horários de início e fim. Mantenha constantes os limitadores do Opera GX, a economia de energia e o áudio.
+3. Consulte Estatísticas após cada rodada. Filtre por Consulta de personagem, confira os intervalos entre horários e conte erros e pausas longas. Compare o uso de CPU e GPU no Gerenciador de Tarefas. Abrir as configurações durante a coleta pode alterar o foco.
+4. Se o painel parecer parado, compare a hora do último evento com a hora de atualização do painel. Confira também se a aba foi congelada ou descartada. Uma alteração no título do jogo por si só não comprova perda de atividade no servidor.
+
+Referências do Chromium e Chrome
+
+- [Composição acelerada por GPU](https://www.chromium.org/developers/design-documents/gpu-accelerated-compositing-in-chrome/)
+- [Limitação de temporizadores](https://developer.chrome.com/blog/timer-throttling-in-chrome-88)
+- [Ciclo de vida das páginas](https://developer.chrome.com/docs/web-platform/page-lifecycle-api)
 
 ## Reconexão após inatividade
 
@@ -141,4 +182,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.7 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.8 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.

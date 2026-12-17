@@ -3,7 +3,7 @@
  * @param {object} deps Estado e verificação da sessão que originou cada resposta.
  * @returns {object} Operações do inventário desta aba.
  */
-window.createInventoryTracker = function createInventoryTracker({ state, isEpochCurrent, logError }) {
+window.createInventoryTracker = function createInventoryTracker({ state, polls, isEpochCurrent, logError }) {
   const context = { getState: () => state };
   const { INFLIGHT_TTL_MS } = window.RiftStreamConstants;
   const consumedItemIds = new Set();
@@ -145,22 +145,12 @@ window.createInventoryTracker = function createInventoryTracker({ state, isEpoch
     state.lastCharacterSnapshot = null;
     uncertainMutationPending = true;
     // Sem snapshot completo, uma única reconciliação adiada; não repete o POST.
-    if (
-      !recoveryTimer &&
-      (state.options?.recycle ||
-        state.options?.autoAlchemyLevel ||
-        state.autoFuse ||
-        state.autoEnhance ||
-        state.autoGemCombine ||
-        state.autoSupremeGems ||
-        state.autoPrismaticGems ||
-        state.autoStatLevelUp)
-    ) {
+    if (!recoveryTimer && polls.usesCharacter()) {
+      polls.cancel("CHARACTER");
       const epoch = state.characterEpoch;
       recoveryTimer = setTimeout(() => {
         recoveryTimer = null;
-        if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot)
-          window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
+        if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot) polls.request("CHARACTER");
       }, 1000);
     }
   }
