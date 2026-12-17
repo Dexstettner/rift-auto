@@ -181,7 +181,7 @@
         }
         if (result.body?.itemsKept === true) {
           ctx.logInfo("Falha protegida", batch.slot);
-          ctx.invalidateSnapshot();
+          if (!window.RiftStreamHelpersCore.extractInventorySnapshot(result.body)) ctx.invalidateSnapshot();
           break;
         }
         ctx.markItemsConsumed(batch.itemIds);

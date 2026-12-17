@@ -302,3 +302,17 @@ test("dados recentes adiam a consulta somente pelo tempo restante", () => {
   fire(200);
   assert.equal(sent.length, 1);
 });
+
+test("respostas parciais confirmadas agrupam a atualização mesmo com apenas missões ativas", () => {
+  const { s, sent, fire } = fixture();
+  s.state.autoFuse = false;
+  s.state.autoMissions = true;
+  s.invalidateSnapshot(true);
+  s.invalidateSnapshot(true);
+  fire(150);
+  fire(1000);
+  assert.deepEqual(
+    sent.map((m) => m.type),
+    ["RIFTSTREAM_POLL_CHARACTER"]
+  );
+});

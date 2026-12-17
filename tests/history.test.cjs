@@ -693,3 +693,26 @@ test("inclusões atrasadas ou simultâneas e eventos legados ficam em ordem", as
     [200, 100, 50, 50, 10]
   );
 });
+
+test("Outros agrega chamadas pequenas sem perder resultados nem alterar os grupos originais", () => {
+  const ctx = vm.createContext({ RiftHistory: H });
+  vm.runInContext(read("insight-view.js"), ctx);
+  const { partition } = ctx.RiftInsightsView;
+  const groups = new Map(
+    ["FORGE", "PRESETS", "REFRESH", "STREAKS", "OTHER", "PRISMATIC"].map((key, i) => [
+      key,
+      { ok: [500, 300, 180, 10, 2, 4][i], error: 0, loss: 0, kept: 0 }
+    ])
+  );
+  groups.get("OTHER").error = 1;
+  groups.get("PRISMATIC").loss = 2;
+  groups.get("PRISMATIC").kept = 1;
+  const { all, compact, hidden } = partition(groups);
+  assert.equal(all.length, 6);
+  assert.equal(hidden, 2);
+  assert.equal(compact.length, 5);
+  assert.equal(compact.at(-1)[0], "OTHER");
+  assert.deepEqual({ ...compact.at(-1)[1] }, { ok: 6, error: 1, loss: 2, kept: 1 });
+  assert.equal(groups.get("OTHER").ok, 2);
+  assert.equal(partition(all.slice(0, 3)).hidden, 0);
+});

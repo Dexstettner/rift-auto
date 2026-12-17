@@ -141,18 +141,21 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     return true;
   }
 
-  /** Invalida inventário quando não há confirmação autoritativa do resultado. */
-  function invalidateSnapshot() {
+  /** @param {boolean} [confirmed] Reconcilia inclusive se só as missões estiverem ligadas. */
+  function invalidateSnapshot(confirmed = false) {
     state.lastCharacterSnapshot = null;
     uncertainMutationPending = true;
     // Sem snapshot completo, uma única reconciliação adiada; não repete o POST.
-    if (!recoveryTimer && polls.usesCharacter()) {
+    if (!recoveryTimer && (confirmed || polls.usesCharacter())) {
       polls.cancel("CHARACTER");
       const epoch = state.characterEpoch;
-      recoveryTimer = setTimeout(() => {
-        recoveryTimer = null;
-        if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot) polls.request("CHARACTER");
-      }, 1000);
+      recoveryTimer = setTimeout(
+        () => {
+          recoveryTimer = null;
+          if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot) polls.request("CHARACTER");
+        },
+        confirmed ? 150 : 1000
+      );
     }
   }
 

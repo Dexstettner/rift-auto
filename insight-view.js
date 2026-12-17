@@ -117,31 +117,72 @@
     );
   }
 
+  let expanded = false;
+  /** @param {Map} entries Contagens por operação. @returns {object} Grupos de exibição sem alterar o histórico. */
+  function partition(entries) {
+    const all = [...entries].sort((a, b) => total(b[1]) - total(a[1]));
+    const volume = all.reduce((sum, [, c]) => sum + total(c), 0);
+    const main = [],
+      rest = [];
+    for (const pair of all) {
+      const [op, c] = pair;
+      if (op !== "OTHER" && main.length < 8 && (main.length < 3 || total(c) * 100 >= volume)) main.push(pair);
+      else rest.push(pair);
+    }
+    if (rest.length < 2) return { all, compact: all, hidden: 0 };
+    const combined = { ok: 0, error: 0, loss: 0, kept: 0 };
+    for (const [, c] of rest) for (const key of keys) combined[key] += c[key] || 0;
+    return { all, compact: [...main, ["OTHER", combined]], hidden: rest.length };
+  }
   /** @param {object} data Amostra por operação. @param {string} selected Operação selecionada. @param {Function} onSelect Altera o filtro. */
   function breakdown(data, selected, onSelect) {
-    const groups = [...data.groups].sort((a, b) => total(b[1]) - total(a[1]));
-    el("breakdown").replaceChildren(
+    const { all, compact, hidden } = partition(data.groups);
+    const groups = expanded ? all : compact;
+    const maximum = Math.max(...groups.map(([, c]) => total(c)), 1);
+    const root = el("breakdown");
+    const focusToggle = document.activeElement?.classList?.contains("operations-toggle");
+    const toggle = () => {
+      expanded = !expanded;
+      breakdown(data, selected, onSelect);
+      root.querySelector?.(".operations-toggle")?.focus({ preventScroll: true });
+      if (!expanded) root.scrollIntoView?.({ block: "nearest" });
+    };
+    root.replaceChildren(
       ...groups.map(([op, c]) => {
+        const merged = hidden && !expanded && op === "OTHER";
         const name = H.routes[op][0],
           n = total(c),
           desc = description(c, H.rolls(op) || c.loss > 0);
-        const row = button("", selected === op, () => onSelect(op, c));
+        const row = button("", selected === op, merged ? toggle : () => onSelect(op, c));
         row.className = "operation";
+        if (merged) {
+          row.title = "Expandir para consultar as operações agrupadas";
+          row.setAttribute("aria-expanded", "false");
+        }
         const heading = node("span", "", "series");
         heading.append(node("b", name + " · " + format(n)), node("span", desc, "details"));
         for (const k of ["error", "loss"])
-          if (c[k] && !(op === "HIGH_FORGE" && k === "loss"))
+          if (c[k] && !((merged || op === "HIGH_FORGE") && k === "loss"))
             heading.append(
               node("span", percent(c[k], n) + (k === "loss" ? " perda" : " erro"), "badge " + k)
             );
-        row.append(heading, bar(c, total(groups[0][1]), name + " · " + desc, false));
-        if (op === "HIGH_FORGE") {
-          const rates = node("span", forgeRates(c), "forgeRates");
-          row.append(rates);
-        }
+        row.append(heading, bar(c, maximum, name + " · " + desc, false));
+        if (op === "HIGH_FORGE") row.append(node("span", forgeRates(c), "forgeRates"));
         return row;
       })
     );
+    if (hidden) {
+      const more = node(
+        "button",
+        expanded ? "Recolher operações" : "Mostrar todas as operações (" + all.length + ")",
+        "operations-toggle"
+      );
+      more.type = "button";
+      more.onclick = toggle;
+      more.setAttribute("aria-expanded", String(expanded));
+      root.append(more);
+      if (focusToggle) more.focus({ preventScroll: true });
+    }
   }
   /** @param {object} data Eventos filtrados, mais recentes primeiro, e tamanho da amostra.
    * Calcula a média sobre a mesma amostra usada nos gráficos, incluindo erros e perdas. */
@@ -203,6 +244,7 @@
     button,
     percent,
     timeline,
+    partition,
     breakdown,
     callDetails
   });

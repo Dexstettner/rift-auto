@@ -1,3 +1,9 @@
+# Rift Auto 4.0.0-beta.3
+
+- Estatísticas agrupa as operações menos frequentes em Outros. Use a seta para expandir a lista e filtrar o histórico por operação.
+- A tela do jogo recebe o estado confirmado do personagem após as ações do bot. Respostas parciais podem exigir uma consulta de atualização.
+- A sincronização depende da estrutura da página do jogo. Recarregue as abas do RiftStream após atualizar a extensão.
+
 # Rift Auto 4.0.0-beta.2
 
 - Em Orçamento e estratégias, a proteção da forja agora tem controles próprios para raridades, itens e prioridade. A forja de auras fica em uma linha separada.

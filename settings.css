@@ -1409,3 +1409,35 @@ header {
     appearance: auto;
   }
 }
+
+#estatisticas .operations-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: #a8cafe;
+  font-weight: 600;
+  font-size: 13px;
+}
+#estatisticas .operations-toggle:hover,
+#estatisticas .operations-toggle:focus-visible {
+  background: var(--accent-soft);
+  border-color: #5677a1;
+}
+.operations-toggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.operations-toggle[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}

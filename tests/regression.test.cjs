@@ -260,7 +260,7 @@ function response(body, status = 200) {
   };
 }
 /** Executa page-hook com transporte simulado, registrando chamadas e mensagens. */
-function setupHook(fetcher) {
+function setupHook(fetcher, document = {}) {
   const sent = [],
     calls = [],
     listeners = {};
@@ -270,6 +270,7 @@ function setupHook(fetcher) {
     setRequestHeader() {}
   }
   const w = load(["routes.js", "page-hook.js"], {
+    document,
     XMLHttpRequest: XHR,
     window: {
       postMessage: (m) => sent.push(m),
@@ -1365,4 +1366,72 @@ test("hook mede intervalos sem atravessar pausa ou execução de personagem", as
   assert.ok(rows[1].gapMs >= 0);
   assert.equal(rows[1].delayMs, 7400);
   assert.equal(rows[2].gapMs, undefined);
+});
+
+/** Simula o contexto montado pelo jogo, com um baú já selecionado. */
+async function gameScreen(fetcher) {
+  const view = {
+    me: { character: { cls: "warrior", id: "c", gold: 100, items: [{ id: "a" }] } },
+    chest: 2,
+    refresh() {},
+    setCharacter(character) {
+      this.me.character = character;
+    }
+  };
+  const provider = { memoizedProps: { value: view } };
+  const container = { __reactContainer$test: { stateNode: { current: { child: provider } } } };
+  const h = setupHook((url, init) => (init?.method === "POST" ? fetcher(url) : response(view.me.character)), {
+    getElementById: () => container
+  });
+  await h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
+  const forge = () =>
+    h.send({
+      type: "RIFTSTREAM_TRIGGER_FUSE",
+      requestId: "forge",
+      epoch: 0,
+      payload: { itemIds: ["a", "b", "c"] }
+    });
+  return { view, h, forge };
+}
+
+test("forja atualiza mochila e ouro no contexto sem trocar o baú ou fazer novo GET", async () => {
+  const { view, h, forge } = await gameScreen(() =>
+    response({ character: { cls: "warrior", id: "c", gold: 70, items: [{ id: "new" }] } })
+  );
+  forge();
+  await tick();
+  assert.equal(view.me.character.gold, 70);
+  assert.equal(view.me.character.items[0].id, "new");
+  assert.equal(view.chest, 2);
+  assert.equal(h.calls.length, 2);
+});
+
+test("a tela descarta erros, respostas incompletas e dados de outro personagem", async () => {
+  const next = { cls: "warrior", id: "c", gold: 5, items: [] };
+  for (const result of [
+    response(next, 400),
+    response({ ...next, id: "d" }),
+    response({ ...next, cls: "mage" }),
+    response({ ...next, items: null }),
+    response({ ...next, message: "Item não encontrado." })
+  ]) {
+    const { view, forge } = await gameScreen(() => result);
+    forge();
+    await tick();
+    assert.equal(view.me.character.gold, 100);
+  }
+});
+
+test("forja que termina após troca de personagem não atualiza a tela", async () => {
+  let finish;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const { view, h, forge } = await gameScreen((url) => (url.endsWith("/switch") ? response({}) : pending));
+  forge();
+  await tick();
+  await h.w.fetch(api + "/me/character/switch", { method: "POST" });
+  finish(response({ cls: "warrior", id: "c", gold: 50, items: [] }));
+  await tick();
+  assert.equal(view.me.character.gold, 100);
 });

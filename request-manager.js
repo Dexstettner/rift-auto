@@ -228,7 +228,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
           (pending.mutatingRequest &&
             (!msg.ok || !acceptSnapshot(msg.body, msg.epoch, msg.seq, msg.revision)))
         ) {
-          invalidateSnapshot();
+          invalidateSnapshot(msg.ok === true);
         }
       }
     } catch (error) {
