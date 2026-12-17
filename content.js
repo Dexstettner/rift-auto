@@ -1,21 +1,8 @@
 /**
- * @fileoverview Ponto de entrada do Content Script: injeta `page-hook.js` e orquestra os eventos recebidos da página.
+ * @fileoverview Ponto de entrada do Content Script: orquestra os eventos recebidos da página.
  * @module RiftStreamContentMain
  */
 (() => {
-  const {
-    TARGET_URL,
-    CHARACTER_SWITCH_URL,
-    FUSE_ENDPOINT,
-    STAT_UPGRADE_BASE_URL,
-    GEM_COMBINE_ALL_URL,
-    GEM_SUPREME_URL,
-    ENHANCE_PREVIEW_URL,
-    ENHANCE_EXECUTE_URL,
-    MISSIONS_URL,
-    MISSIONS_CLAIM_URL
-  } = window.RiftStreamConstants;
-
   const {
     state,
     locks,
@@ -31,7 +18,6 @@
   } = window.RiftStreamContentState;
   const { initStorageSync } = window.RiftStreamContentStorage;
 
-  let pageHookInjected = false;
   /** @param {object} event Metadados da chamada. Repete somente a gravação local, com a mesma chave. */
   async function saveMetric(event) {
     const runtime=(globalThis.browser || chrome).runtime;
@@ -49,33 +35,6 @@
       } catch { /* O serviço pode estar sendo reiniciado. */ }
     }
     logError("Falha ao salvar estatística após novas tentativas.");
-  }
-
-  /**
-   * Injeta o script `page-hook.js` no contexto `MAIN` da página com os endpoints configurados via `dataset`.
-   * @param {boolean} initialDebug Estado inicial de logs de debug.
-   * @returns {void}
-   */
-  function injectPageHook(initialDebug) {
-    if (pageHookInjected || window.__RIFTSTREAM_HOOK_INSTALLED__) return;
-    pageHookInjected = true;
-    window.__RIFTSTREAM_HOOK_INSTALLED__ = true;
-
-    const script = document.createElement("script");
-    script.src = (typeof browser !== "undefined" ? browser : chrome).runtime.getURL("page-hook.js");
-    script.dataset.targetUrl = TARGET_URL;
-    script.dataset.switchUrl = CHARACTER_SWITCH_URL;
-    script.dataset.fuseUrl = FUSE_ENDPOINT;
-    script.dataset.statBaseUrl = STAT_UPGRADE_BASE_URL;
-    script.dataset.gemCombineAllUrl = GEM_COMBINE_ALL_URL;
-    script.dataset.gemSupremeUrl = GEM_SUPREME_URL;
-    script.dataset.enhancePreviewUrl = ENHANCE_PREVIEW_URL;
-    script.dataset.enhanceExecuteUrl = ENHANCE_EXECUTE_URL;
-    script.dataset.missionsUrl = MISSIONS_URL;
-    script.dataset.missionsClaimUrl = MISSIONS_CLAIM_URL;
-    script.dataset.debug = String(initialDebug);
-    (document.documentElement || document.head).appendChild(script);
-    script.onload = () => script.remove();
   }
 
   let running = false;
@@ -146,7 +105,7 @@
       return;
     }
     if (msg.type === "RIFTSTREAM_UNAUTHORIZED_401") { handleUnauthorized401(); return; }
-    if (state.isReloadingOn401) return;
+    if (state.sessionExpired) return;
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") { handleCharacterSwitchDetected(msg); return; }
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_FINISHED" && msg.epoch === state.characterEpoch) {
       state.switching = false;
@@ -167,5 +126,5 @@
       void runCharacterCycle();
     }
   });
-  initStorageSync(injectPageHook);
+  initStorageSync();
 })();

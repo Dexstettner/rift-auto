@@ -1,6 +1,6 @@
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
 (() => {
-  if (typeof importScripts==="function") importScripts("history.js");
+  if (typeof importScripts==="function") importScripts("routes.js", "history.js");
   const {normalize,transact}=globalThis.RiftHistory;
   const api=globalThis.browser || globalThis.chrome;
   if(typeof importScripts==="function" && api.runtime.getManifest) importScripts("updates.js","update-worker.js","session.js");

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos e endpoints da API RiftStream.
+ * @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos.
  * @module RiftStreamConstants
  */
 (() => {
@@ -123,18 +123,6 @@
   // Safety-net TTL: normal release occurs on definitive response or inventory refresh.
   const INFLIGHT_TTL_MS = 30000;
 
-  const API_BASE_URL = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com";
-  const TARGET_URL = `${API_BASE_URL}/api/me/character`;
-  const CHARACTER_SWITCH_URL = `${API_BASE_URL}/api/me/character/switch`;
-  const FUSE_ENDPOINT = `${API_BASE_URL}/api/me/items/fuse`;
-  const STAT_UPGRADE_BASE_URL = `${API_BASE_URL}/api/me/character/stats`;
-  const GEM_COMBINE_ALL_URL = `${API_BASE_URL}/api/me/gems/combine-all`;
-  const GEM_SUPREME_URL = `${API_BASE_URL}/api/me/gems/supreme`;
-  const ENHANCE_PREVIEW_URL = `${API_BASE_URL}/api/me/items/enhance/preview`;
-  const ENHANCE_EXECUTE_URL = `${API_BASE_URL}/api/me/items/enhance`;
-  const MISSIONS_URL = `${API_BASE_URL}/api/missions`;
-  const MISSIONS_CLAIM_URL = `${API_BASE_URL}/api/missions/claim`;
-
   /** Valores persistidos em comum entre a interface e o jogo. Mapas são copiados ao carregar. */
   const DEFAULT_SETTINGS = Object.freeze({
     autoFuse: false, fuseSlotsEnabled: DEFAULT_SLOTS, maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
@@ -170,16 +158,6 @@
     BACKGROUND_POLL_INTERVAL_MS,
     MISSIONS_BACKGROUND_POLL_INTERVAL_MS,
     FOCUS_DEBOUNCE_MS,
-    INFLIGHT_TTL_MS,
-    TARGET_URL,
-    CHARACTER_SWITCH_URL,
-    FUSE_ENDPOINT,
-    STAT_UPGRADE_BASE_URL,
-    GEM_COMBINE_ALL_URL,
-    GEM_SUPREME_URL,
-    ENHANCE_PREVIEW_URL,
-    ENHANCE_EXECUTE_URL,
-    MISSIONS_URL,
-    MISSIONS_CLAIM_URL
+    INFLIGHT_TTL_MS
   };
 })();

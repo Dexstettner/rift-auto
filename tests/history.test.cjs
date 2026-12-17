@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+require('../routes.js');
 require('../history.js');
 const H=globalThis.RiftHistory;
 const now=200000000, day=86400000;
@@ -56,9 +57,11 @@ test('cada opção possui ajuda vinculada e todos os arquivos da interface estã
  for(const [,src] of html.matchAll(/(?:src|href)="([^#][^"]+)"/g)) assert.ok(read(src).length);
 });
 test('todos os comandos HTTP têm rótulo e método no catálogo',()=>{
- const keys=[...read('page-hook.js').matchAll(/^    RIFTSTREAM_(\w+):\s*\[/gm)];
- assert.ok(keys.length>15);
- for(const [,op] of keys) assert.match(H.routes[op==='TRIGGER_FUSE'?'FORGE':op][1],/^(GET|POST) \/api\//);
+ const commands=Object.values(globalThis.RiftRoutes.commands);
+ assert.equal(commands.length,22);
+ for(const {op,method,path} of commands){
+   assert.equal(H.routes[op==='TRIGGER_FUSE'?'FORGE':op][1],method+' '+path);
+ }
 });
 test('interface apresenta totais, barras, erros paginados e troca de filtro',async()=>{
  class Element {
@@ -202,6 +205,7 @@ test('IndexedDB lê a janela escolhida e só expira chamadas com sete dias ou ma
  const context={Date:{now:()=>now},indexedDB:{open(){
    const req={result:db};setImmediate(()=>req.onsuccess());return req;
  }},IDBKeyRange:{lowerBound:(...args)=>cutoffs.push(args),upperBound:(...args)=>cutoffs.push(args)}};
+ vm.runInNewContext(read('routes.js'),context);
  vm.runInNewContext(read('history.js'),context);
  await context.RiftHistory.transact('read',undefined,undefined,1);
  await context.RiftHistory.transact('read',undefined,undefined,168);
@@ -239,6 +243,7 @@ test('limpeza impede reenvio de registros antigos e permite novas chamadas',asyn
  const context={Date:{now:()=>now},indexedDB:{open(){
    const req={result:db};setImmediate(()=>req.onsuccess());return req;
  }}};
+ vm.runInNewContext(read('routes.js'),context);
  vm.runInNewContext(read('history.js'),context);
  const {transact}=context.RiftHistory;
  await transact('clear');

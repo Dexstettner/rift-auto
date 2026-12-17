@@ -12,7 +12,7 @@
     supremeGemRoundRobinIndex: 0,
     prismaticGemRoundRobinIndex: 0,
     characterEpoch: 0,
-    isReloadingOn401: false,
+    sessionExpired: false,
     switching: false,
     snapshotSeq: -1,
     snapshotRevision: undefined,
@@ -100,8 +100,8 @@
    * @returns {void}
    */
   function handleUnauthorized401() {
-    if (state.isReloadingOn401) return;
-    state.isReloadingOn401 = true;
+    if (state.sessionExpired) return;
+    state.sessionExpired = true;
     window.RiftPresenceTab?.reset();
     state.characterEpoch += 1;
     state.lastCharacterSnapshot = null;
@@ -130,7 +130,7 @@
    * @returns {void}
    */
   function handleCharacterSwitchDetected(detail = {}) {
-    if (state.isReloadingOn401) return;
+    if (state.sessionExpired) return;
 
     const nextEpoch =
       typeof detail.epoch === "number" && detail.epoch > state.characterEpoch
@@ -160,12 +160,12 @@
   }
 
   /**
-   * Confirma se uma época continua válida e não houve reload por 401.
+   * Confirma se uma época continua válida e a sessão permanece ativa.
    * @param {number} epoch Época a validar.
    * @returns {boolean} Verdadeiro se a época estiver ativa.
    */
   function isEpochCurrent(epoch) {
-    return state.masterEnabled && !state.isReloadingOn401 && !state.switching && epoch === state.characterEpoch;
+    return state.masterEnabled && !state.sessionExpired && !state.switching && epoch === state.characterEpoch;
   }
 
   /**

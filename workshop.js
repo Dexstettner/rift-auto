@@ -91,7 +91,7 @@
   }
   /** @param {object} msg Pedido do popup. @returns {Promise<object>} Modelo para exibição. */
   async function handle(msg) {
-    if (s.isReloadingOn401) throw Error("Sessão expirada. Entre novamente no jogo e recarregue a aba.");
+    if (s.sessionExpired) throw Error("Sessão expirada. Entre novamente no jogo e recarregue a aba.");
     if (!s.masterEnabled) throw Error("Ligue o bot pelo ícone da extensão.");
     if (!["refresh","compare","organize","craft","upgrade"].includes(msg.action)) throw Error("Ação desconhecida.");
     if(busy || s.switching) throw Error("Aguarde a operação em curso.");
@@ -140,7 +140,7 @@
   runtime?.onMessage.addListener((msg,sender,reply)=>{
     if(sender.id!==runtime.id || msg?.channel!=="workshop") return;
     if(msg.action==="ping") {
-      reply({ready:true,enabled:s.masterEnabled,expired:s.isReloadingOn401});
+      reply({ready:true,enabled:s.masterEnabled,expired:s.sessionExpired});
       return;
     }
     handle(msg).then(reply,e=>reply({error:e.message}));

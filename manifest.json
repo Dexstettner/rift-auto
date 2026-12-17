@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "3.6.2",
+  "version": "3.6.3",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
@@ -20,6 +20,17 @@
     "128": "icon128.png"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://riftstream.com.br/*"
+      ],
+      "js": [
+        "routes.js",
+        "page-hook.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "https://riftstream.com.br/*"
@@ -60,16 +71,6 @@
       "128": "icon128.png"
     }
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "page-hook.js"
-      ],
-      "matches": [
-        "https://riftstream.com.br/*"
-      ]
-    }
-  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "riftstream-watcher@dexstettner.github.io",

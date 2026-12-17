@@ -131,7 +131,7 @@ function response(body,status=200) {
 function setupHook(fetcher) {
   const sent=[], calls=[], listeners={};
   class XHR {open(){} send(){} setRequestHeader(){}}
-  const w=load(['page-hook.js'],{XMLHttpRequest:XHR,window:{
+  const w=load(['routes.js','page-hook.js'],{XMLHttpRequest:XHR,window:{
     postMessage:m=>sent.push(m),addEventListener:(type,fn)=>{listeners[type]=fn;},
     fetch:async(url,init)=>{calls.push([url,init]);return fetcher(url,init);}
   }});
@@ -580,11 +580,11 @@ test('sincronização preserva alterações durante a leitura e ignora outros da
   const chrome={runtime:{},storage:{local:{
     get:(_keys,cb)=>{read=cb},set:(patch,cb)=>{writes.push(clone(patch));cb()}
   },onChanged:{addListener:fn=>{changed=fn}}}};
-  const window={RiftStreamContentState:{state,logInfo(){},logError(){}},
+  const window={postMessage(){},RiftStreamContentState:{state,logInfo(){},logError(){}},
     RiftStreamContentPolling:{applyBackgroundPollingState(){polls++}}};
   const w=load(['constants.js','helpers-core.js','storage.js','content-storage.js'],{chrome,window});
   const sync=w.RiftStreamContentStorage;
-  const ready=new Promise(resolve=>sync.initStorageSync(resolve));
+  const ready=sync.initStorageSync();
   changed({autoSupremeGems:{newValue:false}},'local');
   read({autoSupremeGems:true,autoPrismaticGems:true,minScrollRarity:5,maxDonorRarity:4.9,autoMissions:true});
   await ready;

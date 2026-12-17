@@ -50,10 +50,9 @@
 
   /**
    * Carrega as preferências salvas no storage local e assina alterações reativas.
-   * @param {function(boolean): void} onReady Callback executado após aplicar o estado inicial.
-   * @returns {void}
+   * @returns {Promise<void>} Conclui após sincronizar a configuração inicial.
    */
-  function initStorageSync(onReady) {
+  function initStorageSync() {
     const defaults = { ...DEFAULT_SETTINGS, masterEnabled: false, advanced: {} };
     const pending = {};
     let loading = true;
@@ -64,7 +63,7 @@
         }
       } else applyStorageChanges(changes);
     });
-    storage.get(defaults).catch(error => {
+    return storage.get(defaults).catch(error => {
       logError("Falha ao ler preferências locais:", error);
       return defaults;
     }).then(stored => {
@@ -73,7 +72,7 @@
       state.masterEnabled = current.masterEnabled === true;
       state.options = { tier: 3, ...current.advanced };
       loading = false;
-      onReady?.(state.debug);
+      syncDebugToPage(state.debug);
       applyBackgroundPollingState();
     });
   }

@@ -1,12 +1,16 @@
-# Rift Auto 3.6.2
+# Rift Auto 3.6.3
 
 Extensão Manifest V3 para o RiftStream. O popup tem um interruptor geral e um atalho para **Configurações**. A página abre em uma aba própria e salva as mudanças no armazenamento local da extensão.
 
 ## Atualizar para a versão estável
 
-Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.2, a escala da página e os filtros de gemas. Recarregue o jogo antes de religar o bot.
+Pause o bot e aguarde as operações em andamento. Abra **Sobre e atualizações**, clique em **Verificar agora** e depois em **Atualizar agora**. Autorize a escrita na pasta instalada. Após a recarga, confira a versão 3.6.3. Recarregue o jogo antes de religar o bot.
 
-A versão 3.6.2 renomeia `popupScale` para `settingsScale` e converte as preferências antigas de gemas em escolhas independentes para Suprema e Prismática. As escolhas mais recentes, inclusive filtros vazios e opções desligadas, têm prioridade. O serviço remove apenas as chaves substituídas após concluir a gravação. A assinatura das preferências pode mudar com a troca de chaves. Confira os valores na página. O histórico de estatísticas continua no mesmo banco.
+### Rotas e inicialização
+
+O manifesto carrega `routes.js` e `page-hook.js` no contexto MAIN em `document_start`. A automação e as preferências ficam no contexto isolado. Após atualizar, recarregue cada aba do jogo para substituir o hook anterior. Com o bot pausado, use **Atualizar personagem** e confira a nova chamada em **Estatísticas**.
+
+O catálogo de `routes.js` define os métodos, caminhos, validações e nomes de operações usados pelo hook e pelo histórico. Para incluir uma operação, registre o comando, valide seus parâmetros em `resolve` e atualize os testes de contrato. As categorias exclusivas do histórico não aceitam comandos.
 
 ### Conferência de dados locais
 
@@ -119,4 +123,4 @@ git tag v3.7.0
 git push origin v3.7.0
 ```
 
-Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.2 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.
+Apenas o envio de tags v* dispara release.yml. Um push comum na main não publica uma release. O workflow executa validação, sintaxe e testes com Node.js 24, confere a tag, monta o ZIP instalável na raiz e publica notas e SHA-256. Tags como v3.7.0-beta.1 geram pré-lançamentos. Para testar o empacotamento local sem publicar, execute node scripts/release.cjs v3.6.3 nesta versão em ambiente com zip e unzip. O resultado fica em dist/.

@@ -1,3 +1,10 @@
+# Rift Auto 3.6.3
+
+- Centraliza os 20 comandos e as duas consultas periódicas no mesmo catálogo usado pelo histórico.
+- Inicia o hook pelo Manifest V3 e remove a injeção de scripts e URLs pelo HTML.
+- Mantém os metadados de XHR fora do objeto da página e suspende a sessão após o primeiro 401 da API oficial.
+- Mantém os dados locais e os filtros. Recarregue as abas do jogo depois da atualização.
+
 # Rift Auto 3.6.2
 
 - Centraliza os valores padrão, a leitura de preferências e as regras de raridade na interface e na automação.

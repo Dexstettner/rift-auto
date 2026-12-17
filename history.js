@@ -9,34 +9,7 @@
   };
   /** @param {string} op Código da operação. @returns {boolean} Usa roleta no hook do jogo. */
   const rolls=op=>["HIGH_FORGE","TRIGGER_FUSE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
-  // Nome, rota sem identificadores pessoais e categoria para os filtros.
-  const routes = {
-    REFRESH:["Atualizar personagem","GET /api/me/character","read"],
-    POLL_CHARACTER:["Consulta de personagem","GET /api/me/character","read"],
-    POLL_MISSIONS:["Consulta de missões","GET /api/missions","read"],
-    PRESETS:["Presets","GET /api/me/presets","read"],
-    COMPARE:["Comparar equipamento","GET /api/me/items/{id}/compare","read"],
-    ALCHEMY:["Consultar alquimia","GET /api/me/alchemy","read"],
-    RECYCLE_EXECUTE:["Reciclagem","POST /api/me/alchemy/destroy","write"],
-    LEVEL_EXECUTE:["Nível de alquimia","POST /api/me/alchemy/upgrade","write"],
-    CRAFT_EXECUTE:["Criação","POST /api/me/alchemy/craft","write"],
-    ORGANIZE_EXECUTE:["Organizar baús","POST /api/me/items/organize","write"],
-    WIKI:["Regras da forja","GET /api/wiki","read"],
-    STREAKS:["Histórico de forja","GET /api/me/items/fuse-streaks","read"],
-    LOW_EXECUTE:["Gemas individuais","POST /api/me/gems/combine","write"],
-    MISSIONS_FETCH:["Listar missões","GET /api/missions","read"],
-    FORGE:["Forja","POST /api/me/items/fuse","write"],
-    HIGH_FORGE:["Forja Superior","POST /api/me/items/fuse","write"],
-    OTHER:["Outros","Rota não identificada","other"],
-    TRIGGER_STAT_UPGRADE:["Atributos","POST /api/me/character/stats/{atributo}","write"],
-    GEM_COMBINE_ALL_PREVIEW:["Prévia de gemas","GET /api/me/gems/combine-all","read"],
-    GEM_COMBINE_ALL_EXECUTE:["Gemas em lote","POST /api/me/gems/combine-all","write"],
-    GEM_SUPREME_EXECUTE:["Gema Suprema","POST /api/me/gems/supreme","write"],
-    PRISMATIC:["Gema Prismática","POST /api/me/gems/supreme","write"],
-    ENHANCE_PREVIEW:["Prévia de aprimoramento","POST /api/me/items/enhance/preview","read"],
-    ENHANCE_EXECUTE:["Aprimoramento","POST /api/me/items/enhance","write"],
-    MISSIONS_CLAIM:["Resgatar missão","POST /api/missions/claim","write"]
-  };
+  const routes = globalThis.RiftRoutes.history;
   const reasons = {
     missing:"Item não encontrado", gold:"Ouro insuficiente", validation:"Dados rejeitados pela API",
     timeout:"Tempo limite excedido", network:"Falha de conexão", unknown:"Resposta sem resultado reconhecível",

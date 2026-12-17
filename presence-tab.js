@@ -7,7 +7,7 @@
   const titles={online:"🟢 [ON] RiftStream",offline:"⚪ [OFF] RiftStream",afk:"⚪ [OFF] RiftStream"};
   /** @returns {object} Estado mínimo compartilhado com a página de configurações. */
   function read(){
-    if(state.isReloadingOn401) return {status:"expired"};
+    if(state.sessionExpired) return {status:"expired"};
     if(!state.masterEnabled) return {status:"paused"};
     if(state.switching) return {status:"switching"};
     return data || {status:"waiting"};

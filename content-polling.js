@@ -34,7 +34,7 @@
   function triggerBackgroundCharacterPoll() {
     if (!state.masterEnabled) return;
     if (state.lastCharacterSnapshot && Date.now()-state.lastUpdate<BACKGROUND_POLL_INTERVAL_MS) return;
-    if (state.isReloadingOn401 || state.switching || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
+    if (state.sessionExpired || state.switching || characterPollInFlight || Date.now() < characterNextAllowedAt) return;
     characterPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
     // The page hook emits a completion/error event; a watchdog prevents a stuck flag.
@@ -47,7 +47,7 @@
    * @returns {void}
    */
   function triggerBackgroundMissionsPoll() {
-    if (!state.masterEnabled || !state.autoMissions || state.isReloadingOn401 || state.switching || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
+    if (!state.masterEnabled || !state.autoMissions || state.sessionExpired || state.switching || missionsPollInFlight || Date.now() < missionsNextAllowedAt) return;
     missionsPollInFlight = true;
     window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     if (missionsPollWatchdog) clearTimeout(missionsPollWatchdog);
@@ -83,7 +83,7 @@
    * @returns {void}
    */
   function applyBackgroundPollingState() {
-    if (!state.masterEnabled || state.isReloadingOn401) {
+    if (!state.masterEnabled || state.sessionExpired) {
       stopBackgroundPolling();
       stopMissionsBackgroundPolling();
       return;
@@ -97,7 +97,7 @@
         logInfo("Página inativa/minimizada/sem foco: iniciando poll de 20s em /api/me/character.");
         triggerBackgroundCharacterPoll();
         backgroundPollTimer = setInterval(() => {
-          if (state.isReloadingOn401) return;
+          if (state.sessionExpired) return;
           if (isPageUnfocusedOrHidden()) {
             logInfo("Poll em segundo plano (20s): disparando GET /api/me/character.");
             triggerBackgroundCharacterPoll();
@@ -111,7 +111,7 @@
         logInfo("Página inativa/sem foco com missões ativas: iniciando poll de 10m em /api/missions.");
         triggerBackgroundMissionsPoll();
         missionsBackgroundPollTimer = setInterval(() => {
-          if (state.isReloadingOn401) return;
+          if (state.sessionExpired) return;
           if (isPageUnfocusedOrHidden() && state.autoMissions) {
             logInfo("Poll em segundo plano (10m): disparando GET /api/missions.");
             triggerBackgroundMissionsPoll();

@@ -1,0 +1,81 @@
+/** @fileoverview Contratos entre o catálogo, o manifesto e a página do jogo. Sem rede. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const manifest = require('../manifest.json');
+require('../routes.js');
+const {resolve, commands, history} = globalThis.RiftRoutes;
+const base = {epoch:0,requestId:'test'};
+const inputs = {
+  COMPARE:{id:'item-1'},TRIGGER_STAT_UPGRADE:{stat:'agi'},
+  TRIGGER_FUSE:{payload:{itemIds:['a','b','c']}},
+  RECYCLE_EXECUTE:{payload:{itemIds:['a']}},
+  CRAFT_EXECUTE:{payload:{slot:'ring',rarity:8}},
+  ORGANIZE_EXECUTE:{payload:{by:'level'}},
+  LOW_EXECUTE:{payload:{tier:2,type:'ruby'}},
+  GEM_SUPREME_EXECUTE:{payload:{fromTier:5,type:'ruby'}}
+};
+
+test('manifesto inicia o catálogo antes do hook e mantém as automações isoladas',()=>{
+  const [main,isolated] = manifest.content_scripts;
+  assert.equal(main.world,'MAIN');
+  assert.equal(main.run_at,'document_start');
+  assert.deepEqual(main.js,['routes.js','page-hook.js']);
+  assert.deepEqual(main.matches,isolated.matches);
+  assert.equal( isolated.world ?? 'ISOLATED','ISOLATED');
+  assert.equal(isolated.js.includes('page-hook.js'),false);
+  assert.equal(manifest.web_accessible_resources,undefined);
+});
+
+test('22 rotas limitadas ao host autorizado preservam respostas, consultas e POST sem corpo',()=>{
+  const polls = ['POLL_CHARACTER','POLL_MISSIONS'];
+  assert.equal(Object.keys(commands).length,22);
+  for (const [type,{op}] of Object.entries(commands)) {
+    const route=resolve({type,...base,...inputs[op],url:'https://example.test/'});
+    const url=new URL(route.url);
+    assert.ok(manifest.host_permissions.includes(url.origin+'/*'));
+    assert.match(url.hostname,/\.execute-api\.us-east-1\.amazonaws\.com$/);
+    assert.ok(url.pathname.startsWith('/api/'));
+    assert.equal(route.poll,polls.includes(op));
+    assert.equal(route.resultType,route.poll?null:type.replace('_TRIGGER_','_')+'_RESULT');
+    if(route.method==='GET'||['LEVEL_EXECUTE','GEM_COMBINE_ALL_EXECUTE'].includes(op))
+      assert.equal(route.payload,undefined);
+    assert.ok(Object.isFrozen(commands[type]));
+  }
+  assert.ok(Object.isFrozen(history.HIGH_FORGE));
+  assert.equal(history.ENHANCE_PREVIEW[2],'read');
+  assert.match(resolve({...base,type:'RIFTSTREAM_COMPARE',id:'item-1'}).url,/\/item-1\/compare\?simGems=true$/);
+  assert.match(resolve({...base,type:'RIFTSTREAM_TRIGGER_STAT_UPGRADE',stat:'agi'}).url,/\/stats\/agi$/);
+});
+
+test('ignora comandos inválidos e categorias exclusivas das estatísticas',()=>{
+  for(const type of ['constructor','__proto__','RIFTSTREAM_HIGH_FORGE','RIFTSTREAM_OTHER','RIFTSTREAM_PRISMATIC'])
+    assert.equal(resolve({...base,type}),null);
+  assert.equal(resolve({type:'RIFTSTREAM_REFRESH'}),null);
+  assert.equal(resolve({...base,type:'RIFTSTREAM_COMPARE',id:'../item'}),null);
+  assert.equal(resolve({...base,type:'RIFTSTREAM_TRIGGER_STAT_UPGRADE',stat:'unknown'}),null);
+  assert.equal(resolve({...base,type:'RIFTSTREAM_TRIGGER_FUSE',payload:{itemIds:['x','x','y']}}),null);
+});
+
+test('XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API oficial',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+  const events=[];
+  class XHR extends EventTarget {
+    open(){}
+    setRequestHeader(){}
+    send(){this.dispatchEvent(new Event('loadend'))}
+  }
+  const context=vm.createContext({URL,XMLHttpRequest:XHR,window:{
+    location:new URL('https://riftstream.com.br/'),addEventListener(){},postMessage:m=>events.push(m)
+  }});
+  for(const f of manifest.content_scripts[0].js)
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),context);
+  const x=new XHR();
+  const url=resolve({type:'RIFTSTREAM_POLL_MISSIONS'}).url;
+  x.open('GET',url+'?a=1');
+  x.status=200;x.responseType='json';x.response={daily:[]};x.send();
+  x.open('GET','https://example.test/api/missions');
+  x.status=401;x.send();
+  assert.deepEqual(events.map(m=>m.type),['RIFTSTREAM_MISSIONS_FETCHED']);
+  for(let i=0;i<2;i++){x.open('GET',url);x.send()}
+  assert.deepEqual(events.map(m=>m.type),['RIFTSTREAM_MISSIONS_FETCHED','RIFTSTREAM_UNAUTHORIZED_401']);
+});

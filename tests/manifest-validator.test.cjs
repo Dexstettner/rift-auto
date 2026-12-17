@@ -56,9 +56,9 @@ test('o worker carrega o histórico e registra os listeners sem scripts do manif
     runtime:{onMessage:{addListener:f=>{message=f}}}
   }});
   const run=file=>vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
-  ctx.importScripts=file=>{
-    assert.equal(file,'history.js');
-    run(file);
+  ctx.importScripts=(...files)=>{
+    assert.deepEqual(files,['routes.js','history.js']);
+    files.forEach(run);
     ctx.RiftHistory.transact=async()=>{};
   };
   run(manifest.background.service_worker);
