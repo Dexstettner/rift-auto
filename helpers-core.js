@@ -11,7 +11,9 @@
     MIN_RARITY,
     MAX_RARITY,
     EQUIPMENT_SLOTS,
-    DEFAULT_MAX_FUSE_RARITY, DEFAULT_SETTINGS, MIN_ELIGIBLE_ITEM_SCROLL_RARITY
+    DEFAULT_MAX_FUSE_RARITY,
+    DEFAULT_SETTINGS,
+    MIN_ELIGIBLE_ITEM_SCROLL_RARITY
   } = window.RiftStreamConstants;
 
   /**
@@ -34,8 +36,12 @@
    * @returns {boolean} Verdadeiro se o slot suportar a raridade.
    */
   function supportsRarityForSlot(rarity, slot) {
-    return Number.isInteger(rarity) && rarity >= MIN_RARITY && rarity <= MAX_RARITY &&
-      (slot == null || EQUIPMENT_SLOTS.includes(slot));
+    return (
+      Number.isInteger(rarity) &&
+      rarity >= MIN_RARITY &&
+      rarity <= MAX_RARITY &&
+      (slot == null || EQUIPMENT_SLOTS.includes(slot))
+    );
   }
 
   /**
@@ -90,11 +96,15 @@
       const value = stored[key] ?? fallback;
       if (typeof fallback === "boolean") settings[key] = value === true;
       else if (typeof fallback === "number") {
-        settings[key] = key === "minScrollRarity" ? normalizeScrollRarity(value) : clampRarity(value, fallback);
+        settings[key] =
+          key === "minScrollRarity" ? normalizeScrollRarity(value) : clampRarity(value, fallback);
       } else {
-        settings[key] = Object.fromEntries(Object.entries(fallback).map(([name, initial]) => [
-          name, typeof initial === "boolean" ? value[name] === true : value[name] ?? initial
-        ]));
+        settings[key] = Object.fromEntries(
+          Object.entries(fallback).map(([name, initial]) => [
+            name,
+            typeof initial === "boolean" ? value[name] === true : (value[name] ?? initial)
+          ])
+        );
       }
     }
     return settings;
@@ -178,14 +188,7 @@
     }
     if (!entry || typeof entry !== "object") return null;
 
-    const candidates = [
-      entry.gemType,
-      entry.type,
-      entry.kind,
-      entry.subType,
-      entry.stone,
-      entry.name
-    ]
+    const candidates = [entry.gemType, entry.type, entry.kind, entry.subType, entry.stone, entry.name]
       .filter((v) => typeof v === "string")
       .map((v) => v.toLowerCase());
 
@@ -200,15 +203,21 @@
 
   /** @param {object} i Equipamento. @returns {boolean} Pode ser sacrificado. */
   function safeDonor(i) {
-    return Boolean(i?.id && EQUIPMENT_SLOTS.includes(i.slot) && !i.favorite && !i.equipped &&
-      !i.passive && (i.gems == null || (Array.isArray(i.gems) && !i.gems.length)));
+    return Boolean(
+      i?.id &&
+      EQUIPMENT_SLOTS.includes(i.slot) &&
+      !i.favorite &&
+      !i.equipped &&
+      !i.passive &&
+      (i.gems == null || (Array.isArray(i.gems) && !i.gems.length))
+    );
   }
 
   /** @param {number} r Entrada normalizada. @param {string} slot Slot. @returns {number|null} Saída suportada. */
   function forgeTarget(r, slot) {
     if (!supportsRarityForSlot(r, slot)) return null;
     if (r === 7) return EQUIPMENT_SLOTS.includes(slot) ? 8 : null;
-    return [1,2,3,4,6,4,7][r] ?? null;
+    return [1, 2, 3, 4, 6, 4, 7][r] ?? null;
   }
 
   /** @param {object} data Resposta da tentativa. @returns {string} Resultado da roleta. */
@@ -217,8 +226,12 @@
     return data?.success === true || data?.result ? "sucesso" : "indeterminado";
   }
   window.RiftStreamHelpersCore = {
-    safeDonor, forgeTarget, outcome,
-    clampRarity, normalizeScrollRarity, normalizeSettings,
+    safeDonor,
+    forgeTarget,
+    outcome,
+    clampRarity,
+    normalizeScrollRarity,
+    normalizeSettings,
     supportsRarityForSlot,
     getRarityName,
     formatGemTierLabel,

@@ -93,6 +93,12 @@ window.createCharacterSession = function createCharacterSession({ state, logInfo
     reset(enabled ? "Automação reiniciada." : "Automação pausada.");
   }
 
-  return { setMaster, handleUnauthorized401, checkUnauthorizedResult, handleCharacterSwitchDetected,
-    finishCharacterSwitch, isEpochCurrent };
+  return {
+    setMaster,
+    handleUnauthorized401,
+    checkUnauthorizedResult,
+    handleCharacterSwitchDetected,
+    finishCharacterSwitch,
+    isEpochCurrent
+  };
 };

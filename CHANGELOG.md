@@ -1,3 +1,10 @@
+# Rift Auto 3.6.7
+
+- Centraliza o catálogo de pergaminhos, os controles de preferências e os estilos da página de configurações.
+- Separa a conexão com o jogo da apresentação do inventário e divide estatísticas em filtros, gráficos e histórico.
+- Impede que uma falha de leitura antiga apague o painel após uma troca de filtro.
+- Amplia a verificação de indentação para JavaScript, HTML e CSS próprios.
+
 # Rift Auto 3.6.6
 
 - Corrige a interrupção da forja e de outras automações quando o catálogo RiftRoutes está indisponível no contexto isolado.

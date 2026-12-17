@@ -1,0 +1,175 @@
+/** @fileoverview Gráficos de volume, taxas por operação e detalhes da amostra. */
+(() => {
+  const el = (id) => document.getElementById(id);
+  const H = globalThis.RiftHistory;
+  const keys = ["ok", "error", "loss"];
+  const labels = { ok: "Sucessos", error: "Erros", loss: "Perdas na roleta" };
+  const format = (n) => n.toLocaleString("pt-BR");
+  const total = (c) => c.ok + c.error + c.loss;
+  const date = (ms) =>
+    new Date(ms).toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+  /** @param {string} tag Tag HTML. @param {string} text Conteúdo textual. @param {string} cls Estilo. @returns {HTMLElement} */
+  function node(tag, text = "", cls = "") {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    n.className = cls;
+    return n;
+  }
+  /** @param {number} value Parte. @param {number} n Total. @returns {string} Percentual local. */
+  function percent(value, n) {
+    if (!n) return "—";
+    if (value && value / n < 0.0005) return "<0,1%";
+    return ((100 * value) / n).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+  }
+  /** @param {object} c Totais. @param {boolean} roll Há roleta. @returns {string} Rótulo da barra. */
+  function description(c, roll) {
+    return keys
+      .filter((k) => roll || k !== "loss")
+      .map((k) => labels[k] + " " + format(c[k]))
+      .join(" · ");
+  }
+  /** @param {object} c Totais. @param {number} max Escala. @param {string} caption Legenda.
+   * @param {boolean} vertical Orientação. @returns {HTMLElement} Barra empilhada. */
+  function bar(c, max, caption, vertical) {
+    const track = node("span", "", vertical ? "hour" + (total(c) ? "" : " zero") : "track");
+    track.title = caption;
+    track.setAttribute("aria-label", caption);
+    track.setAttribute("role", "img");
+    if (vertical && total(c)) track.tabIndex = 0;
+    for (const k of keys) {
+      if (!c[k]) continue;
+      const part = node("span", "", k);
+      part.style[vertical ? "height" : "width"] = (100 * c[k]) / max + "%";
+      track.append(part);
+    }
+    return track;
+  }
+  /** @param {string} text Rótulo. @param {boolean} active Seleção. @param {Function} click Ação.
+   * @returns {HTMLButtonElement} Filtro acessível por teclado. */
+  function button(text, active, click) {
+    const b = node("button", text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(active));
+    b.onclick = click;
+    return b;
+  }
+  /** @param {object} data Amostra. @param {number} now Instante de referência em ms. @param {number} hours Janela em horas. */
+  function timeline(data, now, hours) {
+    const { step, unit, label } = H.windows[hours];
+    const peak = Math.max(...data.buckets.map(total));
+    const base = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)));
+    const tick = base * [1, 2, 5, 10].find((n) => n * base * 4 >= peak);
+    const max = tick * 4;
+    el("volumeTitle").textContent = "Chamadas a cada " + unit;
+    el("peak").textContent =
+      "Pico de " + format(peak) + " chamadas por intervalo · Passe o mouse nas barras para ver os totais.";
+    el("emptyChart").hidden = data.total > 0;
+    el("grid").replaceChildren(
+      ...Array.from({ length: 5 }, (_, i) => {
+        const line = node("span");
+        line.append(node("b", format(i * tick)));
+        line.style.bottom = i * 25 + "%";
+        return line;
+      })
+    );
+    el("timeAxis").replaceChildren(
+      node("span", label + " atrás"),
+      node(
+        "span",
+        hours === 1 ? "30 min atrás" : hours === 168 ? "3 dias e 12 h atrás" : hours / 2 + " h atrás"
+      ),
+      node("span", "Agora")
+    );
+    el("timeline").replaceChildren(
+      ...data.buckets.map((c, i) => {
+        const start = now - (data.buckets.length - i) * step;
+        return bar(
+          c,
+          max,
+          date(start) + " – " + date(start + step) + " · " + description(c, c.roll === true),
+          true
+        );
+      })
+    );
+  }
+  /**
+   * @param {object} c Contagens da Forja Superior. Erros sem resultado ficam fora da taxa.
+   * @returns {string} Frequências observadas nas roletas resolvidas.
+   */
+  function forgeRates(c) {
+    const resolved = c.ok + c.loss;
+    if (!resolved) return "Nenhuma roleta concluída";
+    return (
+      format(resolved) +
+      " roletas concluídas · " +
+      percent(c.ok, resolved) +
+      " de sucesso · " +
+      percent(c.loss, resolved) +
+      " de perda"
+    );
+  }
+
+  /** @param {object} data Amostra por operação. @param {string} selected Operação selecionada. @param {Function} onSelect Altera o filtro. */
+  function breakdown(data, selected, onSelect) {
+    const groups = [...data.groups].sort((a, b) => total(b[1]) - total(a[1]));
+    el("breakdown").replaceChildren(
+      ...groups.map(([op, c]) => {
+        const name = H.routes[op][0],
+          n = total(c),
+          desc = description(c, H.rolls(op) || c.loss > 0);
+        const row = button("", selected === op, () => onSelect(op, c));
+        row.className = "operation";
+        const heading = node("span", "", "series");
+        heading.append(node("b", name + " · " + format(n)), node("span", desc, "details"));
+        for (const k of ["error", "loss"])
+          if (c[k] && !(op === "HIGH_FORGE" && k === "loss"))
+            heading.append(
+              node("span", percent(c[k], n) + (k === "loss" ? " perda" : " erro"), "badge " + k)
+            );
+        row.append(heading, bar(c, total(groups[0][1]), name + " · " + desc, false));
+        if (op === "HIGH_FORGE") {
+          const rates = node("span", forgeRates(c), "forgeRates");
+          row.append(rates);
+        }
+        return row;
+      })
+    );
+  }
+  /** @param {object} data Eventos filtrados, mais recentes primeiro, e tamanho da amostra.
+   * Calcula a média sobre a mesma amostra usada nos gráficos, incluindo erros e perdas. */
+  function callDetails(data) {
+    const last = data.events[0];
+    let sum = 0;
+    for (let i = 0; i < data.total; i++) sum += data.events[i].ms;
+    el("averageMs").textContent = data.total ? format(Math.round(sum / data.total)) + " ms" : "—";
+    el("lastOperation").textContent = last ? H.routes[last.op][0] : "—";
+    const outcome = el("lastOutcome");
+    outcome.textContent = last
+      ? { ok: "Sucesso", error: "Erro", loss: "Perda na roleta" }[last.result] +
+        " · " +
+        (last.status ? "HTTP " + last.status : "Sem HTTP")
+      : "—";
+    outcome.className = last?.result || "";
+  }
+
+  globalThis.RiftInsightsView = Object.freeze({
+    el,
+    keys,
+    labels,
+    format,
+    date,
+    node,
+    button,
+    percent,
+    timeline,
+    breakdown,
+    callDetails
+  });
+})();

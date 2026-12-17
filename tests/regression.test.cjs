@@ -627,6 +627,9 @@ test("configuração: restaura preferências independentes e persiste apenas a o
     const events = {};
     return {
       id: attrs.id,
+      replaceChildren(...items) {
+        this.options = items;
+      },
       dataset,
       checked: false,
       value: attrs.value || "",
@@ -667,10 +670,26 @@ test("configuração: restaura preferências independentes e persiste apenas a o
       return nodes.filter((n) => key in n.dataset && (!attr[2] || n.dataset[key] === attr[2]));
     }
   };
-  load(["constants.js", "helpers-core.js", "storage.js", "settings.js"], { chrome, document });
+  load(["constants.js", "helpers-core.js", "storage.js", "settings.js"], {
+    chrome,
+    document,
+    Option: class {
+      constructor(label, value) {
+        this.label = label;
+        this.value = value;
+      }
+    }
+  });
   await tick();
   assert.equal(find("autoSupremeGemToggle").checked, true);
   assert.equal(find("autoPrismaticGemToggle").checked, true);
+  const picks = nodes.filter((n) => n.dataset.itemScrollRarity || n.dataset.gemScrollStage);
+  assert.equal(picks.length, 7);
+  for (const pick of picks)
+    assert.deepEqual(
+      pick.options.map((o) => o.value),
+      ["any", "normal_10", "great_20", "supreme_25", "none"]
+    );
   const supreme = find("autoSupremeGemToggle");
   supreme.checked = false;
   supreme.events.change({ target: supreme });
@@ -921,7 +940,7 @@ test("painel em aba de extensão envia atualização para a aba do jogo", async 
       }
     }
   };
-  load(["dashboard.js"], {
+  load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
     chrome,
     Option: class {
       constructor(label, id) {
@@ -1037,7 +1056,7 @@ for (const mode of ["transitório", "sem receptor", "descartada", "cancelado", "
         return { items: [], metrics: {}, text: "ok" };
       }
     };
-    load(["dashboard.js"], {
+    load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
       chrome: { tabs },
       Option: class {
         constructor(label, id) {

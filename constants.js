@@ -5,7 +5,7 @@
 (() => {
   /** @param {string[]} keys Opções disponíveis. @returns {Readonly<Record<string, boolean>>} Mapa inicial. */
   function createDisabledMap(keys) {
-    return Object.freeze(Object.fromEntries(keys.map(key => [key, false])));
+    return Object.freeze(Object.fromEntries(keys.map((key) => [key, false])));
   }
 
   const STAT_ORDER = Object.freeze(["str", "vit", "def", "agi", "luk"]);
@@ -17,8 +17,24 @@
 
   /** Configurações independentes dos dois estágios do endpoint /gems/supreme. */
   const HIGH_GEM_STAGES = Object.freeze({
-    0: Object.freeze({ key: "supreme", inputTier: 4, outputTier: 5, enabled: "autoSupremeGems", filter: "supremeGemsEnabled", scroll: "useSupremeGemLuckScroll", index: "supremeGemRoundRobinIndex" }),
-    5: Object.freeze({ key: "prismatic", inputTier: 5, outputTier: 6, enabled: "autoPrismaticGems", filter: "prismaticGemsEnabled", scroll: "usePrismaticGemLuckScroll", index: "prismaticGemRoundRobinIndex" })
+    0: Object.freeze({
+      key: "supreme",
+      inputTier: 4,
+      outputTier: 5,
+      enabled: "autoSupremeGems",
+      filter: "supremeGemsEnabled",
+      scroll: "useSupremeGemLuckScroll",
+      index: "supremeGemRoundRobinIndex"
+    }),
+    5: Object.freeze({
+      key: "prismatic",
+      inputTier: 5,
+      outputTier: 6,
+      enabled: "autoPrismaticGems",
+      filter: "prismaticGemsEnabled",
+      scroll: "usePrismaticGemLuckScroll",
+      index: "prismaticGemRoundRobinIndex"
+    })
   });
 
   /**
@@ -125,15 +141,29 @@
 
   /** Valores persistidos em comum entre a interface e o jogo. Mapas são copiados ao carregar. */
   const DEFAULT_SETTINGS = Object.freeze({
-    autoFuse: false, fuseSlotsEnabled: DEFAULT_SLOTS, maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
-    useLuckScroll: false, minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
-    allowAnyScrollEverywhere: false, itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
-    gemScrollMap: DEFAULT_GEM_SCROLL_MAP, autoGemCombine: false,
-    ...Object.fromEntries(Object.values(HIGH_GEM_STAGES).flatMap(stage => [
-      [stage.enabled, false], [stage.filter, DEFAULT_GEMS], [stage.scroll, false]
-    ])),
-    autoEnhance: false, enhanceSlotsEnabled: DEFAULT_SLOTS, maxDonorRarity: 1,
-    autoStatLevelUp: false, statsEnabled: DEFAULT_STATS, autoMissions: false, debug: false
+    autoFuse: false,
+    fuseSlotsEnabled: DEFAULT_SLOTS,
+    maxFuseRarity: DEFAULT_MAX_FUSE_RARITY,
+    useLuckScroll: false,
+    minScrollRarity: MIN_ELIGIBLE_ITEM_SCROLL_RARITY,
+    allowAnyScrollEverywhere: false,
+    itemScrollMap: DEFAULT_ITEM_SCROLL_MAP,
+    gemScrollMap: DEFAULT_GEM_SCROLL_MAP,
+    autoGemCombine: false,
+    ...Object.fromEntries(
+      Object.values(HIGH_GEM_STAGES).flatMap((stage) => [
+        [stage.enabled, false],
+        [stage.filter, DEFAULT_GEMS],
+        [stage.scroll, false]
+      ])
+    ),
+    autoEnhance: false,
+    enhanceSlotsEnabled: DEFAULT_SLOTS,
+    maxDonorRarity: 1,
+    autoStatLevelUp: false,
+    statsEnabled: DEFAULT_STATS,
+    autoMissions: false,
+    debug: false
   });
 
   window.RiftStreamConstants = {

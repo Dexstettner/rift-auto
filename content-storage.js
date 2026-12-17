@@ -26,26 +26,41 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
-    const keys = Object.keys(changes).filter(key => Object.hasOwn(DEFAULT_SETTINGS, key));
+    const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
     if (!keys.length && !changes.advanced && !changes.masterEnabled) return;
-    const patch = Object.fromEntries(keys.map(key => [key, changes[key].newValue]));
+    const patch = Object.fromEntries(keys.map((key) => [key, changes[key].newValue]));
     const normalized = normalizeSettings(patch);
     for (const key of keys) state[key] = normalized[key];
     if (changes.advanced) state.options = { tier: 3, ...changes.advanced.newValue };
-    if (changes.masterEnabled) window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
+    if (changes.masterEnabled)
+      window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
     if (!changes.masterEnabled && changes.autoMissions && state.masterEnabled && state.autoMissions) {
       window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
     }
     applyBackgroundPollingState();
-    if (changes.masterEnabled && state.masterEnabled && !window.RiftStreamHelpersCore.isPageUnfocusedOrHidden()) {
-      if (state.autoMissions) window.postMessage({type:"RIFTSTREAM_POLL_MISSIONS"},window.location.origin);
-      if (state.autoFuse || state.autoEnhance || state.autoGemCombine || state.autoSupremeGems ||
-          state.autoPrismaticGems || state.autoStatLevelUp || state.options?.recycle || state.options?.autoAlchemyLevel)
-        window.postMessage({type:"RIFTSTREAM_POLL_CHARACTER"},window.location.origin);
+    if (
+      changes.masterEnabled &&
+      state.masterEnabled &&
+      !window.RiftStreamHelpersCore.isPageUnfocusedOrHidden()
+    ) {
+      if (state.autoMissions)
+        window.postMessage({ type: "RIFTSTREAM_POLL_MISSIONS" }, window.location.origin);
+      if (
+        state.autoFuse ||
+        state.autoEnhance ||
+        state.autoGemCombine ||
+        state.autoSupremeGems ||
+        state.autoPrismaticGems ||
+        state.autoStatLevelUp ||
+        state.options?.recycle ||
+        state.options?.autoAlchemyLevel
+      )
+        window.postMessage({ type: "RIFTSTREAM_POLL_CHARACTER" }, window.location.origin);
     }
-    if (state.masterEnabled && state.lastCharacterSnapshot) void window.RiftStreamContentMain?.runCharacterCycle();
+    if (state.masterEnabled && state.lastCharacterSnapshot)
+      void window.RiftStreamContentMain?.runCharacterCycle();
   }
 
   /**
@@ -56,25 +71,28 @@
     const defaults = { ...DEFAULT_SETTINGS, masterEnabled: false, advanced: {} };
     const pending = {};
     let loading = true;
-    storage.onChanged(changes => {
+    storage.onChanged((changes) => {
       if (loading) {
         for (const key of Object.keys(changes)) {
           if (Object.hasOwn(defaults, key)) pending[key] = changes[key].newValue;
         }
       } else applyStorageChanges(changes);
     });
-    return storage.get(defaults).catch(error => {
-      logError("Falha ao ler preferências locais:", error);
-      return defaults;
-    }).then(stored => {
-      const current = { ...stored, ...pending };
-      Object.assign(state, normalizeSettings(current));
-      state.masterEnabled = current.masterEnabled === true;
-      state.options = { tier: 3, ...current.advanced };
-      loading = false;
-      syncDebugToPage(state.debug);
-      applyBackgroundPollingState();
-    });
+    return storage
+      .get(defaults)
+      .catch((error) => {
+        logError("Falha ao ler preferências locais:", error);
+        return defaults;
+      })
+      .then((stored) => {
+        const current = { ...stored, ...pending };
+        Object.assign(state, normalizeSettings(current));
+        state.masterEnabled = current.masterEnabled === true;
+        state.options = { tier: 3, ...current.advanced };
+        loading = false;
+        syncDebugToPage(state.debug);
+        applyBackgroundPollingState();
+      });
   }
 
   /**

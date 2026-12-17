@@ -1,37 +1,38 @@
 #!/usr/bin/env node
-'use strict';
+"use strict";
 
-const fs = require('node:fs');
-const path = require('node:path');
+const fs = require("node:fs");
+const path = require("node:path");
 
-const VALID_RUN_AT = new Set(['document_start', 'document_end', 'document_idle']);
-const VALID_ICON_SIZES = new Set(['16', '32', '48', '64', '128']);
+const VALID_RUN_AT = new Set(["document_start", "document_end", "document_idle"]);
+const VALID_ICON_SIZES = new Set(["16", "32", "48", "64", "128"]);
 
 function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function validateMatchPattern(pattern) {
-  if (pattern === '<all_urls>') return true;
-  if (typeof pattern !== 'string') return false;
+  if (pattern === "<all_urls>") return true;
+  if (typeof pattern !== "string") return false;
   return /^(\*|http|https|file|ftp):\/\/(\*|\*\.[^/*]+|[^/*]+)\/.*$/.test(pattern);
 }
 
 function patternParts(pattern) {
-  if (pattern === '<all_urls>') return { scheme: '*', host: '*' };
-  const match = /^(\*|http|https|file|ftp):\/\/([^/]+)\//.exec(pattern || '');
+  if (pattern === "<all_urls>") return { scheme: "*", host: "*" };
+  const match = /^(\*|http|https|file|ftp):\/\/([^/]+)\//.exec(pattern || "");
   return match ? { scheme: match[1], host: match[2].toLowerCase() } : null;
 }
 
 function hostPatternCovers(permission, requested) {
-  if (permission === '<all_urls>') return true;
+  if (permission === "<all_urls>") return true;
   const a = patternParts(permission);
   const b = patternParts(requested);
   if (!a || !b) return false;
-  const schemeCovered = a.scheme === '*' || a.scheme === b.scheme || (a.scheme === 'https' && b.scheme === 'https');
+  const schemeCovered =
+    a.scheme === "*" || a.scheme === b.scheme || (a.scheme === "https" && b.scheme === "https");
   if (!schemeCovered) return false;
-  if (a.host === '*') return true;
-  if (a.host.startsWith('*.')) {
+  if (a.host === "*") return true;
+  if (a.host.startsWith("*.")) {
     const suffix = a.host.slice(2);
     return b.host === suffix || b.host.endsWith(`.${suffix}`);
   }
@@ -45,12 +46,16 @@ function validateManifest(rootDir, manifest) {
   const addError = (message) => errors.push(message);
   const addWarning = (message) => warnings.push(message);
   const exists = (relativePath, label) => {
-    if (typeof relativePath !== 'string' || !relativePath.trim()) {
+    if (typeof relativePath !== "string" || !relativePath.trim()) {
       addError(`${label}: caminho vazio ou inválido.`);
       return false;
     }
     const absolute = path.resolve(root, relativePath);
-    if (!absolute.startsWith(`${root}${path.sep}`) || !fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
+    if (
+      !absolute.startsWith(`${root}${path.sep}`) ||
+      !fs.existsSync(absolute) ||
+      !fs.statSync(absolute).isFile()
+    ) {
       addError(`${label}: arquivo não encontrado ou caminho fora do projeto: ${relativePath}`);
       return false;
     }
@@ -67,40 +72,44 @@ function validateManifest(rootDir, manifest) {
   };
 
   if (!isRecord(manifest)) {
-    return { errors: ['A raiz do manifest.json deve ser um objeto JSON.'], warnings };
+    return { errors: ["A raiz do manifest.json deve ser um objeto JSON."], warnings };
   }
 
-  if (manifest.manifest_version !== 3) addError('manifest_version deve ser 3 (Manifest V3).');
-  if (typeof manifest.name !== 'string' || manifest.name.trim().length < 1 || manifest.name.length > 45) {
-    addError('name deve ser uma string entre 1 e 45 caracteres.');
+  if (manifest.manifest_version !== 3) addError("manifest_version deve ser 3 (Manifest V3).");
+  if (typeof manifest.name !== "string" || manifest.name.trim().length < 1 || manifest.name.length > 45) {
+    addError("name deve ser uma string entre 1 e 45 caracteres.");
   }
-  if (typeof manifest.version !== 'string' || !/^\d+(\.\d+){0,3}$/.test(manifest.version)) {
-    addError('version deve usar de 1 a 4 segmentos numéricos (ex.: 2.1.0).');
+  if (typeof manifest.version !== "string" || !/^\d+(\.\d+){0,3}$/.test(manifest.version)) {
+    addError("version deve usar de 1 a 4 segmentos numéricos (ex.: 2.1.0).");
   }
-  if (manifest.description !== undefined && (typeof manifest.description !== 'string' || manifest.description.length > 132)) {
-    addError('description deve ser uma string com no máximo 132 caracteres.');
+  if (
+    manifest.description !== undefined &&
+    (typeof manifest.description !== "string" || manifest.description.length > 132)
+  ) {
+    addError("description deve ser uma string com no máximo 132 caracteres.");
   }
 
   const permissions = manifest.permissions ?? [];
-  if (!Array.isArray(permissions) || permissions.some((item) => typeof item !== 'string')) {
-    addError('permissions deve ser um array de strings.');
+  if (!Array.isArray(permissions) || permissions.some((item) => typeof item !== "string")) {
+    addError("permissions deve ser um array de strings.");
   } else if (new Set(permissions).size !== permissions.length) {
-    addError('permissions contém entradas duplicadas.');
+    addError("permissions contém entradas duplicadas.");
   }
 
   const hostPermissions = manifest.host_permissions ?? [];
   if (!Array.isArray(hostPermissions)) {
-    addError('host_permissions deve ser um array.');
+    addError("host_permissions deve ser um array.");
   } else {
     for (const pattern of hostPermissions) {
-      if (!validateMatchPattern(pattern)) addError(`host_permissions contém padrão inválido: ${String(pattern)}`);
+      if (!validateMatchPattern(pattern))
+        addError(`host_permissions contém padrão inválido: ${String(pattern)}`);
     }
   }
   const hostPermissionList = Array.isArray(hostPermissions) ? hostPermissions : [];
 
   if (manifest.content_scripts !== undefined) {
     if (!Array.isArray(manifest.content_scripts)) {
-      addError('content_scripts deve ser um array.');
+      addError("content_scripts deve ser um array.");
     } else {
       manifest.content_scripts.forEach((entry, index) => {
         const label = `content_scripts[${index}]`;
@@ -110,7 +119,10 @@ function validateManifest(rootDir, manifest) {
         }
         validatePatterns(entry.matches, `${label}.matches`);
         for (const match of entry.matches || []) {
-          if (validateMatchPattern(match) && !hostPermissionList.some((permission) => hostPatternCovers(permission, match))) {
+          if (
+            validateMatchPattern(match) &&
+            !hostPermissionList.some((permission) => hostPatternCovers(permission, match))
+          ) {
             addError(`${label}.matches não está coberto por host_permissions: ${match}`);
           }
         }
@@ -127,8 +139,13 @@ function validateManifest(rootDir, manifest) {
         if (entry.run_at !== undefined && !VALID_RUN_AT.has(entry.run_at)) {
           addError(`${label}.run_at inválido: ${String(entry.run_at)}`);
         }
-        for (const booleanKey of ['all_frames', 'match_about_blank', 'match_origin_as_fallback', 'persistAcrossSessions']) {
-          if (entry[booleanKey] !== undefined && typeof entry[booleanKey] !== 'boolean') {
+        for (const booleanKey of [
+          "all_frames",
+          "match_about_blank",
+          "match_origin_as_fallback",
+          "persistAcrossSessions"
+        ]) {
+          if (entry[booleanKey] !== undefined && typeof entry[booleanKey] !== "boolean") {
             addError(`${label}.${booleanKey} deve ser boolean.`);
           }
         }
@@ -137,25 +154,29 @@ function validateManifest(rootDir, manifest) {
   }
 
   if (manifest.action !== undefined) {
-    if (!isRecord(manifest.action)) addError('action deve ser um objeto.');
-    else if (manifest.action.default_popup !== undefined) exists(manifest.action.default_popup, 'action.default_popup');
+    if (!isRecord(manifest.action)) addError("action deve ser um objeto.");
+    else if (manifest.action.default_popup !== undefined)
+      exists(manifest.action.default_popup, "action.default_popup");
   }
-  if (manifest.options_page !== undefined) exists(manifest.options_page, 'options_page');
+  if (manifest.options_page !== undefined) exists(manifest.options_page, "options_page");
   if (manifest.options_ui !== undefined) {
-    if (!isRecord(manifest.options_ui)) addError('options_ui deve ser um objeto.');
-    else if (manifest.options_ui.page !== undefined) exists(manifest.options_ui.page, 'options_ui.page');
+    if (!isRecord(manifest.options_ui)) addError("options_ui deve ser um objeto.");
+    else if (manifest.options_ui.page !== undefined) exists(manifest.options_ui.page, "options_ui.page");
   }
   if (manifest.manifest_version === 3 && manifest.background?.scripts !== undefined) {
-    addError('background.scripts é incompatível com este pacote Chromium MV3. Use background.service_worker.');
+    addError(
+      "background.scripts é incompatível com este pacote Chromium MV3. Use background.service_worker."
+    );
   }
   if (manifest.background !== undefined) {
-    if (!isRecord(manifest.background)) addError('background deve ser um objeto.');
-    else if (manifest.background.service_worker !== undefined) exists(manifest.background.service_worker, 'background.service_worker');
+    if (!isRecord(manifest.background)) addError("background deve ser um objeto.");
+    else if (manifest.background.service_worker !== undefined)
+      exists(manifest.background.service_worker, "background.service_worker");
   }
 
   const iconMaps = [manifest.icons, manifest.action?.default_icon].filter((value) => value !== undefined);
   iconMaps.forEach((iconMap, mapIndex) => {
-    if (typeof iconMap === 'string') {
+    if (typeof iconMap === "string") {
       exists(iconMap, `icons[${mapIndex}]`);
       return;
     }
@@ -170,41 +191,52 @@ function validateManifest(rootDir, manifest) {
   });
 
   if (manifest.web_accessible_resources !== undefined) {
-    if (!Array.isArray(manifest.web_accessible_resources)) addError('web_accessible_resources deve ser um array.');
-    else manifest.web_accessible_resources.forEach((entry, index) => {
-      const label = `web_accessible_resources[${index}]`;
-      if (!isRecord(entry)) {
-        addError(`${label} deve ser um objeto.`);
-        return;
-      }
-      if (!Array.isArray(entry.resources) || entry.resources.length === 0) addError(`${label}.resources deve ser um array não vazio.`);
-      else entry.resources.forEach((file) => {
-        if (typeof file !== 'string' || file.includes('*')) addWarning(`${label}.resources usa caminho curinga ou inválido: ${String(file)}`);
-        else exists(file, `${label}.resources`);
+    if (!Array.isArray(manifest.web_accessible_resources))
+      addError("web_accessible_resources deve ser um array.");
+    else
+      manifest.web_accessible_resources.forEach((entry, index) => {
+        const label = `web_accessible_resources[${index}]`;
+        if (!isRecord(entry)) {
+          addError(`${label} deve ser um objeto.`);
+          return;
+        }
+        if (!Array.isArray(entry.resources) || entry.resources.length === 0)
+          addError(`${label}.resources deve ser um array não vazio.`);
+        else
+          entry.resources.forEach((file) => {
+            if (typeof file !== "string" || file.includes("*"))
+              addWarning(`${label}.resources usa caminho curinga ou inválido: ${String(file)}`);
+            else exists(file, `${label}.resources`);
+          });
+        validatePatterns(entry.matches, `${label}.matches`);
       });
-      validatePatterns(entry.matches, `${label}.matches`);
-    });
   }
 
   const gecko = manifest.browser_specific_settings?.gecko;
   if (manifest.browser_specific_settings !== undefined && !isRecord(manifest.browser_specific_settings)) {
-    addError('browser_specific_settings deve ser um objeto.');
+    addError("browser_specific_settings deve ser um objeto.");
   }
   if (gecko !== undefined) {
-    if (!isRecord(gecko)) addError('browser_specific_settings.gecko deve ser um objeto.');
+    if (!isRecord(gecko)) addError("browser_specific_settings.gecko deve ser um objeto.");
     else {
-      if (typeof gecko.id !== 'string' || !gecko.id.trim() || /seuusuario|example|placeholder/i.test(gecko.id)) {
-        addError('browser_specific_settings.gecko.id ausente ou ainda parece um placeholder.');
+      if (
+        typeof gecko.id !== "string" ||
+        !gecko.id.trim() ||
+        /seuusuario|example|placeholder/i.test(gecko.id)
+      ) {
+        addError("browser_specific_settings.gecko.id ausente ou ainda parece um placeholder.");
       }
       const collection = gecko.data_collection_permissions;
       if (collection !== undefined && (!isRecord(collection) || !Array.isArray(collection.required))) {
-        addError('gecko.data_collection_permissions.required deve ser um array.');
+        addError("gecko.data_collection_permissions.required deve ser um array.");
       }
     }
   }
 
   if (manifest.content_scripts?.length && !manifest.host_permissions?.length) {
-    addWarning('Há content_scripts, mas host_permissions está vazio; revise as permissões exigidas pela extensão.');
+    addWarning(
+      "Há content_scripts, mas host_permissions está vazio; revise as permissões exigidas pela extensão."
+    );
   }
 
   return { errors, warnings };
@@ -212,10 +244,10 @@ function validateManifest(rootDir, manifest) {
 
 function main() {
   const root = process.cwd();
-  const manifestPath = path.join(root, 'manifest.json');
+  const manifestPath = path.join(root, "manifest.json");
   let manifest;
   try {
-    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } catch (error) {
     console.error(`Manifest inválido: não foi possível ler/interpretar ${manifestPath}`);
     console.error(error.message);
@@ -227,7 +259,9 @@ function main() {
   for (const warning of result.warnings) console.warn(`WARN  ${warning}`);
   for (const error of result.errors) console.error(`ERROR ${error}`);
   if (result.errors.length) {
-    console.error(`\nValidação do manifest falhou: ${result.errors.length} erro(s), ${result.warnings.length} aviso(s).`);
+    console.error(
+      `\nValidação do manifest falhou: ${result.errors.length} erro(s), ${result.warnings.length} aviso(s).`
+    );
     process.exitCode = 1;
     return;
   }

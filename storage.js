@@ -13,7 +13,7 @@
       const area = api?.storage?.local;
       if (!area) throw Error("Armazenamento local indisponível.");
       if (api === globalThis.browser) return resolve(area[method](data));
-      const pending = area[method](data, result => {
+      const pending = area[method](data, (result) => {
         const error = api.runtime?.lastError;
         if (error) reject(Error(error.message));
         else resolve(result);
@@ -24,9 +24,13 @@
 
   window.RiftStreamStorage = Object.freeze({
     /** @param {object} defaults Preferências padrão. @returns {Promise<object>} Valores locais. */
-    async get(defaults) { return (await invoke("get", defaults)) ?? defaults; },
+    async get(defaults) {
+      return (await invoke("get", defaults)) ?? defaults;
+    },
     /** @param {object} patch Apenas as chaves alteradas. @returns {Promise<void>} */
-    async set(patch) { await invoke("set", patch); },
+    async set(patch) {
+      await invoke("set", patch);
+    },
     /** @param {Function} listener Recebe exclusivamente mudanças na área local. */
     onChanged(listener) {
       api?.storage?.onChanged?.addListener((changes, area) => {

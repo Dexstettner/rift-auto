@@ -1,35 +1,138 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<title>Rift Auto</title>
-<style>
-body{margin:0;padding:16px;width:270px;background:#10151e;color:#eef4ff;font:14px system-ui}
-label,button{display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-label{font-weight:650;padding:4px 0 16px}
-input{appearance:none;margin:0;background:#455267;border-radius:20px;width:42px;height:24px;cursor:pointer}
-input:checked{background:#188664}
-input:before{content:"";display:block;border-radius:50%;margin:3px;width:18px;height:18px;background:white}
-input:checked:before{transform:translateX(18px)}
-button{width:100%;padding:10px 12px;background:#202e45;border:1px solid #374d70;border-radius:8px;font:inherit;color:inherit}
-button:hover{background:#293c59}#error:empty{display:none}#error{color:#ffaf98}
-#updateNotice:not([hidden]){display:block;margin:0 0 12px;background:#203652;color:#a9d1ff;padding:10px;border-radius:8px;text-decoration:none}
-header,dl div{display:flex;align-items:center;justify-content:space-between}
-header{margin-bottom:16px;font-size:16px}
-#popupVersion{font-size:11px;background:#203652;color:#b4d6ff;padding:4px 8px;border-radius:6px}
-dl{margin:0 0 14px;padding:10px 0;border-block:1px solid #293852}
-dl div{padding:4px 0;font-size:13px}
-dt{color:#afbdd3}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
-#automationCount{color:#9fc7ff}
-</style></head>
-<body>
-<header><strong>Rift Auto</strong><span id="popupVersion"></span></header>
-<label><span id="status">Rift Auto</span><input id="master" type="checkbox" role="switch" aria-label="Ligar ou desligar Rift Auto" disabled></label>
-<dl>
-  <div><dt>Tempo ligado</dt><dd id="uptime">—</dd></div>
-  <div><dt>Automações habilitadas</dt><dd id="automationCount">—</dd></div>
-</dl>
-<a id="updateNotice" hidden target="_blank" rel="noopener"></a>
-<button id="settings">Configurações <span aria-hidden="true">↗</span></button>
-<div id="error" role="alert"></div>
-<script src="updates.js"></script><script src="popup.js"></script></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Rift Auto</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        width: 270px;
+        background: #10151e;
+        color: #eef4ff;
+        font: 14px system-ui;
+      }
+      label,
+      button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+      label {
+        font-weight: 650;
+        padding: 4px 0 16px;
+      }
+      input {
+        appearance: none;
+        margin: 0;
+        background: #455267;
+        border-radius: 20px;
+        width: 42px;
+        height: 24px;
+        cursor: pointer;
+      }
+      input:checked {
+        background: #188664;
+      }
+      input:before {
+        content: "";
+        display: block;
+        border-radius: 50%;
+        margin: 3px;
+        width: 18px;
+        height: 18px;
+        background: white;
+      }
+      input:checked:before {
+        transform: translateX(18px);
+      }
+      button {
+        width: 100%;
+        padding: 10px 12px;
+        background: #202e45;
+        border: 1px solid #374d70;
+        border-radius: 8px;
+        font: inherit;
+        color: inherit;
+      }
+      button:hover {
+        background: #293c59;
+      }
+      #error:empty {
+        display: none;
+      }
+      #error {
+        color: #ffaf98;
+      }
+      #updateNotice:not([hidden]) {
+        display: block;
+        margin: 0 0 12px;
+        background: #203652;
+        color: #a9d1ff;
+        padding: 10px;
+        border-radius: 8px;
+        text-decoration: none;
+      }
+      header,
+      dl div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 16px;
+        font-size: 16px;
+      }
+      #popupVersion {
+        font-size: 11px;
+        background: #203652;
+        color: #b4d6ff;
+        padding: 4px 8px;
+        border-radius: 6px;
+      }
+      dl {
+        margin: 0 0 14px;
+        padding: 10px 0;
+        border-block: 1px solid #293852;
+      }
+      dl div {
+        padding: 4px 0;
+        font-size: 13px;
+      }
+      dt {
+        color: #afbdd3;
+      }
+      dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      #automationCount {
+        color: #9fc7ff;
+      }
+    </style>
+  </head>
+  <body>
+    <header><strong>Rift Auto</strong><span id="popupVersion"></span></header>
+    <label
+      ><span id="status">Rift Auto</span
+      ><input id="master" type="checkbox" role="switch" aria-label="Ligar ou desligar Rift Auto" disabled
+    /></label>
+    <dl>
+      <div>
+        <dt>Tempo ligado</dt>
+        <dd id="uptime">—</dd>
+      </div>
+      <div>
+        <dt>Automações habilitadas</dt>
+        <dd id="automationCount">—</dd>
+      </div>
+    </dl>
+    <a id="updateNotice" hidden target="_blank" rel="noopener"></a>
+    <button id="settings">Configurações <span aria-hidden="true">↗</span></button>
+    <div id="error" role="alert"></div>
+    <script src="updates.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

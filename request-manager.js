@@ -20,7 +20,8 @@ window.createRequestManager = function createRequestManager({ state, session, in
   function enqueueOperation(task, epoch = state.characterEpoch) {
     const generation = queueGeneration;
     const run = () => {
-      if (generation !== queueGeneration || !isEpochCurrent(epoch)) return Promise.resolve({ status: 0, ok: false, aborted: true, error: "Época obsoleta." });
+      if (generation !== queueGeneration || !isEpochCurrent(epoch))
+        return Promise.resolve({ status: 0, ok: false, aborted: true, error: "Época obsoleta." });
       return task();
     };
     const result = operationQueue.then(run, run);
@@ -61,41 +62,76 @@ window.createRequestManager = function createRequestManager({ state, session, in
     timeoutMs = 10000,
     epoch = state.characterEpoch
   ) {
-    const optionVersion=state.options;
-    return enqueueOperation(() => new Promise((resolve) => {
-      const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
-      if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
-        resolve({ status: 0, ok: false, aborted: true, outcomeUnknown: true, error: "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior." });
-        return;
-      }
-      if ((optionVersion !== state.options && mutatingRequest) || !validateOperation(requestType, extraPayload)) {
-        resolve({ status: 0, ok: false, aborted: true, error: "Dados ou configuração obsoletos; operação cancelada." });
-        return;
-      }
-      const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
-      const pending = { requestId, expectedType: resultType, epoch, resolve, mutatingRequest, extraPayload };
-      active = pending;
+    const optionVersion = state.options;
+    return enqueueOperation(
+      () =>
+        new Promise((resolve) => {
+          const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
+          if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
+            resolve({
+              status: 0,
+              ok: false,
+              aborted: true,
+              outcomeUnknown: true,
+              error:
+                "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior."
+            });
+            return;
+          }
+          if (
+            (optionVersion !== state.options && mutatingRequest) ||
+            !validateOperation(requestType, extraPayload)
+          ) {
+            resolve({
+              status: 0,
+              ok: false,
+              aborted: true,
+              error: "Dados ou configuração obsoletos; operação cancelada."
+            });
+            return;
+          }
+          const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
+          const pending = {
+            requestId,
+            expectedType: resultType,
+            epoch,
+            resolve,
+            mutatingRequest,
+            extraPayload
+          };
+          active = pending;
 
-      pending.timer = setTimeout(() => {
-        if (detach(pending)) {
-          if (mutatingRequest) invalidateSnapshot();
-          resolve({
-            status: 0,
-            ok: false,
-            body: null,
-            outcomeUnknown: true,
-            error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
-          });
-        }
-      }, timeoutMs);
-      try {
-        window.postMessage({ ...extraPayload, type: requestType, requestId, epoch, timeoutMs,
-          snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision }, window.location.origin);
-      } catch (error) {
-        if (!detach(pending)) return;
-        resolve({ status: 0, ok: false, aborted: true, error: String(error) });
-      }
-    }), epoch);
+          pending.timer = setTimeout(() => {
+            if (detach(pending)) {
+              if (mutatingRequest) invalidateSnapshot();
+              resolve({
+                status: 0,
+                ok: false,
+                body: null,
+                outcomeUnknown: true,
+                error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
+              });
+            }
+          }, timeoutMs);
+          try {
+            window.postMessage(
+              {
+                ...extraPayload,
+                type: requestType,
+                requestId,
+                epoch,
+                timeoutMs,
+                snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision
+              },
+              window.location.origin
+            );
+          } catch (error) {
+            if (!detach(pending)) return;
+            resolve({ status: 0, ok: false, aborted: true, error: String(error) });
+          }
+        }),
+      epoch
+    );
   }
 
   /**
@@ -107,8 +143,13 @@ window.createRequestManager = function createRequestManager({ state, session, in
     const pending = active;
     if (!pending || msg?.requestId !== pending.requestId) return false;
     if (msg.type !== pending.expectedType) return true;
-    if (msg.epoch !== pending.epoch || !Number.isInteger(msg.status) ||
-        msg.status < 0 || msg.status > 599 || typeof msg.ok !== "boolean") {
+    if (
+      msg.epoch !== pending.epoch ||
+      !Number.isInteger(msg.status) ||
+      msg.status < 0 ||
+      msg.status > 599 ||
+      typeof msg.ok !== "boolean"
+    ) {
       logError("Resposta inválida ignorada:", { requestId: msg.requestId, type: msg.type });
       return true;
     }
@@ -120,15 +161,23 @@ window.createRequestManager = function createRequestManager({ state, session, in
     }
     try {
       if (isEpochCurrent(pending.epoch)) {
-        const missing = /item não encontrado|item not found/i.test(String(msg.body?.message ?? msg.body ?? ""));
+        const missing = /item não encontrado|item not found/i.test(
+          String(msg.body?.message ?? msg.body ?? "")
+        );
         if (missing) {
           inventory.rejectItems(pending.extraPayload.payload);
           msg = { ...msg, ok: false };
         }
-        try { window.RiftWorkshop?.record(pending, msg); }
-        catch (error) { logError("Falha ao registrar operação:", error); }
-        if (missing || (pending.mutatingRequest &&
-            (!msg.ok || !acceptSnapshot(msg.body, msg.epoch, msg.seq, msg.revision)))) {
+        try {
+          window.RiftWorkshop?.record(pending, msg);
+        } catch (error) {
+          logError("Falha ao registrar operação:", error);
+        }
+        if (
+          missing ||
+          (pending.mutatingRequest &&
+            (!msg.ok || !acceptSnapshot(msg.body, msg.epoch, msg.seq, msg.revision)))
+        ) {
           invalidateSnapshot();
         }
       }

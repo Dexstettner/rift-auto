@@ -47,9 +47,7 @@
       return headers.get("Authorization") || headers.get("authorization") || null;
     }
     if (Array.isArray(headers)) {
-      const found = headers.find(
-        ([k]) => typeof k === "string" && k.toLowerCase() === "authorization"
-      );
+      const found = headers.find(([k]) => typeof k === "string" && k.toLowerCase() === "authorization");
       return found ? found[1] : null;
     }
     if (typeof headers === "object") {
@@ -88,9 +86,9 @@
    */
   function buildAuthHeaders(includeJsonContentType = false) {
     const headers = {
-        Accept: "application/json",
+      Accept: "application/json"
     };
-    
+
     if (includeJsonContentType) {
       headers["Content-Type"] = "application/json";
     }
@@ -159,21 +157,39 @@
     const isCharacter = verb === "GET" && path === paths.character;
     const isMissions = verb === "GET" && path === paths.missions;
     const isClaim = path === paths.claim;
-    const mutating = !!path && !["GET", "HEAD", "OPTIONS"].includes(verb) &&
+    const mutating =
+      !!path &&
+      !["GET", "HEAD", "OPTIONS"].includes(verb) &&
       (isClaim || /^\/api\/me\/(?:items|gems|character|alchemy|presets)(?:\/|$)/.test(path)) &&
       !path.endsWith("/preview");
     if (isSwitch) {
       currentEpoch++;
       switching++;
-      window.postMessage({ type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED", epoch: currentEpoch }, window.location.origin);
+      window.postMessage(
+        { type: "RIFTSTREAM_CHARACTER_SWITCH_DETECTED", epoch: currentEpoch },
+        window.location.origin
+      );
     }
     if (mutating) {
       writes++;
       revision++;
-      if (external && !isSwitch) window.postMessage({ type: "RIFTSTREAM_INVENTORY_INVALIDATED", epoch: currentEpoch }, window.location.origin);
+      if (external && !isSwitch)
+        window.postMessage(
+          { type: "RIFTSTREAM_INVENTORY_INVALIDATED", epoch: currentEpoch },
+          window.location.origin
+        );
     }
-    return { epoch: currentEpoch, revision, seq: ++sequence, isSwitch, mutating, isCharacter, isMissions, isClaim,
-      readable: !switching && !writes };
+    return {
+      epoch: currentEpoch,
+      revision,
+      seq: ++sequence,
+      isSwitch,
+      mutating,
+      isCharacter,
+      isMissions,
+      isClaim,
+      readable: !switching && !writes
+    };
   }
 
   /**
@@ -184,7 +200,10 @@
   function endRequest(req) {
     if (req.mutating) writes--;
     if (req.isSwitch && --switching === 0) {
-      window.postMessage({ type: "RIFTSTREAM_CHARACTER_SWITCH_FINISHED", epoch: currentEpoch }, window.location.origin);
+      window.postMessage(
+        { type: "RIFTSTREAM_CHARACTER_SWITCH_FINISHED", epoch: currentEpoch },
+        window.location.origin
+      );
     }
   }
 
@@ -194,8 +213,14 @@
    * @returns {boolean}
    */
   function isFresh(req) {
-    return !sessionExpired && !switching && !writes && req.epoch === currentEpoch &&
-      req.revision === revision && (req.mutating || req.readable);
+    return (
+      !sessionExpired &&
+      !switching &&
+      !writes &&
+      req.epoch === currentEpoch &&
+      req.revision === revision &&
+      (req.mutating || req.readable)
+    );
   }
 
   /**
@@ -207,11 +232,34 @@
    */
   function observeResponse(req, body, source) {
     if (!isFresh(req)) return;
-    if (req.isCharacter || req.isSwitch ||
-        (req.mutating && (Array.isArray(body?.items) || Array.isArray(body?.character?.items)))) {
-      window.postMessage({ type: "RIFTSTREAM_CHARACTER_FETCHED", source, epoch: req.epoch, seq: req.seq, revision: req.revision, payload: body }, window.location.origin);
+    if (
+      req.isCharacter ||
+      req.isSwitch ||
+      (req.mutating && (Array.isArray(body?.items) || Array.isArray(body?.character?.items)))
+    ) {
+      window.postMessage(
+        {
+          type: "RIFTSTREAM_CHARACTER_FETCHED",
+          source,
+          epoch: req.epoch,
+          seq: req.seq,
+          revision: req.revision,
+          payload: body
+        },
+        window.location.origin
+      );
     } else if (req.isMissions || (req.mutating && req.isClaim && body?.missions)) {
-      window.postMessage({ type: "RIFTSTREAM_MISSIONS_FETCHED", source, epoch: req.epoch, seq: req.seq, revision: req.revision, payload: body }, window.location.origin);
+      window.postMessage(
+        {
+          type: "RIFTSTREAM_MISSIONS_FETCHED",
+          source,
+          epoch: req.epoch,
+          seq: req.seq,
+          revision: req.revision,
+          payload: body
+        },
+        window.location.origin
+      );
     }
   }
 
@@ -221,15 +269,14 @@
    * @param {object} result Resposta HTTP ou falha de transporte.
    * @returns {string} Categoria estatística. O histórico agrupa casos incertos em Outros.
    */
-  function forgeOperation(msg,result) {
-    const body=result.ok ? result.body : null;
-    if(body?.success===false) return "HIGH_FORGE";
-    for(const chance of [body?.chance,msg.estimatedChance]){
-      if(Number.isFinite(chance) && chance>=0 && chance<=1)
-        return chance<1 ? "HIGH_FORGE" : "FORGE";
+  function forgeOperation(msg, result) {
+    const body = result.ok ? result.body : null;
+    if (body?.success === false) return "HIGH_FORGE";
+    for (const chance of [body?.chance, msg.estimatedChance]) {
+      if (Number.isFinite(chance) && chance >= 0 && chance <= 1) return chance < 1 ? "HIGH_FORGE" : "FORGE";
     }
-    if([0,1,2].includes(msg.rarity)) return "FORGE";
-    if([3,4,5,6,7].includes(msg.rarity)) return "HIGH_FORGE";
+    if ([0, 1, 2].includes(msg.rarity)) return "FORGE";
+    if ([3, 4, 5, 6, 7].includes(msg.rarity)) return "HIGH_FORGE";
     return "TRIGGER_FUSE";
   }
 
@@ -243,39 +290,98 @@
     if (!route) return;
     const { url, method, resultType, payload, poll, op: operation } = route;
     const reply = (result) => {
-      if (!poll) window.postMessage({ type: resultType, requestId: msg.requestId, epoch: msg.epoch, ...result }, window.location.origin);
-      else if (!result.ok) window.postMessage({ type: operation === "POLL_CHARACTER" ? "RIFTSTREAM_CHARACTER_FETCH_ERROR" : "RIFTSTREAM_MISSIONS_FETCH_RESULT", source: "poll", epoch: currentEpoch, error: result.error, status: result.status, ok: false }, window.location.origin);
+      if (!poll)
+        window.postMessage(
+          { type: resultType, requestId: msg.requestId, epoch: msg.epoch, ...result },
+          window.location.origin
+        );
+      else if (!result.ok)
+        window.postMessage(
+          {
+            type:
+              operation === "POLL_CHARACTER"
+                ? "RIFTSTREAM_CHARACTER_FETCH_ERROR"
+                : "RIFTSTREAM_MISSIONS_FETCH_RESULT",
+            source: "poll",
+            epoch: currentEpoch,
+            error: result.error,
+            status: result.status,
+            ok: false
+          },
+          window.location.origin
+        );
     };
-    if (sessionExpired || switching || writes || (!poll && msg.epoch !== currentEpoch) || !capturedAuthHeader ||
-        (!poll && msg.snapshotRevision !== undefined && msg.snapshotRevision !== revision)) {
-      reply({ status: 0, ok: false, aborted: true, error: "Sessão indisponível, troca ou operação em andamento." });
+    if (
+      sessionExpired ||
+      switching ||
+      writes ||
+      (!poll && msg.epoch !== currentEpoch) ||
+      !capturedAuthHeader ||
+      (!poll && msg.snapshotRevision !== undefined && msg.snapshotRevision !== revision)
+    ) {
+      reply({
+        status: 0,
+        ok: false,
+        aborted: true,
+        error: "Sessão indisponível, troca ou operação em andamento."
+      });
       return;
     }
     const req = beginRequest(route.path, method);
-    const start=Date.now();
-    let logged=false;
+    const start = Date.now();
+    let logged = false;
     /** @param {object} result Resposta efetiva ou timeout. Registra uma vez por envio. */
     function report(result) {
-      if(logged) return;
-      logged=true;
-      const body=result.body, text=String(body?.message ?? body?.title ?? "");
-      let op=operation;
-      if(op==="GEM_SUPREME_EXECUTE" && payload.fromTier===5) op="PRISMATIC";
-      const forge=op==="TRIGGER_FUSE";
-      if(forge) op=forgeOperation(msg,result);
-      const roll=["HIGH_FORGE","GEM_SUPREME_EXECUTE","PRISMATIC"].includes(op);
-      const reason=result.timeout ? "timeout" : /item não encontrado|item not found/i.test(text) ? "missing" :
-        /ouro insuficiente|insufficient gold/i.test(text) ? "gold" : body?.errors ? "validation" : "";
-      const unknown=result.ok && (reason!=="" || ((forge || roll) && typeof body?.success!=="boolean" && !body?.result) ||
-        (result.status!==204 && body==null));
-      window.postMessage({type:"RIFTSTREAM_CALL_RECORDED",event:{op,status:result.status,
-        ms:Math.max(0,Date.now()-start),reason,unknown,lost:roll && body?.success===false}},window.location.origin);
+      if (logged) return;
+      logged = true;
+      const body = result.body,
+        text = String(body?.message ?? body?.title ?? "");
+      let op = operation;
+      if (op === "GEM_SUPREME_EXECUTE" && payload.fromTier === 5) op = "PRISMATIC";
+      const forge = op === "TRIGGER_FUSE";
+      if (forge) op = forgeOperation(msg, result);
+      const roll = ["HIGH_FORGE", "GEM_SUPREME_EXECUTE", "PRISMATIC"].includes(op);
+      const reason = result.timeout
+        ? "timeout"
+        : /item não encontrado|item not found/i.test(text)
+          ? "missing"
+          : /ouro insuficiente|insufficient gold/i.test(text)
+            ? "gold"
+            : body?.errors
+              ? "validation"
+              : "";
+      const unknown =
+        result.ok &&
+        (reason !== "" ||
+          ((forge || roll) && typeof body?.success !== "boolean" && !body?.result) ||
+          (result.status !== 204 && body == null));
+      window.postMessage(
+        {
+          type: "RIFTSTREAM_CALL_RECORDED",
+          event: {
+            op,
+            status: result.status,
+            ms: Math.max(0, Date.now() - start),
+            reason,
+            unknown,
+            lost: roll && body?.success === false
+          }
+        },
+        window.location.origin
+      );
     }
-    const timer=setTimeout(()=>report({status:0,timeout:true}),msg.timeoutMs || 15000);
+    const timer = setTimeout(() => report({ status: 0, timeout: true }), msg.timeoutMs || 15000);
     let result;
     try {
-      const response = await originalFetch.call(window, url, buildRequestInit(method, method === "POST" && payload !== undefined,
-        method === "POST" ? JSON.stringify(payload) : undefined));
+      const response = await originalFetch.call(
+        window,
+        url,
+        buildRequestInit(
+          method,
+          method === "POST" && payload !== undefined,
+          method === "POST" ? JSON.stringify(payload) : undefined
+        )
+      );
       const body = parseJsonSafely(await response.text());
       result = { status: response.status, ok: response.ok, body, seq: req.seq, revision: req.revision };
       if (response.status === 401 && req.epoch === currentEpoch) suspendSession();
@@ -283,18 +389,28 @@
       result = { status: 0, ok: false, outcomeUnknown: req.mutating, error: String(err) };
     } finally {
       clearTimeout(timer);
-      report(result || {status:0});
+      report(result || { status: 0 });
       endRequest(req);
     }
-    if (!isFresh(req)) result = { status: 0, ok: false, aborted: true, outcomeUnknown: req.mutating, error: "Resposta obsoleta." };
+    if (!isFresh(req))
+      result = {
+        status: 0,
+        ok: false,
+        aborted: true,
+        outcomeUnknown: req.mutating,
+        error: "Resposta obsoleta."
+      };
     if (poll && result.ok) observeResponse(req, result.body, "poll");
     else reply(result);
   }
 
-  window.addEventListener("message", event => {
+  window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
-    if (msg.type === "RIFTSTREAM_SET_DEBUG") { debug = Boolean(msg.debug); return; }
+    if (msg.type === "RIFTSTREAM_SET_DEBUG") {
+      debug = Boolean(msg.debug);
+      return;
+    }
     void dispatch(msg);
   });
 
@@ -311,9 +427,15 @@
       response = await originalFetch.apply(this, args);
       if (response.status === 401 && req.epoch === currentEpoch) suspendSession();
       if (response.ok && (req.mutating || req.isCharacter || req.isMissions)) {
-        try { body = parseJsonSafely(await response.clone().text()); } catch (err) { logError("Leitura de snapshot:", err); }
+        try {
+          body = parseJsonSafely(await response.clone().text());
+        } catch (err) {
+          logError("Leitura de snapshot:", err);
+        }
       }
-    } finally { endRequest(req); }
+    } finally {
+      endRequest(req);
+    }
     if (response?.ok) observeResponse(req, body, "fetch");
     return response;
   };
@@ -329,7 +451,11 @@
   };
   XMLHttpRequest.prototype.setRequestHeader = function (header, value) {
     if (!sessionExpired && xhrRequests.has(this) && String(header).toLowerCase() === "authorization" && value)
-      capturedAuthHeader = "Bearer " + String(value).replace(/^Bearer\s+/i, "").trim();
+      capturedAuthHeader =
+        "Bearer " +
+        String(value)
+          .replace(/^Bearer\s+/i, "")
+          .trim();
     return originalXhrSetRequestHeader.call(this, header, value);
   };
   XMLHttpRequest.prototype.send = function (body) {
@@ -342,14 +468,25 @@
       if (this.status === 401 && req.epoch === currentEpoch) suspendSession();
       if (this.status < 200 || this.status >= 300) return;
       try {
-        const data = this.responseType === "json" ? this.response :
-          (!this.responseType || this.responseType === "text") ? parseJsonSafely(this.responseText) : null;
+        const data =
+          this.responseType === "json"
+            ? this.response
+            : !this.responseType || this.responseType === "text"
+              ? parseJsonSafely(this.responseText)
+              : null;
         observeResponse(req, data, "xhr");
-      } catch (err) { logError("Leitura XHR:", err); }
+      } catch (err) {
+        logError("Leitura XHR:", err);
+      }
     };
     this.addEventListener("loadend", finish, { once: true });
-    try { return originalXhrSend.call(this, body); }
-    catch (err) { this.removeEventListener("loadend", finish); endRequest(req); throw err; }
+    try {
+      return originalXhrSend.call(this, body);
+    } catch (err) {
+      this.removeEventListener("loadend", finish);
+      endRequest(req);
+      throw err;
+    }
   };
   logDebug("Page hook inicializado.");
 })();
