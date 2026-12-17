@@ -275,3 +275,30 @@ test("permissão negada e arquivo bloqueado nunca recarregam a extensão", async
   assert.match(h.get("installMessage").textContent, /bloqueado/);
   assert.ok(!h.calls.includes("reload"));
 });
+
+test("instalador aceita a inicialização dupla e rejeita alterações de scripts ou permissões", (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "rift-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const files = fs.readdirSync(root).filter((f) => /\.(js|css|html|png)$/.test(f));
+  for (const name of files) fs.copyFileSync(path.join(root, name), path.join(dir, name));
+  const scripts = [...U.backgroundScripts];
+  const pkg = (background, extra = {}) => {
+    fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ ...manifest, background, ...extra }));
+    return new Uint8Array(execFileSync("zip", ["-q", "-X", "-", "manifest.json", ...files], { cwd: dir }));
+  };
+  const both = { service_worker: "background.js", scripts };
+  assert.ok(I.unpack(pkg(both), current, version)["background.js"]);
+  for (const background of [
+    { scripts },
+    { ...both, scripts: scripts.slice(1) },
+    { ...both, scripts: [...scripts].reverse() },
+    { ...both, page: "popup.html" },
+    { ...both, service_worker: "content.js" },
+    { ...both, scripts: [...scripts, "content.js"] }
+  ])
+    assert.throws(() => I.unpack(pkg(background), current, version), /MV3/);
+  assert.throws(
+    () => I.unpack(pkg(both, { permissions: [...manifest.permissions, "tabs"] }), current, version),
+    /permissões/
+  );
+});

@@ -245,7 +245,7 @@ test("a estável 3.6.1 substitui a beta 2 nos dois canais e não volta a oferece
 
 test("Firefox só oferece o ZIP próprio, inclusive em releases beta", () => {
   const ctx = vm.createContext({
-    browser: { runtime: { getManifest: () => ({ background: { scripts: ["background.js"] } }) } }
+    browser: { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }
   });
   vm.runInContext(read("updates.js"), ctx);
   const ff = ctx.RiftUpdates;
@@ -259,5 +259,16 @@ test("Firefox só oferece o ZIP próprio, inclusive em releases beta", () => {
     assert.ok(U.latest([row], true).ready);
     row.assets.shift();
     assert.equal(U.latest([row], true).ready, false);
+  }
+});
+
+test("a ponte do Firefox reconhece o arquivo comum de versões futuras", () => {
+  const context = vm.createContext({
+    browser: { runtime: { getBrowserInfo: async () => ({ name: "Firefox" }) } }
+  });
+  vm.runInContext(read("updates.js"), context);
+  for (const v of ["3.7.3-beta.1", "3.7.3", "4.0.0"]) {
+    assert.equal(context.RiftUpdates.links(v).name, U.links(v).name);
+    assert.ok(context.RiftUpdates.latest([release(v)], true).ready);
   }
 });

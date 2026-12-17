@@ -146,11 +146,18 @@
       if ((manifest[key] || []).some((p) => !current[key]?.includes(p)))
         throw Error("Novas permissões exigem instalação manual após revisão.");
     }
-    if (!manifest.content_scripts?.length || manifest.background?.scripts)
+    const bg = manifest.background;
+    if (
+      !manifest.content_scripts?.length ||
+      bg?.service_worker !== "background.js" ||
+      Object.keys(bg).some((key) => !["scripts", "service_worker"].includes(key)) ||
+      (bg.scripts !== undefined && !U.validScripts(bg.scripts))
+    )
       throw Error("Estrutura MV3 inválida.");
     const required = [
       manifest.action?.default_popup,
-      manifest.background?.service_worker,
+      bg.service_worker,
+      ...(bg.scripts ?? []),
       manifest.options_ui?.page,
       ...Object.values(manifest.icons || {}),
       ...Object.values(manifest.action?.default_icon || {}),

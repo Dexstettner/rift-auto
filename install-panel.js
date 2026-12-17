@@ -8,7 +8,7 @@
   if (U.firefox) {
     el("localInstall").hidden = true;
     el("installMessage").textContent =
-      "Firefox · Baixe o ZIP para Firefox e carregue a extensão temporária em about:debugging#/runtime/this-firefox. Ao reiniciar o navegador, carregue-a novamente.";
+      "Firefox · Baixe o ZIP indicado e carregue a extensão temporária em about:debugging#/runtime/this-firefox. Ao reiniciar o navegador, carregue-a novamente.";
     return;
   }
   const supported =

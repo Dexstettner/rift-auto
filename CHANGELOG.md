@@ -1,3 +1,8 @@
+# Rift Auto 3.7.2
+
+- Prepara o instalador para validar o manifesto unificado das próximas releases sem ampliar permissões.
+- Mantém os dois ZIPs nesta versão. A partir da próxima, o Firefox procura o mesmo arquivo que o Chromium.
+
 # Rift Auto 3.7.1
 
 - Restaura o manifesto Chromium na raiz e sincroniza os arquivos do projeto com os scripts de publicação para os dois navegadores.

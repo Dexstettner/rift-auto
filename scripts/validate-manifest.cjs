@@ -4,19 +4,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const FIREFOX_SCRIPTS = Object.freeze([
-  "routes.js",
-  "history.js",
-  "updates.js",
-  "update-worker.js",
-  "session.js",
-  "background.js"
-]);
+require("../updates.js");
+const { backgroundScripts, validScripts } = globalThis.RiftUpdates;
 
 /** @param {object} source Manifesto Chromium. @returns {object} Manifesto MV3 do Firefox com dependências na ordem de inicialização. */
 function firefoxManifest(source) {
   const manifest = structuredClone(source);
-  manifest.background = { scripts: [...FIREFOX_SCRIPTS] };
+  manifest.background = { scripts: [...backgroundScripts] };
   // O PNG compartilhado possui somente a resolução de 128 pixels.
   if (manifest.icons?.[128]) manifest.icons = { 128: manifest.icons[128] };
   if (manifest.action?.default_icon?.[128])
@@ -192,11 +186,7 @@ function validateManifest(rootDir, manifest, target = "chromium") {
   if (!isRecord(bg)) addError("background deve ser um objeto.");
   else if (target === "firefox") {
     if (bg.service_worker !== undefined) addError("Firefox não deve declarar background.service_worker.");
-    if (
-      !Array.isArray(bg.scripts) ||
-      bg.scripts.length !== FIREFOX_SCRIPTS.length ||
-      FIREFOX_SCRIPTS.some((script, i) => script !== bg.scripts[i])
-    )
+    if (!validScripts(bg.scripts))
       addError("background.scripts do Firefox está incompleto ou fora de ordem.");
     else for (const file of bg.scripts) exists(file, "background.scripts");
   } else {

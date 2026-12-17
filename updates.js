@@ -1,8 +1,24 @@
 /** @fileoverview Contrato de versões e arquivos das releases públicas do Rift Auto. */
 (() => {
-  const firefox = Array.isArray(
-    (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.()?.background?.scripts
-  );
+  const firefox = typeof globalThis.browser?.runtime?.getBrowserInfo === "function";
+  const backgroundScripts = Object.freeze([
+    "routes.js",
+    "history.js",
+    "updates.js",
+    "update-worker.js",
+    "session.js",
+    "background.js"
+  ]);
+  /** @param {unknown} scripts Lista de scripts do manifesto.
+   * @returns {boolean} Confirma a ordem de inicialização e os módulos permitidos.
+   */
+  function validScripts(scripts) {
+    return (
+      Array.isArray(scripts) &&
+      scripts.length === backgroundScripts.length &&
+      backgroundScripts.every((file, i) => scripts[i] === file)
+    );
+  }
   const repo = "Dexstettner/rift-auto";
   const root = "https://github.com/" + repo + "/releases";
   const apiRoot = "https://api.github.com/repos/" + repo + "/releases";
@@ -33,7 +49,7 @@
     return parse(name) && name.split("-")[0] === manifest.version ? name : manifest.version;
   }
   /** @param {string} version Versão validada. @param {boolean} [forFirefox] Seleciona o pacote de página de fundo. @returns {object} Links derivados apenas do repositório fixo. */
-  function links(version, forFirefox = firefox) {
+  function links(version, forFirefox = firefox && compare(version, "3.7.2") <= 0) {
     if (!parse(version)) throw Error("Versão inválida");
     const tag = "v" + version,
       name = "rift-auto-" + version + (forFirefox ? "-firefox" : "") + ".zip";
@@ -82,6 +98,8 @@
   }
   globalThis.RiftUpdates = {
     firefox,
+    backgroundScripts,
+    validScripts,
     apiRoot,
     endpoint,
     root,
