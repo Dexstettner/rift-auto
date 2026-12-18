@@ -3,7 +3,18 @@
   const api = globalThis.browser || chrome;
   const el = (key) => document.getElementById("arena" + key);
   const picker = el("Tab");
-  const controls = ["Order", "Reserve", "Limit"];
+  const controls = ["Order", "Reserve", "Classes"];
+  const picks = [...el("Classes").querySelectorAll("input")];
+  const selected = () => picks.filter((input) => input.checked).map((input) => input.value);
+  const applyClasses = (classes) => {
+    for (const input of picks) input.checked = classes.includes(input.value);
+  };
+  let saved = [];
+  for (const input of picks)
+    input.onchange = async () => {
+      saved = selected();
+      await window.RiftStreamStorage.set({ duelClasses: saved });
+    };
   let view = {},
     pending = false,
     polling = false,
@@ -98,16 +109,8 @@
   function plan() {
     const data = view.snapshot,
       s = data?.state;
-    const reserve = el("Reserve").valueAsNumber,
-      limit = el("Limit").valueAsNumber;
-    const ok =
-      s &&
-      Number.isInteger(reserve) &&
-      reserve >= 0 &&
-      reserve + s.energyCost <= s.energyMax &&
-      Number.isInteger(limit) &&
-      limit >= 1 &&
-      limit <= 100;
+    const reserve = el("Reserve").valueAsNumber;
+    const ok = s && Number.isInteger(reserve) && reserve >= 0 && reserve + s.energyCost <= s.energyMax;
     el("Start").disabled = !ok || pending || !!view.active || !!view.busy;
     el("Read").disabled = pending || !!view.busy;
     el("Stop").disabled = !view.active;
@@ -117,8 +120,7 @@
       return;
     }
     if (!ok) {
-      el("Plan").textContent =
-        "Confira o limite (1 a 100) e a reserva máxima de " + (s.energyMax - s.energyCost) + ".";
+      el("Plan").textContent = "Informe uma reserva entre 0 e " + (s.energyMax - s.energyCost) + ".";
       return;
     }
     const seconds = view.active
@@ -134,7 +136,7 @@
       " de energia por duelo · +1 a cada " +
       s.regenSeconds +
       " s · " +
-      (view.active ? view.remaining + " restantes · " : "") +
+      (view.active ? "Sessão contínua · " : "") +
       (seconds > 0 ? "Próxima verificação em " + duration(seconds) : "Energia será conferida antes da luta.");
   }
   /** Mostra somente dados confirmados pela aba selecionada. */
@@ -161,14 +163,14 @@
     if (view.active) {
       el("Order").value = view.order;
       el("Reserve").value = view.reserve;
-      el("Limit").value = view.limit;
     }
+    applyClasses(view.active ? view.classes : saved);
     table(
       "Opp",
       ["Nome", "Classe", "Nível", "Honra", "Vitória", "Derrota"],
       (snap?.opponents || []).map((o) => [
         o.name,
-        { archer: "Arqueiro", warrior: "Guerreiro", mage: "Mago" }[o.cls] ?? o.cls,
+        { archer: "Arqueiro", warrior: "Guerreiro", cleric: "Clérigo" }[o.cls] ?? o.cls,
         fmt(o.level),
         fmt(o.honor),
         "+" + fmt(o.winGain),
@@ -196,7 +198,7 @@
           action,
           order: el("Order").value,
           reserve: el("Reserve").valueAsNumber,
-          limit: el("Limit").valueAsNumber
+          classes: selected()
         },
         20000
       );
@@ -244,7 +246,7 @@
     void send("status");
   };
   el("Filter").onchange = history;
-  el("Reserve").oninput = el("Limit").oninput = plan;
+  el("Reserve").oninput = plan;
   el("Read").onclick = async () => {
     if (!picker.value) await tabs();
     await send("refresh");
@@ -253,7 +255,7 @@
   el("Start").onclick = () => {
     if (
       confirm(
-        "Iniciar até " + el("Limit").value + " duelos? Cada luta consome energia e pode reduzir sua honra."
+        "Iniciar duelos contínuos até a sessão ser interrompida? Cada luta consome energia e pode reduzir sua honra."
       )
     )
       void send("start");
@@ -265,5 +267,9 @@
       if (view.active || view.busy) void send("status");
     }
   }, 2000);
+  void window.RiftStreamStorage.get({ duelClasses: [] }).then(({ duelClasses }) => {
+    saved = Array.isArray(duelClasses) ? duelClasses : [];
+    if (!view.active) applyClasses(saved);
+  });
   void tabs();
 })();

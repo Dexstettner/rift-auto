@@ -1805,8 +1805,8 @@
           <div class="card">
             <h3>Sessão automática</h3>
             <p>
-              O primeiro duelo pode ser imediato. Depois, o bot aguarda a reposição da energia gasta. Não
-              compra energia nem troca adversários por cristais.
+              A sessão não tem limite de duelos. O primeiro pode ser imediato. Depois, o bot aguarda a
+              reposição da energia gasta. Não compra energia nem troca adversários por cristais.
             </p>
             <div class="arena-controls">
               <label
@@ -1818,10 +1818,17 @@
               <label
                 >Energia a preservar<input id="arenaReserve" type="number" min="0" step="1" value="0"
               /></label>
-              <label
-                >Limite de duelos<input id="arenaLimit" type="number" min="1" max="100" value="3"
-              /></label>
             </div>
+            <fieldset id="arenaClasses">
+              <legend>Classes preferidas</legend>
+              <label><input type="checkbox" value="warrior" />Guerreiro</label>
+              <label><input type="checkbox" value="cleric" />Clérigo</label>
+              <label><input type="checkbox" value="archer" />Arqueiro</label>
+            </fieldset>
+            <p>
+              O bot só desafia outras classes quando nenhuma das escolhidas está disponível. Deixe todas
+              desmarcadas para considerar qualquer classe.
+            </p>
             <p id="arenaPlan"></p>
             <div class="arena-controls">
               <button id="arenaStart" type="button" disabled>Iniciar sessão</button

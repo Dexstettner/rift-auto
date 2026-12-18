@@ -32,9 +32,9 @@ Para criar automaticamente, escolha os tipos e raridades de saída, defina a res
 
 ## Duelos
 
-Com o jogo aberto e o bot ligado, entre em **Duelos** e clique em **Atualizar arena**. Escolha menor nível ou menor perda de honra, defina a energia a preservar e o limite de lutas. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
+Com o jogo aberto e o bot ligado, entre em **Duelos** e clique em **Atualizar arena**. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
 
-A próxima luta aguarda a reposição da energia gasta. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A tabela e o gráfico usam o histórico que o servidor disponibiliza.
+A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a sessão estiver ativa. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A tabela e o gráfico usam o histórico que o servidor disponibiliza.
 
 ## Atualização
 

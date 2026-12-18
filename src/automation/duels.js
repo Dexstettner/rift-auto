@@ -29,18 +29,21 @@
     return target <= s.energy ? 0 : s.secondsToNext + (target - s.energy - 1) * s.regenSeconds;
   }
   /** @param {object[]} rows Lista atual. @param {string} order Critério de escolha.
+   * @param {string[]} [classes] Classes preferidas antes da ordenação.
    * @returns {object|undefined} Primeiro elegível, sem inferir probabilidade de vitória. */
-  function choose(rows, order) {
-    return rows
-      .filter(
-        (r) =>
-          typeof r?.userId === "string" &&
-          /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(r.userId) &&
-          Number.isFinite(r.level) &&
-          Number.isFinite(r.loseLoss) &&
-          Number.isFinite(r.winGain)
-      )
-      .sort((a, b) => a[order] - b[order] || a.level - b.level || b.winGain - a.winGain)[0];
+  function choose(rows, order, classes = []) {
+    const validRows = rows.filter(
+      (r) =>
+        typeof r?.userId === "string" &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(r.userId) &&
+        Number.isFinite(r.level) &&
+        Number.isFinite(r.loseLoss) &&
+        Number.isFinite(r.winGain)
+    );
+    const preferred = validRows.filter((r) => classes.includes(r.cls));
+    return (preferred.length ? preferred : validRows).sort(
+      (a, b) => a[order] - b[order] || a.level - b.level || b.winGain - a.winGain
+    )[0];
   }
   /** @param {object[]} rows Histórico do servidor. @returns {object[]} Apenas campos exibidos, sem replays ou IDs de contas. */
   function history(rows) {
@@ -79,8 +82,7 @@
       busy,
       active: !!session,
       next: session?.next,
-      limit: session?.limit,
-      remaining: session?.remaining,
+      classes: session?.classes,
       order: session?.order,
       reserve: session?.reserve
     };
@@ -128,7 +130,7 @@
     status = message;
     timer = setTimeout(() => void cycle(run), delay);
   }
-  /** @param {object} run Sessão com cota e reserva. @returns {Promise<void>} Nunca repete um POST incerto. */
+  /** @param {object} run Sessão contínua com reserva. @returns {Promise<void>} Nunca repete um POST incerto. */
   async function cycle(run) {
     if (session !== run) return;
     if (busy) return schedule(run, 5, "Aguardando consulta em andamento.");
@@ -139,7 +141,7 @@
       const target = s.energyCost + run.reserve;
       const seconds = wait(s, target);
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
-      const opp = choose(opponents, run.order);
+      const opp = choose(opponents, run.order, run.classes);
       if (!opp) return stop("Sem adversário válido. Nenhum cristal foi gasto.");
       permit = { payload: { opponentId: opp.userId }, until: Date.now() + 15000 };
       status = "Duelo em andamento.";
@@ -155,12 +157,10 @@
       const after = r.body?.state;
       if (!r.ok || !r.body?.id || !valid(after) || after.energy >= s.energy)
         throw Error("Resultado incerto. Confira o histórico antes de iniciar outra sessão.");
-      run.remaining--;
       snapshot = { ...snapshot, state: after, at: Date.now(), opponents: [] };
       if (r.body.drop) ctx.invalidateSnapshot(true);
       await read(run.epoch);
       if (session !== run) return;
-      if (!run.remaining) return stop("Limite de duelos atingido.");
       const recharge = wait(after, Math.min(after.energyMax, after.energy + after.energyCost));
       schedule(run, recharge, "Duelo concluído. Aguardando a reposição do custo.");
     } catch (e) {
@@ -171,6 +171,7 @@
   }
   /** @param {object} msg Configuração da sessão. @returns {Promise<object>} Estado inicial da aba. */
   async function handle(msg) {
+    if (msg.action === "active") return { active: !!session };
     if (msg.action === "status") return view();
     if (msg.action === "stop") {
       stop("Sessão interrompida. Ações já enviadas podem ser concluídas.");
@@ -194,9 +195,8 @@
       session ||
       !snapshot ||
       !["level", "loseLoss"].includes(msg.order) ||
-      !Number.isInteger(msg.limit) ||
-      msg.limit < 1 ||
-      msg.limit > 100 ||
+      !Array.isArray(msg.classes) ||
+      msg.classes.some((cls) => !["warrior", "archer", "cleric"].includes(cls)) ||
       !Number.isInteger(msg.reserve) ||
       msg.reserve < 0
     )
@@ -215,8 +215,7 @@
           session = {
             epoch,
             release,
-            limit: msg.limit,
-            remaining: msg.limit,
+            classes: [...new Set(msg.classes)],
             order: msg.order,
             reserve: msg.reserve
           };

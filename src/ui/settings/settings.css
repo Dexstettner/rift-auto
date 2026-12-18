@@ -1761,3 +1761,43 @@ header {
 #arenaRead:hover {
   background: #315e99;
 }
+#arenaClasses {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  margin: 18px 0 0;
+  min-width: 0;
+}
+#arenaClasses legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#arenaClasses label {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+#arenaClasses label:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+#arenaClasses input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+#arenaClasses:disabled label {
+  cursor: default;
+}

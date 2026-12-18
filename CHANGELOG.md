@@ -1,3 +1,9 @@
+# Rift Auto 4.2.1
+
+- Duelos agora continua sem limite de lutas até você parar ou a sessão ser interrompida. A reserva e a recarga de energia continuam valendo.
+- Selecione Guerreiro, Clérigo e/ou Arqueiro. O bot aplica a estratégia dentro das classes preferidas e só considera outras quando não há adversários elegíveis nas classes selecionadas. Sem seleção, qualquer classe é aceita.
+- O popup conta Duelos em **Automações habilitadas** enquanto a sessão estiver ativa, inclusive durante a recarga. A seleção de classes fica salva.
+
 # Rift Auto 4.2.0
 
 - A página **Duelos** exibe energia, honra, posição, taxa de vitória, adversários, gráfico dos últimos sete dias e histórico filtrável. O gráfico usa os registros disponíveis na resposta do jogo.

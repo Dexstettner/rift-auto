@@ -82,7 +82,7 @@ function fixture(opts = {}) {
   const send = (action, extra = {}) =>
     new Promise((resolve) => {
       handler(
-        { action, channel: "duels", limit: 3, order: "level", reserve: 0, ...extra },
+        { action, channel: "duels", classes: [], order: "level", reserve: 0, ...extra },
         { id: "id" },
         resolve
       );
@@ -122,12 +122,12 @@ test("a sessão confere a reserva antes de lutar e cancela o agendamento ao para
   await send("stop");
   assert.equal(timers.size, 0);
 });
-test("uma derrota reduz a cota, atualiza a tela e espera a recuperação integral", async () => {
+test("uma derrota mantém a sessão, atualiza a tela e espera a recuperação integral", async () => {
   const { send, timers, settle, calls, d } = fixture();
   await send("refresh");
   await send("start");
   const view = await settle();
-  assert.equal(view.remaining, 2);
+  assert.ok(view.active);
   assert.equal(view.snapshot.state.losses, 1);
   assert.equal(calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, 1);
   assert.equal(calls[2].payload.opponentId, opp.userId);
@@ -145,15 +145,47 @@ test("sem adversário ou trava não inicia lutas, sem compra de novas listas", a
     assert.ok(calls.every((m) => m.type === "RIFTSTREAM_DUELS"));
   }
 });
-test("o encerramento por cota ou erro HTTP nunca repete o POST", async () => {
-  for (const error of [true, false]) {
-    const { send, settle, calls, timers } = fixture({ error });
-    await send("refresh");
-    await send("start", { limit: error ? 3 : 1 });
-    const view = await settle();
-    assert.equal(view.active, false);
-    assert.match(view.status, error ? /incerto/ : /Limite/);
-    assert.equal(calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, 1);
-    assert.equal(timers.size, 0);
+test("o encerramento por erro HTTP nunca repete o POST", async () => {
+  const { send, settle, calls, timers } = fixture({ error: true });
+  await send("refresh");
+  await send("start");
+  const view = await settle();
+  assert.equal(view.active, false);
+  assert.match(view.status, /incerto/);
+  assert.equal(calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, 1);
+  assert.equal(timers.size, 0);
+});
+test("prioriza todas as classes marcadas antes de comparar nível ou honra", () => {
+  const { d } = fixture();
+  const a = { ...opp, cls: "archer", level: 10, loseLoss: 2 },
+    b = { ...opp, cls: "warrior", level: 20, loseLoss: 9 },
+    c = { ...opp, cls: "cleric", level: 30, loseLoss: 5 };
+  const rows = [a, b, c];
+  assert.equal(d.choose(rows, "level", ["warrior", "cleric"]), b);
+  assert.equal(d.choose(rows, "loseLoss", ["warrior", "cleric"]), c);
+  assert.equal(d.choose([a, b], "level", ["cleric"]), a);
+  assert.equal(d.choose(rows, "level", []), a);
+});
+test("reavalia a preferência a cada recarga, supera 100 duelos e para sob comando", async () => {
+  const alternative = { ...opp, cls: "archer", level: 1 };
+  const preferred = { ...opp, cls: "cleric", userId: "12345678-1234-1234-1234-123456789def" };
+  const { send, settle, calls, timers, arena } = fixture({ opponents: [alternative, preferred] });
+  await send("refresh");
+  await send("start", { classes: ["cleric"] });
+  await settle();
+  assert.equal((await send("active")).active, true);
+  for (let i = 1; i <= 100; i++) {
+    arena.state = { ...base };
+    arena.opponents = i % 2 ? [alternative] : [alternative, preferred];
+    const first = timers.keys().next().value;
+    timers.delete(first);
+    first();
+    assert.ok((await settle()).active);
   }
+  const fights = calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT");
+  assert.equal(fights.length, 101);
+  fights.forEach((m, i) => assert.equal(m.payload.opponentId, i % 2 ? alternative.userId : preferred.userId));
+  await send("stop");
+  assert.equal((await send("active")).active, false);
+  assert.equal(timers.size, 0);
 });

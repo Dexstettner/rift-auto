@@ -326,3 +326,36 @@ test("erro no relógio de sessão não impede migração de preferências locais
   assert.equal(f.local.settingsScale, 115);
   assert.equal(f.local.popupScale, undefined);
 });
+test("popup contabiliza uma sessão de duelos uma vez e remove ao parar", async () => {
+  const f = fixture(),
+    ui = {};
+  let tick,
+    active = true;
+  Object.assign(f.local, { masterEnabled: true, autoFuse: true });
+  f.env.chrome.tabs = {
+    query: async () => [{ id: 1 }, { id: 2 }],
+    sendMessage: async (_id, msg) => {
+      assert.equal(msg.action, "active");
+      return { active };
+    }
+  };
+  run(
+    {
+      ...f.env,
+      window: {},
+      setTimeout,
+      clearTimeout,
+      setInterval: (fn) => (tick = fn),
+      document: { getElementById: (id) => (ui[id] ??= {}) }
+    },
+    "updates",
+    "popup"
+  );
+  await flush();
+  assert.equal(ui.automationCount.textContent, "2");
+  assert.equal(ui.automationCount.title, "Forja, Duelos");
+  active = false;
+  tick();
+  await flush();
+  assert.equal(ui.automationCount.textContent, "1");
+});

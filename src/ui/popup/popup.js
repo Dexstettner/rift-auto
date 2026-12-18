@@ -29,7 +29,43 @@
             .map((v) => String(v).padStart(2, "0"))
             .join(":");
   }
-  /** Conta cada automação uma vez, incluindo as duas opções de alquimia. */
+  let dueling = false,
+    checking = false;
+  /** Consulta somente as abas do jogo enquanto o popup está aberto. Não envia requisições à arena. */
+  async function checkDuels() {
+    if (!api.tabs || !state.masterEnabled || checking) return;
+    checking = true;
+    try {
+      const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
+      const results = await Promise.all(
+        tabs
+          .filter((t) => !t.discarded)
+          .map(async (t) => {
+            let timer;
+            try {
+              const result = await Promise.race([
+                api.tabs.sendMessage(t.id, { channel: "duels", action: "active" }),
+                new Promise((resolve) => {
+                  timer = setTimeout(() => resolve(null), 1200);
+                })
+              ]);
+              return result?.active === true;
+            } catch {
+              return false;
+            } finally {
+              clearTimeout(timer);
+            }
+          })
+      );
+      dueling = results.some(Boolean);
+    } catch {
+      dueling = false;
+    } finally {
+      checking = false;
+      render();
+    }
+  }
+  /** Conta uma vez cada automação, mesmo com várias abas do jogo. */
   function render() {
     master.checked = state.masterEnabled === true;
     el("status").textContent = master.checked ? "Bot ligado" : "Bot desligado";
@@ -39,6 +75,8 @@
     if (state.advanced?.recycle) enabled.push("Reciclagem");
     if (state.advanced?.autoCraft) enabled.push("Criação automática");
     if (state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
+    if (!master.checked) dueling = false;
+    if (dueling) enabled.push("Duelos");
     el("automationCount").textContent = String(enabled.length);
     el("automationCount").title = enabled.join(", ") || "Nenhuma automação habilitada";
     const notice = el("updateNotice"),
@@ -93,7 +131,11 @@
     started = session.riftStartedAt || 0;
     render();
     master.disabled = false;
-    setInterval(tick, 1000);
+    void checkDuels();
+    setInterval(() => {
+      tick();
+      void checkDuels();
+    }, 1000);
   } catch {
     error.textContent = "Não foi possível ler as opções.";
   }
