@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./repository-assets/banner.gif" alt="Auto Rift" width="100%">
+</p>
+
 # Rift Auto
 
 Extensão para automatizar forja, aprimoramento, gemas, atributos, missões e alquimia no RiftStream.
