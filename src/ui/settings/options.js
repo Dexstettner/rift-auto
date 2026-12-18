@@ -1,7 +1,7 @@
 /** @fileoverview Preferências avançadas da página de configuração, gravadas em uma chave independente. */
 (async () => {
   const storage = window.RiftStreamStorage;
-  const root = document.getElementById("advanced");
+  const root = document;
   const options = (await storage.get({ advanced: {} })).advanced || {};
   for (const input of root.querySelectorAll("[data-pref]")) {
     const key = input.dataset.pref;
@@ -9,9 +9,15 @@
     else input.value = options[key] ?? input.value;
     input.onchange = async () => {
       if (
-        key === "recycle" &&
+        ["recycle", "autoCraft", "continuousRecycle"].includes(key) &&
         input.checked &&
-        !confirm("Consumir definitivamente itens elegíveis dos slots marcados a cada ciclo de alquimia?")
+        !confirm(
+          key === "autoCraft"
+            ? "Gastar fragmentos automaticamente nas combinações marcadas?"
+            : key === "continuousRecycle"
+              ? "Destruir várias peças por ciclo, inclusive com XP cheio ou nível máximo?"
+              : "Destruir definitivamente os equipamentos elegíveis dos tipos selecionados?"
+        )
       ) {
         input.checked = false;
         return;

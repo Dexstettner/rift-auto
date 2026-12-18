@@ -45,6 +45,7 @@
     if (type.includes("STAT_UPGRADE")) return "stats";
     if (type.includes("ENHANCE")) return "enhance";
     if (type.includes("RECYCLE")) return "recycle";
+    if (type.includes("CRAFT")) return "craft";
     if (type.includes("LEVEL")) return "level";
     if (type.includes("MISSIONS")) return "missions";
     return "low";
@@ -203,11 +204,18 @@
     check("recycle", "Reciclagem", o.recycle, () =>
       !lab?.enabled
         ? "Aguardando alquimia"
-        : lab.xpReady || lab.level >= lab.maxLevel
+        : !w.allowRecycle(lab)
           ? "XP completo ou nível máximo"
           : !snap.items.some(w.recyclable)
             ? "Sem item elegível"
             : null
+    );
+    check("craft", "Criação automática", o.autoCraft, () =>
+      !lab?.enabled
+        ? "Aguardando alquimia"
+        : !w.recipe(lab)
+          ? "Sem receita disponível. Confira os tipos, raridades, nível e reserva de fragmentos."
+          : null
     );
     check("level", "Nível de alquimia", o.autoAlchemyLevel, () =>
       !lab?.enabled

@@ -89,7 +89,7 @@ test("cada opção possui ajuda vinculada e todos os arquivos da interface estã
       /<(?:input|button|select)\s+[^>]*(?:data-pref=|data-work=|id="(?:bag|sortBy|gameTab|craftSlot|craftTier)")[^>]*>/g
     )
   ];
-  assert.equal(controls.length, 47);
+  assert.equal(controls.length, 63);
   for (const [control] of controls) {
     const id = control.match(/aria-describedby="([^"]+)"/)[1];
     assert.ok(html.includes('role="tooltip" id="' + id + '"'));
@@ -269,7 +269,9 @@ test("proteção contra descarte respeita abas já protegidas ao pausar o bot", 
 
 test("somente operações com roleta aceitam perda em uma resposta válida", () => {
   for (const op of Object.keys(H.routes)) {
-    const roll = ["HIGH_FORGE", "TRIGGER_FUSE", "PRISMATIC", "GEM_SUPREME_EXECUTE"].includes(op);
+    const roll = ["HIGH_FORGE", "TRIGGER_FUSE", "PRISMATIC", "GEM_SUPREME_EXECUTE", "UNSOCKET_ROLL"].includes(
+      op
+    );
     assert.equal(event(op, 200, 0, { lost: true }).result, roll ? "loss" : "ok");
     assert.equal(event(op, 400, 0, { lost: true }).result, "error");
   }
@@ -715,4 +717,17 @@ test("Outros agrega chamadas pequenas sem perder resultados nem alterar os grupo
   assert.deepEqual({ ...compact.at(-1)[1] }, { ok: 6, error: 1, loss: 2, kept: 1 });
   assert.equal(groups.get("OTHER").ok, 2);
   assert.equal(partition(all.slice(0, 3)).hidden, 0);
+});
+
+test("retirada com roleta aceita chance de 100% e mantém retiradas normais fora das perdas", () => {
+  const rows = [
+    event("UNSOCKET_ROLL", 200, 3, { chance: 1 }),
+    event("UNSOCKET_ROLL", 200, 2, { chance: 0.25, lost: true }),
+    event("UNSOCKET", 200, 1, { lost: true })
+  ];
+  const data = H.summarize(rows, "UNSOCKET_ROLL", 0, now);
+  assert.equal(rows[0].chance, 1);
+  assert.equal(data.counts.ok, 1);
+  assert.equal(data.counts.loss, 1);
+  assert.equal(H.summarize(rows, "UNSOCKET", 0, now).eligible, false);
 });

@@ -24,6 +24,12 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Alquimia
+
+Em **Inventário e alquimia**, escolha os tipos e limites de destruição antes de ativar a reciclagem. **Reciclar continuamente** permite várias destruições mesmo com XP cheio. Com o limite de nível em zero, qualquer nível é elegível.
+
+Para criar automaticamente, escolha os tipos e raridades de saída, defina a reserva de fragmentos e ative **Criar continuamente**. O bot alterna as receitas disponíveis. A reciclagem exclui as combinações marcadas durante a criação automática. Confira também os filtros de forja e aprimoramento.
+
 ## Atualização
 
 Pause o bot. Em **Sobre e atualizações**, clique em **Verificar agora**. Para testar pré-lançamentos, selecione **Estável e beta**.

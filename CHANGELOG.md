@@ -1,3 +1,14 @@
+# Rift Auto 4.1.0
+
+- Em **Inventário e alquimia**, escolha os tipos de equipamento e a raridade máxima para destruição. O limite de nível do item é opcional.
+- **Reciclar continuamente** permite destruir várias peças por ciclo, mesmo com XP cheio ou nível máximo. Sem essa opção, continua valendo o limite de uma peça a cada 30 segundos com pausa por XP cheio.
+- **Criar continuamente** alterna entre tipos e raridades selecionados, respeitando o nível de alquimia e a reserva de fragmentos por raridade. A reciclagem poupa essas combinações enquanto a criação automática estiver ativa. A forja e o aprimoramento seguem seus próprios filtros.
+- O ciclo executa até dez ações sequenciais por passagem. Cada operação depende da confirmação anterior. As novas opções de consumo começam desligadas.
+- Em **Monitor e finanças**, consulte entradas, gastos e saldo de ouro por hora no gráfico de 24 horas.
+- Em **Estatísticas**, as retiradas de gema feitas no jogo aparecem separadas por modalidade. Apenas tentativas com roleta contam para a sorte e as perdas.
+
+Recarregue o jogo após atualizar. Antes de ativar a reciclagem contínua, revise os filtros e marque seus itens favoritos.
+
 # Rift Auto 4.0.0
 
 **Antes de retomar o bot, recarregue as abas do jogo e confira o limite da forja.** O limite indica a raridade máxima do resultado. Com Raro, a forja consome apenas itens Comuns e Incomuns. Para consumir Arcanos, selecione Celestial.

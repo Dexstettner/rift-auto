@@ -411,3 +411,126 @@ test("revalida os IDs reais e não aceita um lote de Arcanos rotulado como Incom
     true
   );
 });
+
+/** @param {object} options Preferências de alquimia. @param {number} count Fragmentos iniciais.
+ * @returns {object} Simulação da fila com novo inventário a cada escrita. */
+function laboratory(options, count = 0) {
+  const { c, state, ctx } = game();
+  state.options = options;
+  state.lastCharacterSnapshot.items = pieces("helmet", 2);
+  c.RiftStreamContentState = { state, botCtx: ctx };
+  load(c, "workshop");
+  const actions = [];
+  const lab = () => ({
+    enabled: true,
+    level: 6,
+    maxLevel: 6,
+    maxRarity: 4,
+    xpReady: true,
+    fragNeed: 2,
+    fragments: [{ rarity: 2, count }]
+  });
+  ctx.postAndWait = async (type, _, extra) => {
+    const w = c.RiftWorkshop;
+    assert.ok(w.validate(type, extra));
+    if (type === "RIFTSTREAM_PRESETS") return { ok: true, body: { slots: [] } };
+    if (type === "RIFTSTREAM_ALCHEMY") return { ok: true, body: lab() };
+    const p = extra.payload;
+    actions.push(p);
+    let items = state.lastCharacterSnapshot.items;
+    if (p.slot) {
+      count -= 2;
+      items = [...items, { id: "new" + actions.length, itemLevel: 1, ...p }];
+    } else {
+      count++;
+      items = items.filter((i) => i.id !== p.itemIds[0]);
+    }
+    state.snapshotSeq++;
+    const character = (state.lastCharacterSnapshot = { ...state.lastCharacterSnapshot, items });
+    return { ok: true, body: { state: lab(), character } };
+  };
+  return { w: c.RiftWorkshop, actions, state, ctx, lab };
+}
+const labPrefs = {
+  recycle: true,
+  continuousRecycle: true,
+  recycle_helmet: true,
+  recycleMax: 2,
+  autoCraft: true,
+  craft_ring: true,
+  craftTier_2: true
+};
+
+test("destruição e criação alternam, respeitam saldo e preservam a saída", async () => {
+  const { w, actions, state } = laboratory({ ...labPrefs, recycle_ring: true }, 2);
+  await w.automate();
+  assert.deepEqual(
+    actions.map((p) => p.slot || p.itemIds[0]),
+    ["ring", "piece0", "piece1", "ring", "piece2", "piece3", "ring"]
+  );
+  assert.equal(state.lastCharacterSnapshot.items.length, 3);
+});
+test("rodízio de criação respeita reserva e ignora raridades indisponíveis", async () => {
+  const { w, actions } = laboratory(
+    { ...labPrefs, recycle: false, craft_weapon: true, craftTier_8: true, fragmentReserve: 3 },
+    10
+  );
+  await w.automate();
+  assert.deepEqual(
+    actions.map((p) => p.slot),
+    ["weapon", "ring", "weapon"]
+  );
+  assert.ok(actions.every((p) => p.rarity === 2));
+});
+test("modo anterior pausa no nível máximo e filtros de nível preservam peças", async () => {
+  for (const overrides of [
+    { continuousRecycle: false },
+    { recycleLevel: 129 },
+    { recycleMax: 1 },
+    { recycle_helmet: false }
+  ]) {
+    const { w, actions } = laboratory({ ...labPrefs, ...overrides });
+    await w.automate();
+    assert.equal(actions.length, 0);
+  }
+});
+test("lote de criação para após dez confirmações ou quando falta a resposta de alquimia", async () => {
+  const { w, actions } = laboratory({ ...labPrefs, recycle: false }, 100);
+  await w.automate();
+  assert.equal(actions.length, 10);
+  const other = laboratory(labPrefs, 8);
+  const send = other.ctx.postAndWait;
+  other.ctx.postAndWait = async (...args) => {
+    const result = await send(...args);
+    delete result.body.state;
+    return result;
+  };
+  await other.w.automate();
+  assert.equal(other.actions.length, 1);
+});
+test("a série financeira distingue hora ausente, zero e saldo negativo na janela de 24 horas", () => {
+  const c = vm.createContext({
+    RiftStreamStorage: { get: () => new Promise(() => {}), onChanged() {} },
+    addEventListener() {}
+  });
+  c.window = c;
+  load(c, "report");
+  const now = new Date(2026, 11, 18, 13, 55),
+    end = new Date(now).setMinutes(0, 0, 0);
+  const hours = c.RiftReport.cashHours(
+    [
+      { at: end, income: 2, spent: 5 },
+      { at: end - 23 * 3600000, income: 0, spent: 0 },
+      { at: end - 24 * 3600000, income: 999 }
+    ],
+    now
+  );
+  assert.equal(hours.length, 24);
+  assert.equal(hours[0].observed, true);
+  assert.equal(hours[1].observed, false);
+  assert.equal(hours[23].income - hours[23].spent, -3);
+  assert.equal(
+    hours.reduce((sum, h) => sum + h.income, 0),
+    2
+  );
+});

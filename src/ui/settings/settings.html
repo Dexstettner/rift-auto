@@ -1146,152 +1146,466 @@
                   ></span
                 ></span
               >
-              <hr />
-              <strong>Alquimia automática</strong><br />
-              <span class="with-help"
-                ><label
-                  ><input
-                    aria-describedby="tip-autoAlchemyLevel"
-                    type="checkbox"
-                    data-pref="autoAlchemyLevel"
-                  />
-                  Subir nível usando ouro disponível</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Subir nível usando ouro disponível"
-                    aria-describedby="tip-autoAlchemyLevel"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-autoAlchemyLevel"
-                    >Quando a experiência estiver completa, paga o custo do próximo nível com o ouro acima da
-                    reserva. Funciona mesmo sem reciclagem automática.</span
-                  ></span
-                ></span
-              ><br />
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-recycle" type="checkbox" data-pref="recycle" /> Reciclar
-                  definitivamente 1 item por ciclo (mín. 30 s)</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Reciclar definitivamente 1 item por ciclo (mín. 30 s)"
-                    aria-describedby="tip-recycle"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycle"
-                    >Destrói um equipamento elegível de menor nível por ciclo, com intervalo mínimo de 30
-                    segundos. Escolha os slots e a raridade antes de ativar. A reciclagem pausa com a
-                    experiência cheia.</span
-                  ></span
-                ></span
-              ><br />
-              <span class="with-help"
-                ><label
-                  >Raridade máxima para reciclar
-                  <select aria-describedby="tip-recycleMax" data-pref="recycleMax">
-                    <option value="0">Comum</option>
-                    <option value="1">Incomum</option>
-                    <option value="2">Raro</option>
-                    <option value="3">Épico e Evento</option>
-                    <option value="4">Lendário</option>
-                    <option value="6">Imortal</option>
-                  </select></label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Raridade máxima para reciclar"
-                    aria-describedby="tip-recycleMax"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycleMax"
-                    >Consome até a raridade selecionada. Itens de Evento contam como Épicos. Marque como
-                    favorito o que quiser preservar.</span
-                  ></span
-                ></span
-              ><br />
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-recycle_armor" type="checkbox" data-pref="recycle_armor" />
-                  Armadura</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Armadura"
-                    aria-describedby="tip-recycle_armor"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycle_armor"
-                    >Permite destruir armaduras dentro do limite de raridade. Itens equipados, favoritos, com
-                    gemas, sigilos ou em presets são preservados.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-recycle_helmet" type="checkbox" data-pref="recycle_helmet" />
-                  Elmo</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Elmo"
-                    aria-describedby="tip-recycle_helmet"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycle_helmet"
-                    >Permite destruir elmos dentro do limite de raridade. Itens equipados, favoritos, com
-                    gemas, sigilos ou em presets são preservados.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-recycle_weapon" type="checkbox" data-pref="recycle_weapon" />
-                  Arma</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Arma"
-                    aria-describedby="tip-recycle_weapon"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycle_weapon"
-                    >Permite destruir armas dentro do limite de raridade. Itens equipados, favoritos, com
-                    gemas, sigilos ou em presets são preservados.</span
-                  ></span
-                ></span
-              >
-              <span class="with-help"
-                ><label
-                  ><input aria-describedby="tip-recycle_ring" type="checkbox" data-pref="recycle_ring" />
-                  Anel</label
-                ><span class="explain"
-                  ><button
-                    type="button"
-                    class="hint"
-                    aria-label="Ajuda sobre Anel"
-                    aria-describedby="tip-recycle_ring"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-recycle_ring"
-                    >Permite destruir anéis dentro do limite de raridade. Itens equipados, favoritos, com
-                    gemas, sigilos ou em presets são preservados.</span
-                  ></span
-                ></span
-              >
             </div>
           </div>
         </section>
         <section id="inventario">
           <h2>Inventário e alquimia</h2>
+          <div id="labOptions">
+            <div class="card">
+              <h3>Destruição de equipamentos</h3>
+              <p>
+                Converte peças em fragmentos, começando pelas de menor nível. Favoritos, itens equipados, com
+                gemas, sigilos ou em presets ficam protegidos.
+              </p>
+              <span class="with-help"
+                ><label
+                  ><input type="checkbox" aria-describedby="tip-recycle" data-pref="recycle" /> Ativar
+                  reciclagem</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Ativar reciclagem"
+                    aria-describedby="tip-recycle"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-recycle"
+                    >Destrói as peças selecionadas definitivamente. No modo padrão, limita a uma peça a cada
+                    30 segundos e pausa com XP cheio ou no nível máximo.</span
+                  ></span
+                ></span
+              ><span class="with-help"
+                ><label
+                  ><input
+                    type="checkbox"
+                    aria-describedby="tip-continuousRecycle"
+                    data-pref="continuousRecycle"
+                  />
+                  Reciclar continuamente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Reciclar continuamente"
+                    aria-describedby="tip-continuousRecycle"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-continuousRecycle"
+                    >Permite vários consumos por ciclo, mesmo com XP cheio ou no nível máximo. Requer
+                    reciclagem ativa. O excesso de XP pode ser perdido.</span
+                  ></span
+                ></span
+              >
+              <h4>Tipos que podem ser destruídos</h4>
+              <div class="lab-grid">
+                <span class="with-help"
+                  ><label
+                    ><input
+                      type="checkbox"
+                      aria-describedby="tip-recycle_weapon"
+                      data-pref="recycle_weapon"
+                    />
+                    Arma</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Arma"
+                      aria-describedby="tip-recycle_weapon"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycle_weapon"
+                      >Permite destruir peças do tipo Arma dentro dos limites de raridade e nível.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input
+                      type="checkbox"
+                      aria-describedby="tip-recycle_helmet"
+                      data-pref="recycle_helmet"
+                    />
+                    Capacete</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Capacete"
+                      aria-describedby="tip-recycle_helmet"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycle_helmet"
+                      >Permite destruir peças do tipo Capacete dentro dos limites de raridade e nível.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-recycle_armor" data-pref="recycle_armor" />
+                    Armadura</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Armadura"
+                      aria-describedby="tip-recycle_armor"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycle_armor"
+                      >Permite destruir peças do tipo Armadura dentro dos limites de raridade e nível.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-recycle_ring" data-pref="recycle_ring" />
+                    Anel</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Anel"
+                      aria-describedby="tip-recycle_ring"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycle_ring"
+                      >Permite destruir peças do tipo Anel dentro dos limites de raridade e nível.</span
+                    ></span
+                  ></span
+                >
+              </div>
+              <div class="lab-limits">
+                <span class="with-help"
+                  ><label
+                    >Raridade máxima<select aria-describedby="tip-recycleMax" data-pref="recycleMax">
+                      <option value="0">Comum</option>
+                      <option value="1">Incomum</option>
+                      <option value="2">Raro</option>
+                      <option value="3">Épico e Evento</option>
+                      <option value="4">Lendário</option>
+                      <option value="6">Imortal</option>
+                    </select></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Raridade máxima"
+                      aria-describedby="tip-recycleMax"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycleMax"
+                      >Inclui todas as raridades inferiores. Evento conta como Épico. Arcano e Celestial ficam
+                      protegidos.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    >Nível máximo do item<input
+                      type="number"
+                      min="0"
+                      max="999999"
+                      value="0"
+                      aria-describedby="tip-recycleLevel"
+                      data-pref="recycleLevel" /></label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Nível máximo do item"
+                      aria-describedby="tip-recycleLevel"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-recycleLevel"
+                      >Zero desativa o limite de nível. O limite de raridade continua valendo.</span
+                    ></span
+                  ></span
+                >
+              </div>
+            </div>
+            <div class="card">
+              <h3>Criação automática</h3>
+              <p>
+                Escolha pelo menos um tipo e uma raridade. O bot alterna entre as combinações disponíveis e as
+                exclui da reciclagem enquanto a criação automática estiver ativa.
+              </p>
+              <span class="with-help"
+                ><label
+                  ><input type="checkbox" aria-describedby="tip-autoCraft" data-pref="autoCraft" /> Criar
+                  continuamente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Criar continuamente"
+                    aria-describedby="tip-autoCraft"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-autoCraft"
+                    >Gasta fragmentos enquanto houver receitas liberadas. O jogo determina o nível da peça. A
+                    forja e o aprimoramento mantêm seus próprios filtros.</span
+                  ></span
+                ></span
+              >
+              <h4>Equipamentos de saída</h4>
+              <div class="lab-grid">
+                <span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craft_weapon" data-pref="craft_weapon" />
+                    Arma</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Arma"
+                      aria-describedby="tip-craft_weapon"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craft_weapon"
+                      >Inclui Arma no rodízio de criação. Os fragmentos são compartilhados entre tipos.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craft_helmet" data-pref="craft_helmet" />
+                    Capacete</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Capacete"
+                      aria-describedby="tip-craft_helmet"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craft_helmet"
+                      >Inclui Capacete no rodízio de criação. Os fragmentos são compartilhados entre
+                      tipos.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craft_armor" data-pref="craft_armor" />
+                    Armadura</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Armadura"
+                      aria-describedby="tip-craft_armor"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craft_armor"
+                      >Inclui Armadura no rodízio de criação. Os fragmentos são compartilhados entre
+                      tipos.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craft_ring" data-pref="craft_ring" />
+                    Anel</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Anel"
+                      aria-describedby="tip-craft_ring"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craft_ring"
+                      >Inclui Anel no rodízio de criação. Os fragmentos são compartilhados entre tipos.</span
+                    ></span
+                  ></span
+                >
+              </div>
+              <h4>Raridades de saída</h4>
+              <div class="lab-grid">
+                <span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_0" data-pref="craftTier_0" />
+                    Comum</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Comum"
+                      aria-describedby="tip-craftTier_0"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_0"
+                      >Cria somente a raridade Comum nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_1" data-pref="craftTier_1" />
+                    Incomum</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Incomum"
+                      aria-describedby="tip-craftTier_1"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_1"
+                      >Cria somente a raridade Incomum nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_2" data-pref="craftTier_2" />
+                    Raro</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Raro"
+                      aria-describedby="tip-craftTier_2"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_2"
+                      >Cria somente a raridade Raro nesta opção, quando liberada pelo nível da alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_3" data-pref="craftTier_3" />
+                    Épico</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Épico"
+                      aria-describedby="tip-craftTier_3"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_3"
+                      >Cria somente a raridade Épico nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_4" data-pref="craftTier_4" />
+                    Lendário</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Lendário"
+                      aria-describedby="tip-craftTier_4"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_4"
+                      >Cria somente a raridade Lendário nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_6" data-pref="craftTier_6" />
+                    Imortal</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Imortal"
+                      aria-describedby="tip-craftTier_6"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_6"
+                      >Cria somente a raridade Imortal nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_7" data-pref="craftTier_7" />
+                    Arcano</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Arcano"
+                      aria-describedby="tip-craftTier_7"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_7"
+                      >Cria somente a raridade Arcano nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                ><span class="with-help"
+                  ><label
+                    ><input type="checkbox" aria-describedby="tip-craftTier_8" data-pref="craftTier_8" />
+                    Celestial</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Celestial"
+                      aria-describedby="tip-craftTier_8"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTier_8"
+                      >Cria somente a raridade Celestial nesta opção, quando liberada pelo nível da
+                      alquimia.</span
+                    ></span
+                  ></span
+                >
+              </div>
+              <span class="with-help"
+                ><label
+                  >Reserva por raridade<input
+                    type="number"
+                    min="0"
+                    max="999999"
+                    value="0"
+                    aria-describedby="tip-fragmentReserve"
+                    data-pref="fragmentReserve" /></label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Reserva por raridade"
+                    aria-describedby="tip-fragmentReserve"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-fragmentReserve"
+                    >Quantidade de fragmentos que deve sobrar em cada raridade após a criação automática. Zero
+                    permite usar todos.</span
+                  ></span
+                ></span
+              >
+            </div>
+            <div class="card">
+              <h3>Progressão de alquimia</h3>
+              <span class="with-help"
+                ><label
+                  ><input
+                    type="checkbox"
+                    aria-describedby="tip-autoAlchemyLevel"
+                    data-pref="autoAlchemyLevel"
+                  />
+                  Subir nível automaticamente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Subir nível automaticamente"
+                    aria-describedby="tip-autoAlchemyLevel"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-autoAlchemyLevel"
+                    >Quando o XP estiver completo, paga o próximo nível com o ouro acima da reserva. Funciona
+                    com criação e reciclagem desligadas.</span
+                  ></span
+                ></span
+              >
+            </div>
+          </div>
           <div class="card" id="workshop">
+            <h3>Inventário e ações manuais</h3>
             <span class="with-help"
               ><select aria-describedby="tip-gameTab" id="gameTab" aria-label="Aba do jogo" hidden></select
               ><span class="explain"
@@ -1399,7 +1713,7 @@
               >
               <span class="with-help"
                 ><label
-                  >Criação<select aria-describedby="tip-craftSlot" id="craftSlot">
+                  >Criação manual<select aria-describedby="tip-craftSlot" id="craftSlot">
                     <option value="weapon">Arma</option>
                     <option value="helmet">Elmo</option>
                     <option value="armor">Armadura</option>
@@ -1499,7 +1813,11 @@
               Lacunas acima de cinco minutos e mudanças de personagem iniciam outra referência.
             </p>
             <div id="cashTotals" class="cash"></div>
-            <div id="cashTable"></div>
+            <div id="cashChart"></div>
+            <details class="cash-details">
+              <summary>Detalhamento por hora</summary>
+              <div id="cashTable"></div>
+            </details>
           </div>
         </section>
         <section id="estatisticas" hidden>

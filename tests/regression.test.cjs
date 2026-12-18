@@ -1435,3 +1435,87 @@ test("forja que termina após troca de personagem não atualiza a tela", async (
   await tick();
   assert.equal(view.me.character.gold, 100);
 });
+
+test("retirada nativa registra roleta pelo booleano gamble e resultado kept sem gravar o corpo", async () => {
+  for (const [gamble, kept, status, expected] of [
+    [true, true, 200, "ok"],
+    [true, false, 200, "loss"],
+    [false, false, 200, "ok"],
+    [true, undefined, 200, "error"],
+    [true, false, 400, "error"],
+    [1, false, 400, "error"]
+  ]) {
+    const h = setupHook(() => response({ kept, chance: 0.7, gem: { id: "privado" } }, status));
+    await h.w.fetch(api + "/me/items/privado/unsocket", {
+      method: "POST",
+      body: JSON.stringify({ index: 0, gamble, scrollItemId: null })
+    });
+    await tick();
+    const events = h.sent.filter((m) => m.type === "RIFTSTREAM_CALL_RECORDED");
+    assert.equal(events.length, 1);
+    const event = events[0].event;
+    assert.equal(event.op, gamble === true ? "UNSOCKET_ROLL" : "UNSOCKET");
+    assert.equal(event.chance, gamble === true && status === 200 ? 0.7 : undefined);
+    assert.equal(status !== 200 || event.unknown ? "error" : event.lost ? "loss" : "ok", expected);
+    assert.ok(!JSON.stringify(event).includes("privado"));
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test("uma falha de rede na retirada não é uma perda de gema", async () => {
+  const h = setupHook(() => {
+    throw Error("offline");
+  });
+  await assert.rejects(h.w.fetch(api + "/me/items/a/unsocket", { method: "POST", body: '{"gamble":true}' }));
+  await tick();
+  const event = h.sent.find((m) => m.type === "RIFTSTREAM_CALL_RECORDED").event;
+  assert.equal(event.status, 0);
+  assert.equal(event.op, "UNSOCKET_ROLL");
+  assert.equal(event.lost, false);
+});
+
+test("fila de alquimia reutiliza estado, respeita a reserva e para quando a configuração muda", async () => {
+  for (const pause of [true, false]) {
+    const calls = [];
+    let seq = 1;
+    const lab = (count) => ({
+      enabled: true,
+      level: 6,
+      maxLevel: 6,
+      maxRarity: 6,
+      fragNeed: 2,
+      fragments: [{ rarity: 4, count }]
+    });
+    const postMessage = (msg) => {
+      calls.push(msg);
+      const n = calls.length - 1;
+      const body = n ? { state: lab(7 - n * 2), character: { ...snapshot([]), cls: "mage" } } : lab(7);
+      if (pause && n === 1) s.state.options = { ...s.state.options, autoCraft: false };
+      setImmediate(() =>
+        s.resolvePendingMessage({
+          ...msg,
+          type: msg.type + "_RESULT",
+          seq: ++seq,
+          revision: n,
+          status: 200,
+          ok: true,
+          body
+        })
+      );
+    };
+    const w = load(["constants.js", "helpers-core.js", ...stateScripts, "workshop.js"], {
+      window: { postMessage }
+    });
+    const s = w.RiftStreamContentState;
+    s.state.options = { autoCraft: true, craft_ring: true, craftTier_4: true, fragmentReserve: 2 };
+    s.acceptSnapshot({ ...snapshot([]), cls: "mage" }, 0, 1, 0);
+    assert.ok(s.polls.usesCharacter());
+    await w.RiftWorkshop.automate();
+    assert.equal(calls[0].type, "RIFTSTREAM_ALCHEMY");
+    assert.equal(calls.length, pause ? 2 : 3);
+    for (const msg of calls.slice(1)) {
+      assert.equal(msg.type, "RIFTSTREAM_CRAFT_EXECUTE");
+      assert.deepEqual(clone(msg.payload), { slot: "ring", rarity: 4 });
+    }
+  }
+});

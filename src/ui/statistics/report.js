@@ -70,6 +70,70 @@
     if (lines.length)
       table(box, ["Operação", "Tentativas", "Sucessos esperados", "Sucessos reais", "Diferença"], lines);
   }
+  /** @param {object[]} hours Registros horários. @param {Date} now Referência local.
+   * @returns {object[]} 24 intervalos consecutivos, inclusive a hora atual. */
+  function cashHours(hours, now) {
+    const end = new Date(now).setMinutes(0, 0, 0);
+    const index = new Map(hours.map((h) => [h.at, h]));
+    return Array.from({ length: 24 }, (_, i) => {
+      const at = end - (23 - i) * 3600000;
+      const h = index.get(at);
+      return { at, income: h?.income ?? 0, spent: h?.spent ?? 0, observed: !!h };
+    });
+  }
+  /** @param {object[]} hours Série temporal com as lacunas preservadas. */
+  function drawCash(hours) {
+    const box = el("cashChart");
+    const peak = Math.max(1, ...hours.flatMap((h) => [h.income, h.spent]));
+    const chart = node("div", ""),
+      labels = node("div", ""),
+      readout = node("div", "");
+    chart.className = "cash-bars";
+    labels.className = "cash-labels";
+    readout.className = "cash-readout";
+    const amount = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+    for (const ratio of [0, 0.5, 1]) {
+      const line = node("span", amount.format(peak * ratio));
+      line.className = "cash-grid";
+      line.style.bottom = 100 * ratio + "%";
+      chart.append(line);
+    }
+    const clock = (at) => new Date(at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const describe = (h) =>
+      clock(h.at) +
+      (h.observed
+        ? " · Recebido " +
+          fmt(h.income) +
+          " · Consumido " +
+          fmt(h.spent) +
+          " · Saldo " +
+          fmt(h.income - h.spent)
+        : " · Sem registro");
+    const initial = describe(hours.findLast((h) => h.observed) ?? hours.at(-1));
+    readout.textContent = initial;
+    for (const h of hours) {
+      const pair = node("button", "");
+      pair.type = "button";
+      pair.className = "cash-pair";
+      pair.title = describe(h);
+      pair.setAttribute("aria-label", pair.title);
+      pair.onmouseenter =
+        pair.onfocus =
+        pair.onclick =
+          () => {
+            readout.textContent = pair.title;
+          };
+      for (const key of ["income", "spent"]) {
+        const bar = node("span", "");
+        bar.className = h[key] ? key : "empty";
+        bar.style.height = (100 * h[key]) / peak + "%";
+        pair.append(bar);
+      }
+      chart.append(pair);
+    }
+    for (const i of [0, 6, 12, 18, 23]) labels.append(node("span", i === 23 ? "Agora" : clock(hours[i].at)));
+    box.replaceChildren(chart, labels, readout);
+  }
   /** Atualiza somente com dados locais e não força chamadas do jogo. */
   async function render() {
     const {
@@ -125,9 +189,9 @@
           "Sem equipamentos na última leitura. Atualize o personagem para carregar os presets.";
       table(diag, ["Automação", "Estado na última leitura"], Object.entries(m.entries));
     }
-    const recent = b.hours
-      .filter((h) => h.at > new Date(now).setMinutes(0, 0, 0) - 86400000)
-      .sort((a, z) => z.at - a.at);
+    const hours = cashHours(b.hours, now);
+    drawCash(hours);
+    const recent = hours.filter((h) => h.observed).reverse();
     const sum = (key) => recent.reduce((n, h) => n + h[key], 0),
       income = sum("income"),
       spent = sum("spent");
@@ -156,7 +220,7 @@
         ])
       );
   }
-  globalThis.RiftReport = { luck, summarize };
+  globalThis.RiftReport = { luck, summarize, cashHours };
   window.RiftStreamStorage.onChanged((changes) => {
     if (["riftMonitor", "riftLedger", "advanced", "masterEnabled"].some((k) => changes[k])) void render();
   });

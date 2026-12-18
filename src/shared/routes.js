@@ -50,6 +50,8 @@
   register("MISSIONS_FETCH", "Listar missões", missions);
   register("TRIGGER_FUSE", "Forja", "/api/me/items/fuse", "POST", { metric: "FORGE" });
   alias("HIGH_FORGE", "Forja Superior", "FORGE");
+  history.UNSOCKET = Object.freeze(["Retirada de gema", "POST /api/me/items/{id}/unsocket", "write"]);
+  alias("UNSOCKET_ROLL", "Retirada de gema com roleta", "UNSOCKET");
   history.OTHER = Object.freeze(["Outros", "Rota não identificada", "other"]);
   register("TRIGGER_STAT_UPGRADE", "Atributos", character + "/stats/{atributo}", "POST");
   register("GEM_COMBINE_ALL_PREVIEW", "Prévia de gemas", combine);

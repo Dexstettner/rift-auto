@@ -333,6 +333,7 @@ window.createPollManager = function createPollManager(state) {
       state.options?.monitor ||
       state.options?.recycle ||
       state.options?.autoAlchemyLevel ||
+      state.options?.autoCraft ||
       state.autoFuse ||
       state.autoEnhance ||
       state.autoGemCombine ||

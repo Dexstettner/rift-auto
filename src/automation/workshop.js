@@ -27,6 +27,8 @@
   function reset() {
     generation++;
     protection = null;
+    cursor = 0;
+    creating = true;
     nextAlchemy = 0;
   }
   /** @returns {boolean} Presets atuais disponíveis. */
@@ -56,7 +58,7 @@
       res.aborted &&
       !manual &&
       ctx.isEpochCurrent(epoch) &&
-      ["LEVEL_EXECUTE", "RECYCLE_EXECUTE"].includes(action)
+      ["LEVEL_EXECUTE", "RECYCLE_EXECUTE", "CRAFT_EXECUTE"].includes(action)
     )
       return null;
     if (!res.ok || !ctx.isEpochCurrent(epoch))
@@ -80,46 +82,138 @@
     return (
       safeDonor(item) &&
       !blocked(item.id) &&
+      !selected(s.options, item.slot, item.rarity) &&
+      (!s.options?.recycleLevel ||
+        (Number.isFinite(item.itemLevel) && item.itemLevel <= s.options.recycleLevel)) &&
       [0, 1, 2, 3, 4, 5, 6].includes(item.rarity) &&
       (item.rarity === 5 ? 3 : item.rarity) <= Math.min(6, s.options?.recycleMax || 0) &&
       s.options?.["recycle_" + item.slot] === true &&
       !ctx.isItemUnavailable(item.id)
     );
   }
-  /** @param {object} a Estado da alquimia. @param {number} rarity Raridade. @returns {boolean} Fragmentos suficientes. */
-  function canCraft(a, rarity) {
+  const tiers = [0, 1, 2, 3, 4, 6, 7, 8];
+  let cursor = 0,
+    nextRecycle = 0,
+    creating = true,
+    running = false;
+  /** @param {object} o Opções atuais. @param {string} slot Tipo. @param {number} rarity Raridade de saída.
+   * @returns {boolean} Combinação marcada para criação automática. */
+  function selected(o, slot, rarity) {
     return (
-      a?.enabled &&
-      Number.isInteger(rarity) &&
-      rarity >= 0 &&
-      rarity !== 5 &&
-      rarity <= a.maxRarity &&
-      a.fragNeed > 0 &&
-      a.fragments.filter((f) => f.rarity === rarity).reduce((n, f) => n + f.count, 0) >= a.fragNeed
+      o?.autoCraft === true &&
+      slots.includes(slot) &&
+      tiers.includes(rarity) &&
+      o["craft_" + slot] === true &&
+      o["craftTier_" + rarity] === true
     );
+  }
+  /** @param {object} a Estado da alquimia. @param {number} rarity Raridade comum a todos os tipos.
+   * @returns {number} Saldo confirmado para a receita. */
+  function fragments(a, rarity) {
+    if (!Array.isArray(a?.fragments)) return 0;
+    return a.fragments.reduce(
+      (n, f) => (f?.rarity === rarity && Number.isSafeInteger(f.count) && f.count > 0 ? n + f.count : n),
+      0
+    );
+  }
+  /** @param {object} a Estado da alquimia. @param {number} rarity Raridade.
+   * @param {number} [reserve] Saldo mínimo por raridade. @returns {boolean} Receita liberada e pagável. */
+  function canCraft(a, rarity, reserve = 0) {
+    return (
+      a?.enabled === true &&
+      tiers.includes(rarity) &&
+      Number.isInteger(a.maxRarity) &&
+      rarity <= a.maxRarity &&
+      Number.isSafeInteger(a.fragNeed) &&
+      a.fragNeed > 0 &&
+      Number.isSafeInteger(reserve) &&
+      reserve >= 0 &&
+      fragments(a, rarity) >= a.fragNeed + reserve
+    );
+  }
+  /** @param {object} a Dados confirmados. @returns {object|null} Próxima combinação em rodízio. */
+  function recipe(a) {
+    const o = s.options;
+    const count = tiers.length * slots.length;
+    for (let i = 0; i < count; i++) {
+      const index = (cursor + i) % count,
+        slot = slots[index % slots.length],
+        rarity = tiers[Math.floor(index / slots.length)];
+      if (selected(o, slot, rarity) && canCraft(a, rarity, o.fragmentReserve ?? 0))
+        return { index, slot, rarity };
+    }
+    return null;
   }
   /** @param {object} a Estado de alquimia. @returns {boolean} Respeita nível, XP e reserva. */
   function canUpgrade(a) {
     return a?.enabled && a.level < a.maxLevel && a.xpReady && window.RiftPlan.canSpend(s, a.levelCost);
   }
-  /** @returns {Promise<void>} No máximo uma escrita automática a cada 30 segundos. */
+  /** @param {object} a Estado atual. @returns {boolean} Evita ampliar permissões de versões anteriores. */
+  function allowRecycle(a) {
+    return s.options?.continuousRecycle === true || (!a.xpReady && a.level < a.maxLevel);
+  }
+  /** @returns {Promise<void>} Alterna operações em lotes curtos e revalida cada retorno antes de continuar. */
   async function automate() {
-    const o = s.options;
-    if (busy || !s.lastCharacterSnapshot || !(o?.recycle || o?.autoAlchemyLevel) || Date.now() < nextAlchemy)
+    const o = s.options,
+      epoch = s.characterEpoch,
+      gen = generation;
+    if (
+      busy ||
+      running ||
+      !s.lastCharacterSnapshot ||
+      !(o?.recycle || o?.autoCraft || o?.autoAlchemyLevel) ||
+      Date.now() < nextAlchemy
+    )
       return;
+    running = true;
+    const active = () =>
+      ctx.isEpochCurrent(epoch) && gen === generation && o === s.options && s.lastCharacterSnapshot;
+    const continuous = o.autoCraft || o.continuousRecycle;
     nextAlchemy = Date.now() + 30000;
-    const epoch = s.characterEpoch;
-    if (o.recycle) await prepare();
-    const a = await request("ALCHEMY");
-    if (!ctx.isEpochCurrent(epoch) || !s.lastCharacterSnapshot || o !== s.options) return;
-    window.RiftControl?.alchemy(a);
-    if (!a.enabled) return;
-    if (o.autoAlchemyLevel && canUpgrade(a)) await request("LEVEL_EXECUTE", {}, undefined, a.levelCost);
-    else if (o.recycle && !a.xpReady && a.level < a.maxLevel) {
-      const item = s.lastCharacterSnapshot.items
-        .filter(recyclable)
-        .sort((x, y) => x.itemLevel - y.itemLevel)[0];
-      if (item) await request("RECYCLE_EXECUTE", { itemIds: [item.id] });
+    try {
+      if (o.recycle) await prepare();
+      if (!active()) return;
+      const seq = s.snapshotSeq;
+      let a = await request("ALCHEMY");
+      if (!active() || seq !== s.snapshotSeq) return;
+      for (let i = 0; i < (continuous ? 10 : 1) && active(); i++) {
+        window.RiftControl?.alchemy(a);
+        if (a?.enabled !== true) return;
+        const plan = recipe(a);
+        const item =
+          o.recycle &&
+          allowRecycle(a) &&
+          (o.continuousRecycle === true || Date.now() >= nextRecycle) &&
+          s.lastCharacterSnapshot.items.filter(recyclable).sort((x, y) => x.itemLevel - y.itemLevel)[0];
+        const prev = s.snapshotSeq;
+        let res;
+        if (o.autoAlchemyLevel && canUpgrade(a)) {
+          res = await request("LEVEL_EXECUTE", {}, undefined, a.levelCost);
+          if (!(res?.state?.level > a.level)) return;
+        } else if (plan && (!item || creating)) {
+          res = await request("CRAFT_EXECUTE", { slot: plan.slot, rarity: plan.rarity }, undefined, 0);
+          if (
+            !res?.state ||
+            !Array.isArray(res.state.fragments) ||
+            fragments(res.state, plan.rarity) > fragments(a, plan.rarity) - a.fragNeed
+          )
+            return;
+          cursor = plan.index + 1;
+          creating = false;
+        } else if (item) {
+          nextRecycle = Date.now() + 30000;
+          res = await request("RECYCLE_EXECUTE", { itemIds: [item.id] });
+          if (!res?.state || !active() || s.lastCharacterSnapshot.items.some((x) => x.id === item.id)) return;
+          creating = true;
+        } else return;
+        if (!active() || s.snapshotSeq <= prev || !res.character || s.lastCharacterSnapshot !== res.character)
+          return;
+        a = res.state;
+        window.RiftControl?.alchemy(a);
+        if (continuous) nextAlchemy = Date.now() + 3000;
+      }
+    } finally {
+      running = false;
     }
   }
   /** @param {string} type Comando. @param {object} extra Dados da operação. @returns {boolean} Revalidação na fila. */
@@ -135,7 +229,11 @@
       case "RIFTSTREAM_ORGANIZE_EXECUTE":
         return busy && ["level", "type", "rarity", "recent"].includes(p.by);
       case "RIFTSTREAM_CRAFT_EXECUTE":
-        return busy && slots.includes(p.slot);
+        return (
+          slots.includes(p.slot) &&
+          tiers.includes(p.rarity) &&
+          (extra.manual ? busy : running && selected(s.options, p.slot, p.rarity))
+        );
       case "RIFTSTREAM_LEVEL_EXECUTE":
         return busy || s.options?.autoAlchemyLevel;
       default:
@@ -148,7 +246,7 @@
     if (!s.masterEnabled) throw Error("Ligue o bot pelo ícone da extensão.");
     if (!["refresh", "compare", "organize", "craft", "upgrade"].includes(msg.action))
       throw Error("Ação desconhecida.");
-    if (busy || s.switching) throw Error("Aguarde a operação em curso.");
+    if (busy || running || s.switching) throw Error("Aguarde a operação em curso.");
     busy = true;
     try {
       if (msg.action === "refresh") {
@@ -193,7 +291,7 @@
             need: a.xpNeed,
             cost: a.levelCost,
             enabled: a.enabled,
-            craftable: [0, 1, 2, 3, 4, 6, 7, 8].filter((r) => canCraft(a, r)),
+            craftable: tiers.filter((r) => canCraft(a, r)),
             upgrade: canUpgrade(a)
           }
         };
@@ -212,7 +310,7 @@
       else {
         const a = await request("ALCHEMY");
         if (!fresh()) throw Error("Inventário alterado.");
-        if (msg.action === "craft" && canCraft(a, msg.rarity))
+        if (msg.action === "craft" && slots.includes(msg.slot) && canCraft(a, msg.rarity))
           await request("CRAFT_EXECUTE", { slot: msg.slot, rarity: msg.rarity }, undefined, undefined, true);
         else if (msg.action === "upgrade" && canUpgrade(a))
           await request("LEVEL_EXECUTE", {}, undefined, a.levelCost, true);
@@ -241,6 +339,8 @@
     validate,
     record,
     protectedIds,
+    recipe,
+    allowRecycle,
     canCraft
   };
   const runtime = (globalThis.browser || globalThis.chrome)?.runtime;

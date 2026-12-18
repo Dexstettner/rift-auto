@@ -8,7 +8,8 @@
     168: { step: 21600000, count: 28, unit: "6 h", label: "7 dias" }
   };
   /** @param {string} op Código da operação. @returns {boolean} Usa roleta no hook do jogo. */
-  const rolls = (op) => ["HIGH_FORGE", "TRIGGER_FUSE", "GEM_SUPREME_EXECUTE", "PRISMATIC"].includes(op);
+  const rolls = (op) =>
+    ["HIGH_FORGE", "TRIGGER_FUSE", "GEM_SUPREME_EXECUTE", "PRISMATIC", "UNSOCKET_ROLL"].includes(op);
   const routes = globalThis.RiftRoutes.history;
   const reasons = {
     missing: "Item não encontrado",
@@ -61,7 +62,12 @@
       result = input.kept === true && op === "HIGH_FORGE" ? "kept" : "loss";
     const row = { at: now, op, status, ms: Math.round(input.ms), result, reason };
     if (rolls(op) && result !== "error") {
-      if (Number.isFinite(input.chance) && input.chance >= 0 && input.chance < 1) row.chance = input.chance;
+      if (
+        Number.isFinite(input.chance) &&
+        input.chance >= 0 &&
+        (input.chance < 1 || (op === "UNSOCKET_ROLL" && input.chance === 1))
+      )
+        row.chance = input.chance;
       if (op === "HIGH_FORGE" && (input.shield === true || result === "kept")) row.shield = true;
       if (result === "kept" && [3, 4].includes(input.materials)) row.materials = input.materials;
     }

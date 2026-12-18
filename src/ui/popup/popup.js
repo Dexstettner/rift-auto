@@ -37,6 +37,7 @@
       .filter((k) => state[k] === true)
       .map((k) => flags[k]);
     if (state.advanced?.recycle) enabled.push("Reciclagem");
+    if (state.advanced?.autoCraft) enabled.push("Criação automática");
     if (state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
     el("automationCount").textContent = String(enabled.length);
     el("automationCount").title = enabled.join(", ") || "Nenhuma automação habilitada";
