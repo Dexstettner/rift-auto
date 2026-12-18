@@ -1,3 +1,14 @@
+# Rift Auto 4.0.0
+
+**Antes de retomar o bot, recarregue as abas do jogo e confira o limite da forja.** O limite indica a raridade máxima do resultado. Com Raro, a forja consome apenas itens Comuns e Incomuns. Para consumir Arcanos, selecione Celestial.
+
+- O modo conservador limita gastos de ouro e consumo de peças, gemas e pergaminhos por hora, por bloco de seis horas ou por dia.
+- Monitor e finanças mostra o saldo por hora, os equipamentos disponíveis e protegidos e os motivos de espera das automações.
+- A proteção da forja permite selecionar raridades e tipos de equipamento para o Pergaminho da Biblioteca. A forja de auras tem uma opção própria.
+- Estatísticas compara as chances das roletas com os resultados, separa falhas protegidas e agrupa operações pouco frequentes em Outros. Use a seta para expandir a lista.
+- A extensão usa as respostas confirmadas pelo servidor para atualizar a mochila, o ouro e outros dados do personagem. Essa integração depende da estrutura da página do jogo.
+- O código-fonte agora fica em `src/`. Para desenvolvimento, execute `npm run build` e carregue `dist/extension`. Para uso normal, instale o ZIP da extensão.
+
 # Rift Auto 4.0.0-beta.4
 
 - Código-fonte organizado por responsabilidade em src/.
