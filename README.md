@@ -30,6 +30,12 @@ Em **Inventário e alquimia**, escolha os tipos e limites de destruição antes 
 
 Para criar automaticamente, escolha os tipos e raridades de saída, defina a reserva de fragmentos e ative **Criar continuamente**. O bot alterna as receitas disponíveis. A reciclagem exclui as combinações marcadas durante a criação automática. Confira também os filtros de forja e aprimoramento.
 
+## Duelos
+
+Com o jogo aberto e o bot ligado, entre em **Duelos** e clique em **Atualizar arena**. Escolha menor nível ou menor perda de honra, defina a energia a preservar e o limite de lutas. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
+
+A próxima luta aguarda a reposição da energia gasta. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A tabela e o gráfico usam o histórico que o servidor disponibiliza.
+
 ## Atualização
 
 Pause o bot. Em **Sobre e atualizações**, clique em **Verificar agora**. Para testar pré-lançamentos, selecione **Estável e beta**.

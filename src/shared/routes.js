@@ -37,6 +37,8 @@
   register("REFRESH", "Atualizar personagem", character);
   register("POLL_CHARACTER", "Consulta de personagem", character, "GET", { poll: true });
   register("POLL_MISSIONS", "Consulta de missões", missions, "GET", { poll: true });
+  register("DUELS", "Consultar duelos", "/api/duels");
+  register("DUEL_FIGHT", "Desafiar oponente", "/api/duels/fight", "POST");
   register("PRESETS", "Presets", "/api/me/presets");
   register("COMPARE", "Comparar equipamento", "/api/me/items/{id}/compare");
   register("ALCHEMY", "Consultar alquimia", "/api/me/alchemy");
@@ -77,6 +79,14 @@
     let path = route.path;
     const payload = route.empty || route.method === "GET" ? undefined : (msg.payload ?? {});
     switch (route.op) {
+      case "DUEL_FIGHT":
+        if (
+          typeof payload.opponentId !== "string" ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(payload.opponentId) ||
+          Object.keys(payload).length !== 1
+        )
+          return null;
+        break;
       case "COMPARE":
         if (!validId(msg.id) || !/^[a-zA-Z0-9_-]+$/.test(msg.id)) return null;
         path = path.replace("{id}", encodeURIComponent(msg.id)) + "?simGems=true";

@@ -16,7 +16,8 @@
       <nav aria-label="Configurações">
         <a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a
         ><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a
-        ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a
+        ><a href="#duelos">Duelos</a><a href="#monitor">Monitor e finanças</a
+        ><a href="#estatisticas">Estatísticas</a
         ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
       </nav>
       <main>
@@ -1791,6 +1792,70 @@
             <div role="status" id="workStatus"></div>
           </div>
         </section>
+        <section id="duelos" hidden>
+          <h2>Duelos</h2>
+          <div class="card">
+            <div class="arena-controls">
+              <select id="arenaTab" aria-label="Aba do jogo"></select
+              ><button id="arenaRead" type="button">Atualizar arena</button>
+            </div>
+            <p id="arenaNote" role="status">Abra o jogo, ligue o bot e atualize a arena.</p>
+            <div id="arenaTotals"></div>
+          </div>
+          <div class="card">
+            <h3>Sessão automática</h3>
+            <p>
+              O primeiro duelo pode ser imediato. Depois, o bot aguarda a reposição da energia gasta. Não
+              compra energia nem troca adversários por cristais.
+            </p>
+            <div class="arena-controls">
+              <label
+                >Priorizar<select id="arenaOrder">
+                  <option value="level">Menor nível</option>
+                  <option value="loseLoss">Menor perda de honra</option>
+                </select></label
+              >
+              <label
+                >Energia a preservar<input id="arenaReserve" type="number" min="0" step="1" value="0"
+              /></label>
+              <label
+                >Limite de duelos<input id="arenaLimit" type="number" min="1" max="100" value="3"
+              /></label>
+            </div>
+            <p id="arenaPlan"></p>
+            <div class="arena-controls">
+              <button id="arenaStart" type="button" disabled>Iniciar sessão</button
+              ><button id="arenaStop" type="button" disabled>Parar</button>
+            </div>
+            <p>
+              A sessão acompanha a aba escolhida. Mantenha o jogo aberto. Trocar de personagem, recarregar a
+              aba ou desligar o bot encerra a sessão.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Resultados dos últimos 7 dias</h3>
+            <p>
+              Histórico disponível no jogo · <b class="arenaWin">Vitórias</b> e
+              <b class="arenaLoss">derrotas</b> por dia local.
+            </p>
+            <div id="arenaChart"></div>
+          </div>
+          <div class="card">
+            <div class="arena-controls">
+              <h3>Histórico</h3>
+              <select id="arenaFilter" aria-label="Filtrar histórico">
+                <option value="all">Todos os resultados</option>
+                <option value="won">Vitórias</option>
+                <option value="lost">Derrotas</option>
+              </select>
+            </div>
+            <div id="arenaLog" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <h3>Adversários disponíveis</h3>
+            <div id="arenaOpp" class="table-wrap"></div>
+          </div>
+        </section>
         <section id="monitor" hidden>
           <h2>Monitor e finanças</h2>
           <p id="monitorTime"></p>
@@ -2054,6 +2119,7 @@
     <script src="game-connection.js"></script>
     <script src="inventory-view.js"></script>
     <script src="dashboard.js"></script>
+    <script src="arena.js"></script>
     <script src="presence.js"></script>
     <script src="panel-lifecycle.js"></script>
     <script src="presence-panel.js"></script>

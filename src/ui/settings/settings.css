@@ -1607,3 +1607,157 @@ header {
   height: 40px;
   margin: 0;
 }
+#duelos h3 {
+  margin-top: 0;
+}
+.arena-controls,
+#arenaTotals {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.arena-controls label,
+#arenaTotals > div {
+  flex: 1;
+  min-width: 115px;
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.arena-controls :is(input, select, button) {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.arena-controls button {
+  cursor: pointer;
+  font-weight: 600;
+  background: #214676;
+}
+.arena-controls button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#arenaStop {
+  background: #71373e;
+}
+#arenaTotals > div {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 8px;
+  min-width: 100px;
+}
+#arenaTotals strong {
+  font-size: 19px;
+  color: var(--text);
+}
+.arenaWin,
+#arenaChart b:first-child {
+  color: #56d5b0;
+}
+.arenaLoss,
+#arenaChart b:last-child {
+  color: #ff907d;
+}
+#arenaChart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.arenaStack {
+  height: 122px;
+  margin: 10px auto;
+  width: 68%;
+  background: var(--bg);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+.arenaStack span:first-child {
+  background: #ff907d;
+}
+.arenaStack span:last-child {
+  background: #56d5b0;
+}
+#arenaLog {
+  max-height: 426px;
+}
+#arenaChart small {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  #arenaChart {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .arena-controls label {
+    min-width: 100%;
+  }
+}
+#duelos p {
+  margin: 12px 0;
+  line-height: 1.55;
+}
+#duelos .card > p:last-child {
+  margin-bottom: 0;
+}
+#arenaTab {
+  flex: 1;
+  min-width: 165px;
+}
+#arenaFilter {
+  width: auto;
+  margin-left: auto;
+}
+#duelos .arena-controls h3 {
+  margin: auto 0;
+}
+#duelos table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+#duelos th,
+#duelos td {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--border);
+}
+#duelos th {
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--card);
+  position: sticky;
+  top: 0;
+}
+#duelos tr:last-child td {
+  border-bottom: 0;
+}
+#duelos tr:hover td {
+  background: var(--card-hover);
+}
+#duelos .table-wrap {
+  overflow: auto;
+  margin-top: 10px;
+}
+#duelos :is(td, th):nth-last-child(-n + 2) {
+  text-align: right;
+}
+#arenaStart:not(:disabled):hover,
+#arenaRead:hover {
+  background: #315e99;
+}

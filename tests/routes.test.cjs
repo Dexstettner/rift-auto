@@ -6,6 +6,7 @@ require("../dist/extension/routes.js");
 const { resolve, commands, history } = globalThis.RiftRoutes;
 const base = { epoch: 0, requestId: "test" };
 const inputs = {
+  DUEL_FIGHT: { payload: { opponentId: "12345678-1234-1234-1234-123456789abc" } },
   COMPARE: { id: "item-1" },
   TRIGGER_STAT_UPGRADE: { stat: "agi" },
   TRIGGER_FUSE: { payload: { itemIds: ["a", "b", "c"] } },
@@ -27,9 +28,9 @@ test("manifesto inicia o catálogo antes do hook e mantém as automações isola
   assert.equal(manifest.web_accessible_resources, undefined);
 });
 
-test("22 rotas limitadas ao host autorizado preservam respostas, consultas e POST sem corpo", () => {
+test("24 rotas limitadas ao host autorizado preservam respostas, consultas e POST sem corpo", () => {
   const polls = ["POLL_CHARACTER", "POLL_MISSIONS"];
-  assert.equal(Object.keys(commands).length, 22);
+  assert.equal(Object.keys(commands).length, 24);
   for (const [type, { op }] of Object.entries(commands)) {
     const route = resolve({ type, ...base, ...inputs[op], url: "https://example.test/" });
     const url = new URL(route.url);

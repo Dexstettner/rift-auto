@@ -166,6 +166,8 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
    * @returns {boolean} Se ainda pode executar.
    */
   function validateOperation(type, extra) {
+    if (type === "RIFTSTREAM_DUELS") return true;
+    if (type === "RIFTSTREAM_DUEL_FIGHT") return window.RiftDuels?.authorized(extra) === true;
     if (type === "RIFTSTREAM_REFRESH") return true;
     if (
       /^RIFTSTREAM_(PRESETS|ALCHEMY|COMPARE|RECYCLE_EXECUTE|ORGANIZE_EXECUTE|CRAFT_EXECUTE|LEVEL_EXECUTE)$/.test(

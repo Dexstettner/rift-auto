@@ -1,3 +1,11 @@
+# Rift Auto 4.2.0
+
+- A página **Duelos** exibe energia, honra, posição, taxa de vitória, adversários, gráfico dos últimos sete dias e histórico filtrável. O gráfico usa os registros disponíveis na resposta do jogo.
+- A sessão automática é opcional. Selecione a aba, confira a arena, escolha o critério, defina a reserva de energia e o limite de lutas e confirme o início.
+- O primeiro duelo pode ser imediato. O bot aguarda a reposição do custo após cada luta e verifica novamente a energia antes de desafiar. A sessão não compra energia nem atualiza adversários com cristais.
+- Ao atingir o limite, mudar de personagem, perder a sessão ou receber uma resposta incerta, o ciclo para. Mantenha a aba do jogo aberta. Abas suspensas podem atrasar ações.
+- Consultas à arena e desafios aparecem nas estatísticas de chamadas. O resultado esportivo fica no histórico de duelos.
+
 # Rift Auto 4.1.0
 
 - Em **Inventário e alquimia**, escolha os tipos de equipamento e a raridade máxima para destruição. O limite de nível do item é opcional.

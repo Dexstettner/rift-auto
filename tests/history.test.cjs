@@ -99,7 +99,7 @@ test("cada opção possui ajuda vinculada e todos os arquivos da interface estã
 });
 test("todos os comandos HTTP têm rótulo e método no catálogo", () => {
   const commands = Object.values(globalThis.RiftRoutes.commands);
-  assert.equal(commands.length, 22);
+  assert.equal(commands.length, 24);
   for (const { op, method, path } of commands) {
     assert.equal(H.routes[op === "TRIGGER_FUSE" ? "FORGE" : op][1], method + " " + path);
   }
