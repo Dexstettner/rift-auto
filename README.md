@@ -15,9 +15,11 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 
 ## Visão geral
 
+Ajuste a **Escala da página** na Visão geral. Ela vale para todas as seções. Os links antigos para `#geral` abrem **Personagem → Atributos**, onde também está o contador de missões. Em **Equipamentos → Aprimoramento**, escolha os equipamentos e o limite dos doadores. **Sistema → Perfis e backup** permite restaurar cada seção separadamente.
+
 Acompanhe na aba selecionada a classe, a conexão, o saldo, a mochila, as missões e o próximo duelo. O diagnóstico detalhado depende da aba principal. O painel usa leituras locais e sinaliza inventário com mais de 90 segundos.
 
-Nos relatórios, escolha **Sessões**, **Histórico**, **Finanças**, **Roletas**, **Duelos** ou **Diagnóstico**. CSV e JSON incluem todas as páginas. O diagnóstico é atual. Os demais relatórios reúnem os últimos sete dias do navegador, com até 200 sessões. Uma sessão começa ao ligar o bot ou iniciar o navegador com ele ligado. A duração inclui períodos sem atividade. Se o navegador fechar sem desligar o bot, a última leitura de saldo aproxima o fim da sessão.
+Nos relatórios, escolha **Sessões**, **Histórico**, **Finanças**, **Roletas** ou **Duelos**. O diagnóstico e suas exportações ficam em **Ferramentas → Debug e diagnóstico**. CSV e JSON incluem todas as páginas. O diagnóstico é atual. Os demais relatórios reúnem os últimos sete dias do navegador, com até 200 sessões. Uma sessão começa ao ligar o bot ou iniciar o navegador com ele ligado. A duração inclui períodos sem atividade. Se o navegador fechar sem desligar o bot, a última leitura de saldo aproxima o fim da sessão.
 
 O ouro por hora usa a variação líquida entre leituras próximas do mesmo personagem. Gastos confirmados exigem um valor explícito na resposta. Estimativas não são somadas ao gasto confirmado. O saldo sem origem é uma aproximação por hora. Dados antigos podem não ter o detalhamento da 4.5.0.
 
@@ -64,7 +66,7 @@ Confira os avisos por seção antes de ligar o bot. A importação de JSON e a r
 
 ## Debug
 
-Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra no cabeçalho.
+Em **Ferramentas → Debug e diagnóstico**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra no cabeçalho.
 
 Cada aba guarda em memória até 300 mensagens do bot e do hook. Recarregar ou fechar a aba apaga o registro. **Pausar visualização** mantém a coleta ativa. **Copiar** inclui apenas as mensagens visíveis e **Limpar** apaga todo o registro da aba selecionada. Confira o texto antes de compartilhá-lo.
 
@@ -76,7 +78,7 @@ Presets são compartilhados entre consultas concorrentes na mesma aba, expiram e
 
 ## Missões
 
-Em **Geral**, **Monitor e finanças** e **Debug**, o contador usa a última renovação diária informada pelo jogo. Quando o prazo termina, aguarda nova leitura sem inventar um horário.
+Em **Atributos**, **Monitor e finanças** e **Debug e diagnóstico**, o contador usa a última renovação diária informada pelo jogo. Quando o prazo termina, aguarda nova leitura sem inventar um horário.
 
 Com o bot ligado, as recompensas diárias e semanais são resgatadas automaticamente. A extensão acompanha as respostas de `/missions` e reaproveita os dados de `/claim`. Na aba oculta, consulta as missões a cada dez minutos. Após todos os resgates, aguarda o horário de `dailyResetsAt` informado pelo jogo.
 

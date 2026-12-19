@@ -134,6 +134,51 @@
     for (const i of [0, 6, 12, 18, 23]) labels.append(node("span", i === 23 ? "Agora" : clock(hours[i].at)));
     box.replaceChildren(chart, labels, readout);
   }
+  let records = [],
+    revision = 0,
+    selected = null;
+  /** @param {object} data Última leitura para a tabela e os dois formatos de exportação. */
+  function showDiagnosis(data) {
+    const root = el("diagnosis");
+    root.replaceChildren();
+    records = Object.entries(data?.entries || {}).map(([name, detail]) => ({ name, detail, at: data.at }));
+    el("debugTime").textContent = data?.label || el("monitorTime").textContent;
+    if (records.length)
+      table(
+        root,
+        ["Automação", "Estado na última leitura"],
+        records.map((r) => [r.name, r.detail])
+      );
+    for (const ext of ["Csv", "Json"]) {
+      const button = el("diag" + ext);
+      button.disabled = !records.length;
+      button.onclick = () => globalThis.RiftMonitoring.save(ext.toLowerCase(), "diagnosis", records);
+    }
+  }
+  /** Consulta apenas o estado local da aba selecionada, ignorando respostas de uma seleção anterior. */
+  async function refreshDiagnosis() {
+    const id = Number(el("gameTab").value),
+      rev = ++revision;
+    selected = null;
+    if (!id) return render();
+    showDiagnosis({ label: "Lendo a aba selecionada…" });
+    const h = await window.RiftGameConnection.send(
+      id,
+      { channel: "rift-health", action: "overview" },
+      2200
+    ).catch(() => null);
+    if (rev !== revision || location.hash !== "#debug" || id !== Number(el("gameTab").value)) return;
+    if (h?.role === "Principal" && h.entries) {
+      selected = {
+        entries: h.entries,
+        at: Date.now(),
+        label: "Aba principal · " + new Date().toLocaleString("pt-BR")
+      };
+      showDiagnosis(selected);
+    } else {
+      await render();
+    }
+  }
   /** Atualiza somente com dados locais e não força chamadas do jogo. */
   async function render() {
     const {
@@ -171,11 +216,10 @@
           "Última leitura da aba do jogo em " +
           new Date(m.at).toLocaleString("pt-BR")
         : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar em Inventário.");
-    el("debugTime").textContent = el("monitorTime").textContent;
-    const stock = el("stockTable"),
-      diag = el("diagnosis");
+    if (m?.at >= selected?.at) selected = null;
+    showDiagnosis(selected || m);
+    const stock = el("stockTable");
     stock.replaceChildren();
-    diag.replaceChildren();
     if (m) {
       const rows = Object.entries(m.rows).map(([key, r]) => [
         names[key],
@@ -188,7 +232,6 @@
       else
         stock.textContent =
           "Sem equipamentos na última leitura. Atualize o personagem para carregar os presets.";
-      table(diag, ["Automação", "Estado na última leitura"], Object.entries(m.entries));
     }
     const hours = cashHours(b.hours, now);
     drawCash(hours);
@@ -231,7 +274,7 @@
         ])
       );
   }
-  globalThis.RiftReport = { luck, summarize, cashHours, render };
+  globalThis.RiftReport = { luck, summarize, cashHours, render, refreshDiagnosis };
   window.RiftStreamStorage.onChanged((changes) => {
     if (["riftMonitor", "riftLedger", "advanced", "masterEnabled"].some((k) => changes[k])) void render();
   });

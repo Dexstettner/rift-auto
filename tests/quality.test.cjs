@@ -115,18 +115,24 @@ test("popup mostra versão beta, hora acumulada e filtros sem contar pergaminhos
   assert.equal(ui.uptime.textContent, "Pausado");
   assert.equal(ui.automationCount.textContent, "4");
 });
-/** @param {string} hash Destino explícito. @returns {Promise<object>} Página simulada. */
-async function page(hash) {
+/** @param {string} hash Destino explícito. @param {string} [previous] Última seção salva. @returns {Promise<object>} Página simulada. */
+async function page(hash, previous = "#estatisticas") {
   const f = fixture(),
     ui = {},
-    sections = [{ id: "geral" }, { id: "estatisticas" }, { id: "atualizacoes" }];
+    sections = [
+      { id: "visao" },
+      { id: "estatisticas" },
+      { id: "atualizacoes" },
+      { id: "atributos" },
+      { id: "aprimoramento" }
+    ];
   const location = {
     hash,
     replace(value) {
       this.hash = value;
     }
   };
-  let saved = "#estatisticas";
+  let saved = previous;
   f.local.riftVersion = { notice: true, current: manifest.version_name, from: "3.6.0" };
   run(
     {
@@ -155,7 +161,8 @@ test("restaura a última aba e prioriza link explícito de atualização", async
   assert.equal(a.sections[1].hidden, false);
   a.location.hash = "#geral";
   a.f.navigate();
-  assert.equal(a.saved(), "#geral");
+  assert.equal(a.saved(), "#atributos");
+  assert.equal(a.sections[3].hidden, false);
   const b = await page("#atualizacoes");
   assert.equal(b.sections[2].hidden, false);
 });
@@ -392,4 +399,45 @@ test("sessão acumula apenas variações consecutivas do mesmo personagem", asyn
   assert.equal(r.net, 20);
   assert.equal(r.samples, 1);
   assert.equal(r.end, f.now);
+});
+
+test("links salvos e diretos para Geral abrem Atributos sem perder a precedência da URL", async () => {
+  for (const p of [await page("#geral"), await page("", "#geral")]) {
+    assert.equal(p.location.hash, "#atributos");
+    assert.equal(p.saved(), "#atributos");
+    assert.deepEqual(
+      p.sections.filter((s) => !s.hidden).map((s) => s.id),
+      ["atributos"]
+    );
+  }
+  const gear = await page("#aprimoramento", "#geral");
+  assert.equal(gear.saved(), "#aprimoramento");
+});
+
+test("menu cobre cada seção e os controles preservam IDs únicos nas novas páginas", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../dist/extension/settings.html"), "utf8");
+  const sections = new Map(
+    [...html.matchAll(/<section id="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [m[1], m[2]])
+  );
+  const menu = html.match(/<nav[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual(
+    [...menu.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]).sort(),
+    [...sections.keys()].sort()
+  );
+  for (const [id, section] of Object.entries({
+    settingsScaleRange: "visao",
+    autoStatToggle: "atributos",
+    autoEnhanceToggle: "aprimoramento",
+    maxDonorRaritySelect: "aprimoramento",
+    maxFuseRaritySelect: "forja",
+    exportPrefs: "perfis",
+    diagnosis: "debug",
+    diagCsv: "debug",
+    diagJson: "debug"
+  })) {
+    const attr = 'id="' + id + '"';
+    assert.equal(html.split(attr).length, 2);
+    assert.ok(sections.get(section).includes(attr));
+  }
+  assert.doesNotMatch(sections.get("visao"), /diagnosis|Diagnóstico/);
 });

@@ -157,5 +157,18 @@
       [keys.map(cell).join(";"), ...rows.map((r) => keys.map((k) => cell(r[k])).join(";"))].join("\r\n")
     );
   }
-  globalThis.RiftMonitoring = { sessions, luck, finance, csv, label, wilson };
+  /** @param {string} ext Formato do relatório. @param {string} report Nome da exportação. @param {object[]} data Registros exibidos. */
+  function save(ext, report, data) {
+    const a = document.createElement("a"),
+      json = ext === "json";
+    a.download = "rift-auto-" + report + "-" + new Date().toISOString().slice(0, 10) + "." + ext;
+    a.href = URL.createObjectURL(
+      new globalThis.Blob([json ? JSON.stringify(data, null, 2) : csv(data)], {
+        type: json ? "application/json" : "text/csv;charset=utf-8"
+      })
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  globalThis.RiftMonitoring = { save, sessions, luck, finance, csv, label, wilson };
 })();

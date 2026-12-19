@@ -7,11 +7,13 @@
   const sections = [...document.querySelectorAll("main section")];
   const key = "riftLastSection";
   el("settingsVersion").textContent = "v" + current;
+  /** @param {string|null} hash Rota antiga ou atual. @returns {string|null} Destino canônico. */
+  const canonical = (hash) => (hash === "#geral" ? "#atributos" : hash);
   /** Restaura apenas se a URL não apontar explicitamente para outra seção. */
   function restore() {
     if (location.hash) return;
     try {
-      const hash = localStorage.getItem(key);
+      const hash = canonical(localStorage.getItem(key));
       if (sections.some((s) => "#" + s.id === hash)) location.replace(hash);
     } catch {
       /* O armazenamento local pode estar bloqueado. */
@@ -19,11 +21,21 @@
   }
   /** Seleciona a seção indicada pela URL e memoriza a última seção válida. */
   function navigate() {
-    const active = sections.find((s) => "#" + s.id === location.hash) || sections[0];
+    const hash = canonical(location.hash);
+    if (hash !== location.hash) location.replace(hash);
+    const active = sections.find((s) => "#" + s.id === hash) || sections[0];
     for (const section of sections) section.hidden = section !== active;
     for (const link of document.querySelectorAll("nav a")) {
-      if (link.hash === "#" + active.id) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+      if (link.hash === "#" + active.id) {
+        link.setAttribute("aria-current", "page");
+        const nav = link.closest("nav");
+        if (nav.scrollHeight > nav.clientHeight) {
+          const edge = link.getBoundingClientRect(),
+            top = el("settingFinder").getBoundingClientRect().bottom;
+          if (edge.top < top || edge.bottom > nav.getBoundingClientRect().bottom)
+            link.scrollIntoView({ block: "center" });
+        }
+      } else link.removeAttribute("aria-current");
     }
     if (location.hash)
       try {
@@ -74,7 +86,7 @@
     };
   }
   restore();
-  if (!sections.some((s) => "#" + s.id === location.hash) && sections[0]?.id === "visao")
+  if (!sections.some((s) => "#" + s.id === canonical(location.hash)) && sections[0]?.id === "visao")
     location.replace("#visao");
   navigate();
   window.addEventListener("hashchange", navigate);

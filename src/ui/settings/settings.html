@@ -9,8 +9,10 @@
   </head>
   <body>
     <header>
-      <img src="icon128.png" width="36" height="36" alt="" /> Rift Auto
-      <span id="settingsVersion" class="header-badge"></span>
+      <div class="brand">
+        <img src="icon128.png" width="36" height="36" alt="" /> Rift Auto
+        <span id="settingsVersion" class="header-badge"></span>
+      </div>
       <div id="gameBar">
         <select id="gameTab" aria-label="Aba do jogo" aria-describedby="tip-gameTab">
           <option value="">Buscando abas…</option>
@@ -37,12 +39,28 @@
           />
           <div id="settingResults" hidden></div>
         </div>
-        <a href="#visao">Visão geral</a><a href="#geral">Geral</a><a href="#perfis">Perfis e backup</a
-        ><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a
-        ><a href="#inventario">Inventário e alquimia</a><a href="#duelos">Duelos</a
-        ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a
-        ><a href="#debug">Debug</a
-        ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
+        <div class="navGroup" role="group" aria-label="Início">
+          <span aria-hidden="true">Início</span><a href="#visao">Visão geral</a>
+        </div>
+        <div class="navGroup" role="group" aria-label="Personagem">
+          <span aria-hidden="true">Personagem</span><a href="#atributos">Atributos</a
+          ><a href="#duelos">Duelos</a>
+        </div>
+        <div class="navGroup" role="group" aria-label="Equipamentos">
+          <span aria-hidden="true">Equipamentos</span><a href="#aprimoramento">Aprimoramento</a
+          ><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#inventario">Inventário e alquimia</a>
+        </div>
+        <div class="navGroup" role="group" aria-label="Estratégia e dados">
+          <span aria-hidden="true">Estratégia e dados</span><a href="#estrategias">Orçamento e estratégias</a
+          ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a>
+        </div>
+        <div class="navGroup" role="group" aria-label="Sistema">
+          <span aria-hidden="true">Sistema</span><a href="#perfis">Perfis e backup</a
+          ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
+        </div>
+        <div class="navGroup" role="group" aria-label="Ferramentas">
+          <span aria-hidden="true">Ferramentas</span><a href="#debug">Debug e diagnóstico</a>
+        </div>
       </nav>
       <main>
         <aside id="upgradeNotice" hidden role="status">
@@ -65,6 +83,20 @@
           <p id="liveInfo" role="status">Lendo a aba selecionada…</p>
           <div id="liveGrid"></div>
           <div class="card">
+            <div class="scale-header">
+              <span class="label-with-info">
+                <label class="sub-label" for="settingsScaleRange">Escala da página</label>
+                <span class="info-wrap" tabindex="0">
+                  <i class="info-icon" aria-hidden="true">i</i>
+                  <span class="tooltip-box align-left">Ajusta o tamanho dos controles em tempo real.</span>
+                </span>
+              </span>
+              <span class="scale-value" id="settingsScaleValue">100%</span>
+            </div>
+            <input type="range" id="settingsScaleRange" min="90" max="130" step="5" value="100" />
+          </div>
+
+          <div class="card">
             <h3>Atividade e alertas</h3>
             <div id="liveAlerts"></div>
             <details>
@@ -84,7 +116,6 @@
                 <option value="finance">Finanças</option>
                 <option value="luck">Roletas</option>
                 <option value="duels">Duelos</option>
-                <option value="diagnosis">Diagnóstico</option>
               </select>
               <button id="saveCsv">CSV</button><button id="saveJson">JSON</button>
             </div>
@@ -166,22 +197,8 @@
             <div id="profileWarnings"></div>
           </div>
         </section>
-        <section id="geral">
-          <h2>Geral</h2>
-          <div class="card">
-            <div class="scale-header">
-              <span class="label-with-info">
-                <label class="sub-label" for="settingsScaleRange">Escala da página</label>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left">Ajusta o tamanho dos controles em tempo real.</span>
-                </span>
-              </span>
-              <span class="scale-value" id="settingsScaleValue">100%</span>
-            </div>
-            <input type="range" id="settingsScaleRange" min="90" max="130" step="5" value="100" />
-          </div>
-
+        <section id="aprimoramento" hidden>
+          <h2>Aprimoramento</h2>
           <div class="card">
             <label class="toggle-row">
               <span class="label-with-info">
@@ -252,7 +269,9 @@
               </select>
             </div>
           </div>
-
+        </section>
+        <section id="atributos" hidden>
+          <h2>Atributos</h2>
           <div class="card">
             <label class="toggle-row">
               <span class="label-with-info">
@@ -2155,7 +2174,18 @@
           </div>
         </section>
         <section id="debug" hidden>
-          <h2>Debug</h2>
+          <h2>Debug e diagnóstico</h2>
+          <div class="card">
+            <h3>Diagnóstico das automações</h3>
+            <p id="debugTime"></p>
+            <p class="resetClock"></p>
+            <div id="diagnosis"></div>
+            <div class="updateActions">
+              <button id="diagCsv" disabled>Exportar CSV</button
+              ><button id="diagJson" disabled>Exportar JSON</button>
+            </div>
+          </div>
+
           <div class="card">
             <label class="toggle-row">
               <span class="label-with-info">
@@ -2210,12 +2240,6 @@
               </div>
             </div>
             <output id="logFeedback" role="status"></output>
-          </div>
-          <div class="card">
-            <h3>Diagnóstico das automações</h3>
-            <p id="debugTime"></p>
-            <p class="resetClock"></p>
-            <div id="diagnosis"></div>
           </div>
           <div class="card">
             <strong>Conferir dados locais</strong>

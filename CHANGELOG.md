@@ -1,3 +1,9 @@
+# Rift Auto 4.5.1
+
+- O seletor da aba, o título e os cartões usam a mesma grade. O espaço da barra de rolagem permanece reservado entre páginas.
+- Menu por categoria, com páginas distintas para Atributos e Aprimoramento. Links antigos para Geral abrem Atributos.
+- Escala global na Visão geral. Diagnóstico e exportações CSV e JSON em Ferramentas. A busca, os avisos e a restauração por seção acompanham a mudança.
+
 # Rift Auto 4.5.0
 
 - Visão geral da aba selecionada com alertas e diagnóstico local. O popup permanece igual.

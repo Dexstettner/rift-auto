@@ -5,14 +5,9 @@
     C = window.RiftStreamConstants;
   const el = (id) => document.getElementById(id);
   const sections = {
-    geral: [
-      "settingsScale",
-      "autoEnhance",
-      "enhanceSlotsEnabled",
-      "maxDonorRarity",
-      "autoStatLevelUp",
-      "statsEnabled"
-    ],
+    visao: ["settingsScale"],
+    atributos: ["autoStatLevelUp", "statsEnabled"],
+    aprimoramento: ["autoEnhance", "enhanceSlotsEnabled", "maxDonorRarity"],
     forja: [
       "autoFuse",
       "maxFuseRarity",
@@ -135,6 +130,8 @@
             return (
               label?.textContent.trim() ||
               {
+                settingsScale: "Escala da página",
+                autoStatLevelUp: "Evolução de atributos",
                 name: "Nome",
                 cls: "Classe",
                 settings: "Configuração",
@@ -288,8 +285,9 @@
     if (s.autoFuse && !any(s.fuseSlotsEnabled) && !o.auras)
       add("forja", "Marque um tipo de equipamento para forjar.");
     if (s.autoFuse && !s.maxFuseRarity) add("forja", "O teto atual pausa todas as forjas.");
-    if (s.autoEnhance && !any(s.enhanceSlotsEnabled)) add("geral", "O aprimoramento está sem equipamentos.");
-    if (s.autoStatLevelUp && !any(s.statsEnabled)) add("geral", "Escolha um atributo para evoluir.");
+    if (s.autoEnhance && !any(s.enhanceSlotsEnabled))
+      add("aprimoramento", "O aprimoramento está sem equipamentos.");
+    if (s.autoStatLevelUp && !any(s.statsEnabled)) add("atributos", "Escolha um atributo para evoluir.");
     for (const stage of Object.values(C.HIGH_GEM_STAGES))
       if (s[stage.enabled] && !any(s[stage.filter]))
         add(

@@ -90,7 +90,7 @@
         await window.RiftOverview.refresh();
       } else if (section === "#debug") {
         window.RiftConsole.connect();
-        if (manual) await window.RiftHealth.refresh();
+        await Promise.all([window.RiftReport?.refreshDiagnosis?.(), manual && window.RiftHealth.refresh()]);
       } else if (section === "#estatisticas") {
         if (manual) await window.RiftStatsRefresh();
       } else if (section === "#inventario" || section === "#duelos") {

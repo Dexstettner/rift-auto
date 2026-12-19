@@ -20,9 +20,16 @@ html {
   margin: 0;
   padding: 0;
   background: var(--bg);
-  overflow-x: hidden;
+  color-scheme: dark;
+  scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
+  }
+}
 .header-badge {
   font-size: 10px;
   font-weight: 600;
@@ -330,6 +337,10 @@ label[for="settingsScaleRange"] {
 }
 
 body {
+  container: settings / inline-size;
+  --rail: 232px;
+  --column-gap: 44px;
+  width: 100%;
   margin: 0 auto;
   padding: 0 24px 60px;
   max-width: 1100px;
@@ -340,9 +351,17 @@ body {
   zoom: var(--settings-scale);
   color-scheme: dark;
 }
-header {
+.brand {
   display: flex;
-  gap: 12px;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+}
+header {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) auto;
+  column-gap: var(--column-gap);
+  row-gap: 10px;
   align-items: center;
   font-size: 20px;
   font-weight: 700;
@@ -362,8 +381,8 @@ header {
 }
 .layout {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  gap: 44px;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: var(--column-gap);
   padding-top: 32px;
 }
 nav {
@@ -371,10 +390,24 @@ nav {
   display: grid;
   gap: 5px;
   position: sticky;
-  top: 24px;
+  align-content: start;
+}
+.navGroup {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.navGroup > span {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #99a9c2;
+  font-weight: 650;
+  padding: 6px 10px 1px;
 }
 nav a {
-  padding: 11px 14px;
+  font-size: 14px;
+  padding: 5px 10px;
   border-radius: 8px;
   color: #b7c2d2;
   text-decoration: none;
@@ -463,15 +496,21 @@ hr {
   body {
     padding: 0 14px 36px;
   }
+}
+@container settings (width < 820px) {
   .layout {
     display: block;
     padding-top: 14px;
   }
   nav {
     position: static;
-    display: flex;
-    flex-wrap: wrap;
+    grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+    gap: 6px;
+    align-items: start;
     margin-bottom: 16px;
+  }
+  #settingFinder {
+    grid-column: 1/-1;
   }
   nav a {
     padding: 6px 9px;
@@ -1082,10 +1121,6 @@ main {
 #folderName {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
-header {
-  flex-wrap: wrap;
-  gap: 10px;
 }
 #settingsVersion {
   text-transform: none;
@@ -1919,7 +1954,7 @@ header {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  width: min(330px, 85vw);
+  width: 100%;
   max-height: 54vh;
   overflow: auto;
   padding: 7px;
@@ -1984,7 +2019,7 @@ body > header {
   gap: 10px;
   flex: 1;
   min-width: 0;
-  margin: 0 18px;
+  margin: 0;
   position: relative;
 }
 #gameTab {
@@ -2026,15 +2061,60 @@ body > header {
   top: 94px;
   z-index: 12;
 }
-html {
-  scroll-padding-top: 93px;
+@container settings (width >= 820px) {
+  .layout > nav {
+    max-height: calc(100vh / var(--settings-scale) - 140px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+  }
+  #settingFinder {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    margin: 0;
+    padding-bottom: 5px;
+  }
+  #settingResults {
+    max-height: calc(100vh / var(--settings-scale) - 210px);
+  }
 }
-@media (max-width: 810px) {
+@container settings (width < 410px) {
+  .brand {
+    font-size: 15px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  #settingsVersion {
+    font-size: 10px;
+  }
+}
+main > section {
+  min-width: 0;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+html {
+  scroll-padding-top: calc(93px * var(--settings-scale));
+}
+@container settings (width < 820px) {
+  main > section {
+    scroll-margin-top: 42px;
+  }
   body > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
     padding: 10px 0;
   }
   #gameBar {
-    flex: 1 0 100%;
+    grid-column: 1/-1;
     order: 4;
     margin: 0;
   }
@@ -2042,13 +2122,8 @@ html {
     min-width: 90px;
     padding: 0 8px;
   }
-  .layout > nav {
-    top: 126px;
-  }
-  html {
-    scroll-padding-top: 123px;
-  }
 }
+
 #performancePanel summary {
   cursor: pointer;
   font-weight: 700;
@@ -2093,7 +2168,7 @@ html {
 #gameRefresh {
   border-radius: 8px;
 }
-@media (max-width: 780px) {
+@container settings (width < 820px) {
   .tooltip-box.align-left {
     left: auto;
     right: -12px;

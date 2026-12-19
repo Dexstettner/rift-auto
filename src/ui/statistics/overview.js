@@ -97,10 +97,6 @@
     duels: [
       "Combates iniciados pelo bot. Resultado e honra aparecem quando disponíveis na resposta.",
       { at: "Horário", status: "HTTP", won: "Vitória", honor: "Honra", ms: "ms", reason: "Detalhe" }
-    ],
-    diagnosis: [
-      "Leitura atual da aba selecionada. Selecione a principal para consultar os motivos por automação.",
-      { name: "Automação", detail: "Diagnóstico", at: "Leitura" }
     ]
   };
   const format = (k, r) => {
@@ -122,7 +118,6 @@
     events = [],
     runs = [],
     hours = [],
-    diag = [],
     page = 0,
     revision = 0,
     liveRev = 0,
@@ -135,8 +130,7 @@
       sessions: () => M.sessions(runs, events, Date.now()),
       finance: () => M.finance(events, hours),
       luck: () => M.luck(events),
-      duels: () => events.filter((e) => e.op === "DUEL_FIGHT"),
-      diagnosis: () => diag
+      duels: () => events.filter((e) => e.op === "DUEL_FIGHT")
     })[kind()]();
   /** Monta apenas a página exibida. */
   function render() {
@@ -199,7 +193,7 @@
     arena = h;
     const alerts = [],
       entries = Object.entries(h?.entries || {});
-    diag = entries.map(([name, detail]) => ({ at: now, name, detail }));
+
     const grid = el("liveGrid");
     grid.replaceChildren();
     const card = (title, value, sub, tag = "", color = "") => {
@@ -260,12 +254,10 @@
         node("p", t, alerts.length ? "warn" : "good")
       )
     );
-    el("liveSummary").textContent = "Diagnóstico e últimas chamadas";
+    el("liveSummary").textContent = "Últimas chamadas";
     el("liveRules").replaceChildren(
-      ...diag.map((d) => node("p", d.name + " · " + d.detail)),
       ...recent.map((e) => node("p", time(e.at) + " · " + M.label(e.op) + " · " + result[e.result]))
     );
-    if (kind() === "diagnosis") render();
   }
   /** Mantém o cache incremental restrito à área visível. */
   async function refresh() {
@@ -285,22 +277,8 @@
       if (rev === revision) el("liveInfo").textContent = "Falha na leitura local. Use Atualizar.";
     }
   }
-  /** @param {string} ext Formato do relatório ativo. */
-  function save(ext) {
-    const data = rows(),
-      a = document.createElement("a"),
-      json = ext === "json";
-    a.download = "rift-auto-" + kind() + "-" + new Date().toISOString().slice(0, 10) + "." + ext;
-    a.href = URL.createObjectURL(
-      new globalThis.Blob([json ? JSON.stringify(data, null, 2) : M.csv(data)], {
-        type: json ? "application/json" : "text/csv;charset=utf-8"
-      })
-    );
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  }
-  el("saveCsv").onclick = () => save("csv");
-  el("saveJson").onclick = () => save("json");
+  el("saveCsv").onclick = () => M.save("csv", kind(), rows());
+  el("saveJson").onclick = () => M.save("json", kind(), rows());
   el("reportKind").onchange = () => {
     page = 0;
     render();
@@ -337,7 +315,6 @@
       liveRev++;
       cache = {};
       events = [];
-      diag = [];
     }
   });
 })();

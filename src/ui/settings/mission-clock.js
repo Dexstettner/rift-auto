@@ -33,7 +33,7 @@
     }
   });
   globalThis.RiftPanels.register({
-    sections: ["", "#geral", "#debug", "#monitor"],
+    sections: ["", "#atributos", "#debug", "#monitor"],
     tasks: [[tick, 1000]],
     start: tick,
     stop() {}
