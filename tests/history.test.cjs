@@ -89,7 +89,7 @@ test("cada opção possui ajuda vinculada e todos os arquivos da interface estã
       /<(?:input|button|select)\s+[^>]*(?:data-pref=|data-work=|id="(?:bag|sortBy|gameTab|craftSlot|craftTier)")[^>]*>/g
     )
   ];
-  assert.equal(controls.length, 63);
+  assert.equal(controls.length, 62);
   for (const [control] of controls) {
     const id = control.match(/aria-describedby="([^"]+)"/)[1];
     assert.ok(html.includes('role="tooltip" id="' + id + '"'));
@@ -152,7 +152,7 @@ test("interface apresenta totais, barras, erros paginados e troca de filtro", as
   // A leitura anterior falha depois da resposta ao filtro mais recente.
   const stale = Promise.withResolvers();
   transact = () => stale.promise;
-  lookup("updateHistory").onclick();
+  lookup("sample").onchange();
   transact = async () => rows;
   lookup("scope").value = "write";
   lookup("scope").onchange();
@@ -353,7 +353,7 @@ test("500 chamadas, seis perdas, filtro de Forja e seleção de período", async
   assert.equal(get("eventHistory").scrolled, true);
   assert.equal(get("eventRows").children.length, 5);
   rows.push(event("HIGH_FORGE", 500));
-  await get("updateHistory").onclick();
+  await get("sample").onchange();
   await new Promise(setImmediate);
   assert.match(get("breakdown").children[0].children[2].textContent, /139 roletas concluídas/);
   assert.match(get("outcomes").children[0].children[1].textContent, /96,4%/);

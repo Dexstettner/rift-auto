@@ -1,8 +1,7 @@
 /** @fileoverview Painel da arena. O temporizador da interface só consulta o estado local da aba. */
 (() => {
-  const api = globalThis.browser || chrome;
   const el = (key) => document.getElementById("arena" + key);
-  const picker = el("Tab");
+  const picker = document.getElementById("gameTab");
   const controls = ["Order", "Reserve", "Classes"];
   const picks = [...el("Classes").querySelectorAll("input")];
   const selected = () => picks.filter((input) => input.checked).map((input) => input.value);
@@ -112,7 +111,7 @@
     const reserve = el("Reserve").valueAsNumber;
     const ok = s && Number.isInteger(reserve) && reserve >= 0 && reserve + s.energyCost <= s.energyMax;
     el("Start").disabled = !ok || pending || !!view.active || !!view.busy;
-    el("Read").disabled = pending || !!view.busy;
+
     el("Stop").disabled = !view.active;
     for (const key of controls) el(key).disabled = !!view.active || pending;
     if (!s) {
@@ -188,7 +187,10 @@
     const id = Number(picker.value),
       rev = ++revision;
     if (passive) polling = true;
-    else pending = true;
+    else {
+      polling = false;
+      pending = true;
+    }
     plan();
     try {
       const result = await globalThis.RiftGameConnection.send(
@@ -204,7 +206,10 @@
       );
       if (rev !== revision) return;
       if (result.error) {
-        el("Note").textContent = result.error;
+        if (action === "refresh" && !view.active) {
+          view = { status: result.error };
+          render();
+        } else el("Note").textContent = result.error;
         return;
       }
       const changed =
@@ -219,38 +224,23 @@
         render();
       }
     } finally {
-      if (passive) polling = false;
-      else pending = false;
+      if (rev === revision) {
+        if (passive) polling = false;
+        else pending = false;
+      }
       plan();
     }
   }
-  /** Atualiza a seleção de abas sem escolher entre várias contas. */
-  async function tabs() {
-    if (location.hash !== "#duelos") return;
-    const games = await api.tabs.query({ url: "https://riftstream.com.br/*" });
-    const chosen = picker.value;
-    picker.replaceChildren(...games.map((g) => new Option((g.title || "RiftStream") + " · " + g.id, g.id)));
-    if (games.length !== 1)
-      picker.prepend(new Option(games.length ? "Selecione a aba" : "Nenhuma aba do jogo", ""));
-    picker.value = games.some((g) => String(g.id) === chosen)
-      ? chosen
-      : games.length === 1
-        ? String(games[0].id)
-        : "";
-    picker.onchange();
-  }
-  picker.onchange = () => {
+  /** Limpa o personagem anterior e invalida respostas tardias. */
+  function clear() {
     revision++;
     view = {};
+    pending = polling = false;
     render();
-    void send("status");
-  };
+  }
+  window.RiftArena = { clear, refresh: () => send("refresh") };
   el("Filter").onchange = history;
   el("Reserve").oninput = plan;
-  el("Read").onclick = async () => {
-    if (!picker.value) await tabs();
-    await send("refresh");
-  };
   el("Stop").onclick = () => send("stop");
   el("Start").onclick = () => {
     if (
@@ -260,7 +250,7 @@
     )
       void send("start");
   };
-  window.addEventListener("hashchange", tabs);
+
   setInterval(() => {
     if (location.hash === "#duelos" && !document.hidden) {
       plan();
@@ -271,5 +261,4 @@
     saved = Array.isArray(duelClasses) ? duelClasses : [];
     if (!view.active) applyClasses(saved);
   });
-  void tabs();
 })();

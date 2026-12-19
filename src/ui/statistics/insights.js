@@ -57,6 +57,7 @@
       if (token !== revision) return;
       const now = Date.now(),
         limit = Math.max(0, Math.floor(sample.valueAsNumber || 0));
+      globalThis.RiftPerformance?.render(rows, now, hours);
       const data = H.summarize(rows, scope.value, limit, now, hours);
       cache = next;
       events = data.events;
@@ -111,6 +112,7 @@
       el("summary").textContent = "Não foi possível ler o histórico local. Tente atualizar.";
       for (const id of ["timeline", "grid", "breakdown", "outcomes", "peak", "timeAxis"])
         el(id).replaceChildren();
+      globalThis.RiftPerformance?.render([], Date.now(), hours);
       globalThis.RiftReport?.luck([]);
       callDetails({ events: [], total: 0 });
       cache = {};
@@ -176,7 +178,7 @@
   };
   scope.onchange =
     sample.onchange =
-    el("updateHistory").onclick =
+    globalThis.RiftStatsRefresh =
       () => {
         sample.value = String(Math.max(0, Math.trunc(sample.valueAsNumber || 0)));
         page = 0;
@@ -187,6 +189,7 @@
     tasks: [[refresh, 15000]],
     start: refresh,
     stop() {
+      globalThis.RiftPerformance?.clear();
       ++revision;
       cache = {};
       events = [];

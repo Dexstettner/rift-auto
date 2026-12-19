@@ -26,6 +26,7 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
+    if (changes.riftPresetChange) window.RiftWorkshop?.presetChange(changes.riftPresetChange.newValue);
     if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
     if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));

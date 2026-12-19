@@ -962,7 +962,7 @@ test("painel em aba de extensão envia atualização para a aba do jogo", async 
       }
     }
   };
-  load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
+  const panel = load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
     chrome,
     Option: class {
       constructor(_label, id) {
@@ -974,7 +974,8 @@ test("painel em aba de extensão envia atualização para a aba do jogo", async 
       querySelectorAll: () => [nodes.refresh]
     }
   });
-  await nodes.refresh.onclick();
+  nodes.gameTab.value = "23";
+  await panel.RiftDashboard.refresh({ id: 23 }, true);
   assert.equal(target, 23);
 });
 test("rejeição de elmo celestial não pausa armadura nem consome Celestiais", () => {
@@ -1078,7 +1079,7 @@ for (const mode of ["transitório", "sem receptor", "descartada", "cancelado", "
         return { items: [], metrics: {}, text: "ok" };
       }
     };
-    load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
+    const panel = load(["game-connection.js", "inventory-view.js", "dashboard.js"], {
       chrome: { tabs },
       Option: class {
         constructor(_label, id) {
@@ -1095,7 +1096,8 @@ for (const mode of ["transitório", "sem receptor", "descartada", "cancelado", "
         querySelectorAll: () => [nodes.refresh, nodes.craft]
       }
     });
-    await nodes.refresh.onclick();
+    nodes.gameTab.value = "23";
+    await panel.RiftDashboard.refresh(game, true);
     assert.equal(reads, mode === "cancelado" ? 0 : 1);
     assert.equal(reloads, ["sem receptor", "descartada"].includes(mode) ? 1 : 0);
     assert.equal(confirmations, ["sem receptor", "cancelado"].includes(mode) ? 1 : 0);

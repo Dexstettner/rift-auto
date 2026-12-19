@@ -93,7 +93,7 @@
       if (rev === seq) root.textContent = "Não foi possível consultar as abas.";
     }
   }
-  document.getElementById("checkHealth").onclick = refresh;
+  window.RiftHealth = { refresh };
   globalThis.RiftPanels.register({
     sections: ["#debug"],
     tasks: [[refresh, 5000]],

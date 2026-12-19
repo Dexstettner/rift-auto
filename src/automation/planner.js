@@ -60,6 +60,19 @@
     );
   }
 
+  let streaks,
+    until = 0,
+    generation = 0;
+  /** @param {object} [body] Resposta confirmada com histórico completo, se disponível. */
+  function invalidate(body) {
+    generation++;
+    streaks = null;
+    until = 0;
+    if (Array.isArray(body?.fuseStreaks?.items)) {
+      streaks = body.fuseStreaks;
+      until = Date.now() + 15000;
+    }
+  }
   let cached,
     expires = 0;
   /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {object} batch Lote.
@@ -82,15 +95,27 @@
       return false;
     }
     if (target < 4) return true;
+    const rev = generation;
     if (Date.now() >= expires) {
       const res = await window.RiftAutomation.request(ctx, epoch, "WIKI");
-      if (res.aborted) return false;
+      if (res.aborted || rev !== generation || !ctx.isEpochCurrent(epoch)) return false;
       if (res.ok) {
         cached = res.body;
-        expires = Date.now() + 600000;
+        expires = Date.now() + 1800000;
       } else cached = null;
+    } else window.RiftStreamContentMain?.avoided?.("WIKI");
+    let history;
+    if (streaks && Date.now() < until) {
+      history = { ok: true, body: streaks };
+      window.RiftStreamContentMain?.avoided?.("STREAKS");
+    } else {
+      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS");
+      if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
+        streaks = history.body;
+        until = Date.now() + 15000;
+      }
     }
-    const history = await window.RiftAutomation.request(ctx, epoch, "STREAKS");
+    if (rev !== generation) return false;
     if (history.aborted || !ctx.isEpochCurrent(epoch) || seq !== s.snapshotSeq || o !== s.options)
       return false;
     const base = chance(cached, history.ok ? history.body : null, target, batch.slot);
@@ -121,5 +146,5 @@
       window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
     return !min || total + 1e-10 >= min;
   }
-  window.RiftPlan = { available, canSpend, cost, chance, low, plan };
+  window.RiftPlan = { available, canSpend, cost, chance, low, plan, invalidate };
 })();

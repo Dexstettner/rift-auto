@@ -1717,10 +1717,6 @@ header {
 #duelos .card > p:last-child {
   margin-bottom: 0;
 }
-#arenaTab {
-  flex: 1;
-  min-width: 165px;
-}
 #arenaFilter {
   width: auto;
   margin-left: auto;
@@ -1969,4 +1965,133 @@ header {
 }
 #healthFeedback:empty {
   display: none;
+}
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg);
+  padding: 17px 0;
+}
+#gameBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  margin: 0 18px;
+  position: relative;
+}
+#gameTab {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  max-width: none;
+  font: 500 14px system-ui;
+  background: #0b1019;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 42px;
+  padding: 0 12px;
+}
+#gameRefresh {
+  font-size: 14px;
+  min-width: 108px;
+  height: 42px;
+  margin: 0;
+  padding: 0 14px;
+  background: #264972;
+  border: 1px solid #3e638f;
+}
+#gameRefresh:hover {
+  background: #335e92;
+}
+#gameNotice {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  max-width: 100%;
+  font: 500 13px system-ui;
+  background: #21334d;
+  border-radius: 8px;
+  padding: 9px 14px;
+}
+.layout > nav {
+  top: 94px;
+  z-index: 12;
+}
+html {
+  scroll-padding-top: 93px;
+}
+@media (max-width: 810px) {
+  body > header {
+    padding: 10px 0;
+  }
+  #gameBar {
+    flex: 1 0 100%;
+    order: 4;
+    margin: 0;
+  }
+  #gameRefresh {
+    min-width: 90px;
+    padding: 0 8px;
+  }
+  .layout > nav {
+    top: 126px;
+  }
+  html {
+    scroll-padding-top: 123px;
+  }
+}
+#performancePanel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+#metricTotals,
+.metricFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.metricFilters select {
+  display: block;
+  margin: 5px 0;
+  width: 100%;
+  max-width: none;
+}
+#metricTotals div {
+  padding: 12px;
+  color: var(--muted);
+  background: #111925;
+  border-radius: 8px;
+}
+#metricTotals strong {
+  display: block;
+  font: 600 17px system-ui;
+  color: #b6ddff;
+  font-variant-numeric: tabular-nums;
+}
+.metricScroll {
+  overflow: auto;
+  max-height: 340px;
+}
+.metricScroll table {
+  white-space: nowrap;
+}
+.metricScroll th {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+#gameRefresh {
+  border-radius: 8px;
+}
+@media (max-width: 780px) {
+  .tooltip-box.align-left {
+    left: auto;
+    right: -12px;
+    max-width: calc(100vw - 64px);
+  }
 }

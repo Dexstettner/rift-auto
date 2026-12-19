@@ -1,3 +1,9 @@
+# Rift Auto 4.2.6
+
+- O seletor da aba do jogo e o botão Atualizar ficam no cabeçalho fixo. Inventário, Duelos e Debug carregam ao abrir e acompanham a seleção.
+- Em Estatísticas, o painel Desempenho da API reúne volume por rota, consultas evitadas, chamadas por minuto, média, mediana, P95, espera acumulada e erros por hora.
+- As consultas de presets, regras e histórico de forja aproveitam dados válidos da sessão. O monitor e a alquimia ajustam a frequência de leitura quando há pouca atividade.
+
 # Rift Auto 4.2.5
 
 - Uma aba principal executa as automações. As demais aguardam o controle, com transferência manual pelo Debug.

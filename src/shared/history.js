@@ -61,6 +61,17 @@
     } else if (rolls(op) && input.lost === true)
       result = input.kept === true && op === "HIGH_FORGE" ? "kept" : "loss";
     const row = { at: now, op, status, ms: Math.round(input.ms), result, reason };
+    if (["game", "bot"].includes(input.source)) row.source = input.source;
+    if (
+      (input.sample === "native" && row.source === "game") ||
+      (input.sample === "cache" && row.source === "bot")
+    )
+      row.sample = input.sample;
+    if (
+      (row.source || op === "POLL_CHARACTER") &&
+      ["hidden", "focused", "blurred"].includes(input.visibility)
+    )
+      row.visibility = input.visibility;
     if (rolls(op) && result !== "error") {
       if (
         Number.isFinite(input.chance) &&
@@ -76,7 +87,6 @@
         const value = input[key];
         if (Number.isSafeInteger(value) && value >= 0 && value <= 7 * DAY) row[key] = value;
       }
-      if (["hidden", "focused", "blurred"].includes(input.visibility)) row.visibility = input.visibility;
     }
     return row;
   }
@@ -100,7 +110,7 @@
       eligible = rolls(filter);
     for (let i = rows.length - 1; i >= 0; i--) {
       const row = rows[i];
-      if (row.at <= cutoff || row.at > now) continue;
+      if (row.sample || row.at <= cutoff || row.at > now) continue;
       const legacy = row.op === "TRIGGER_FUSE";
       const op = Object.hasOwn(routes, row.op) ? row.op : "OTHER";
       if (filter !== "all" && filter !== op && filter !== (legacy ? "write" : routes[op][2])) continue;

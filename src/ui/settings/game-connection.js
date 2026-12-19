@@ -52,10 +52,11 @@
     return false;
   }
 
-  /** @param {object} game Aba selecionada. Recupera apenas a conexão de leitura. */
-  async function connect(game) {
+  /** @param {object} game Aba selecionada. Recupera apenas a conexão de leitura. @param {boolean} [manual] Autoriza oferecer recarga. */
+  async function connect(game, manual = true) {
     const id = game.id;
     if (!game.discarded && (await probe(id, game.status === "loading"))) return;
+    if (!manual) throw Error("Sem conexão. Abra a aba do jogo e clique em Atualizar.");
     const t = await current(id);
     if (t.status === "loading" && !t.discarded)
       throw Error("O jogo ainda está carregando. Aguarde e atualize novamente.");
@@ -67,7 +68,7 @@
           " do RiftStream? Alterações não salvas podem ser perdidas."
       )
     )
-      throw Error("Abra a aba do jogo, recarregue e clique em Atualizar personagem.");
+      throw Error("Abra a aba do jogo, recarregue e clique em Atualizar.");
     await current(id);
     el("workStatus").textContent = "Reconectando ao jogo…";
     await api.tabs.reload(id);

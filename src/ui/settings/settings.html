@@ -10,7 +10,19 @@
   <body>
     <header>
       <img src="icon128.png" width="36" height="36" alt="" /> Rift Auto
-      <span id="settingsVersion" class="header-badge"></span><span id="power" class="header-badge"></span>
+      <span id="settingsVersion" class="header-badge"></span>
+      <div id="gameBar">
+        <select id="gameTab" aria-label="Aba do jogo" aria-describedby="tip-gameTab">
+          <option value="">Buscando abas…</option>
+        </select>
+        <span hidden role="tooltip" id="tip-gameTab"
+          >A seleção é compartilhada pelo inventário, duelos e console. Ela não transfere o controle das
+          automações.</span
+        >
+        <button type="button" id="gameRefresh">Atualizar</button>
+        <small role="status" id="gameNotice" hidden></small>
+      </div>
+      <span id="power" class="header-badge"></span>
     </header>
     <div class="layout">
       <nav aria-label="Configurações">
@@ -1599,38 +1611,6 @@
           </div>
           <div class="card" id="workshop">
             <h3>Inventário e ações manuais</h3>
-            <span class="with-help"
-              ><select aria-describedby="tip-gameTab" id="gameTab" aria-label="Aba do jogo" hidden></select
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Aba do jogo"
-                  aria-describedby="tip-gameTab"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-gameTab"
-                  >Escolha a aba do jogo a consultar e clique em Atualizar personagem. A seleção vale apenas
-                  para as ações manuais deste painel.</span
-                ></span
-              ></span
-            >
-            <span class="with-help"
-              ><button aria-describedby="tip-refresh" data-work="refresh">Atualizar personagem</button
-              ><span class="explain"
-                ><button
-                  type="button"
-                  class="hint"
-                  aria-label="Ajuda sobre Atualizar personagem"
-                  aria-describedby="tip-refresh"
-                >
-                  i</button
-                ><span role="tooltip" id="tip-refresh"
-                  >Com o bot ligado e o personagem aberto no jogo, consulte inventário, presets e alquimia.
-                  Atualize novamente após trocar de personagem ou executar uma ação.</span
-                ></span
-              ></span
-            >
             <div id="report"></div>
             <div id="tools" hidden>
               <span class="with-help"
@@ -1787,11 +1767,7 @@
         <section id="duelos" hidden>
           <h2>Duelos</h2>
           <div class="card">
-            <div class="arena-controls">
-              <select id="arenaTab" aria-label="Aba do jogo"></select
-              ><button id="arenaRead" type="button">Atualizar arena</button>
-            </div>
-            <p id="arenaNote" role="status">Abra o jogo, ligue o bot e atualize a arena.</p>
+            <p id="arenaNote" role="status">Aguardando a aba do jogo.</p>
             <div id="arenaTotals"></div>
           </div>
           <div class="card">
@@ -1904,11 +1880,54 @@
                 value="0"
                 title="Limita os cartões e gráficos. Use 0 para todo o período."
             /></label>
-            <button id="updateHistory">Atualizar</button>
+
             <button type="button" id="clearHistory">Limpar histórico</button>
           </div>
           <p id="clearStatus" role="status"></p>
           <p id="summary" role="status"></p>
+          <details class="card" id="performancePanel">
+            <summary>Desempenho da API</summary>
+            <p>
+              Janela completa selecionada acima, com dados coletados desde a 4.2.6. As consultas evitadas
+              ficam fora dos tempos e do volume HTTP. P95 indica o tempo em que 95% das chamadas terminaram.
+            </p>
+            <div class="metricFilters">
+              <label
+                >Origem<select id="metricSource">
+                  <option value="all">Jogo e bot</option>
+                  <option value="bot">Bot</option>
+                  <option value="game">Jogo</option>
+                </select></label
+              >
+              <label
+                >Aba<select id="metricVisibility">
+                  <option value="all">Todos os estados</option>
+                  <option value="visible">Visível</option>
+                  <option value="hidden">Oculta</option>
+                </select></label
+              >
+            </div>
+            <div id="metricTotals"></div>
+            <p>
+              Volume por rota nas duas metades do período. A contagem de consultas evitadas cobre o período
+              inteiro.
+            </p>
+            <div class="metricScroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rota</th>
+                    <th>1ª metade</th>
+                    <th>2ª metade</th>
+                    <th>Evitadas</th>
+                    <th>Erros</th>
+                  </tr>
+                </thead>
+                <tbody id="metricRoutes"></tbody>
+              </table>
+            </div>
+            <p id="metricHours"></p>
+          </details>
           <div class="card" id="luckReport" hidden></div>
           <div id="outcomes"></div>
           <dl id="callDetails">
@@ -2015,7 +2034,6 @@
           <div class="card">
             <div class="log-top">
               <h3>Integridade das automações</h3>
-              <button type="button" id="checkHealth">Atualizar</button>
             </div>
             <p>
               Uma aba por vez executa o bot. Transferir o controle encerra os duelos da aba anterior. Uma
@@ -2030,10 +2048,6 @@
               <span id="logState" role="status">Aguardando conexão</span>
             </div>
             <p>Últimas 300 mensagens da aba do jogo. Recarregar ou fechar a aba apaga o registro.</p>
-            <div class="log-tabs">
-              <select id="logTab" aria-label="Aba do jogo"></select
-              ><button type="button" id="logReconnect">Reconectar</button>
-            </div>
             <div class="log-tabs">
               <input
                 id="logSearch"
@@ -2195,6 +2209,7 @@
     <script src="insight-view.js"></script>
     <script src="event-history.js"></script>
     <script src="report.js"></script>
+    <script src="performance.js"></script>
     <script src="insights.js"></script>
     <script src="updates.js"></script>
     <script src="fflate.js"></script>
@@ -2207,5 +2222,6 @@
     <script src="navigation.js"></script>
     <script src="setting-search.js"></script>
     <script src="mission-clock.js"></script>
+    <script src="game-bar.js"></script>
   </body>
 </html>

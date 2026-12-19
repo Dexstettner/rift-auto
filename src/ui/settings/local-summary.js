@@ -21,11 +21,21 @@
   }
   /** @returns {Promise<string>} Versão, origem e indicadores sem dados brutos ou credenciais. */
   async function summary() {
-    const [prefs, rows] = await Promise.all([
+    const [prefs, events] = await Promise.all([
       api.storage.local.get(null),
       globalThis.RiftHistory.transact("read", undefined, undefined, 168)
     ]);
-    for (const k of ["masterEnabled", "riftVersion", "riftUpdates", "riftLedger", "riftMonitor"])
+    const rows = events.filter((r) => !r.sample);
+    for (const k of [
+      "riftHandoff",
+      "riftRateUntil",
+      "riftPresetChange",
+      "masterEnabled",
+      "riftVersion",
+      "riftUpdates",
+      "riftLedger",
+      "riftMonitor"
+    ])
       delete prefs[k];
     const [settings, history] = await Promise.all([fingerprint(prefs), fingerprint(rows)]);
     return [

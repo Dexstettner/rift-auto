@@ -2,17 +2,15 @@
 (() => {
   const api = globalThis.browser || chrome;
   const el = (key) => document.getElementById("log" + key);
-  const picker = el("Tab"),
+  const picker = document.getElementById("gameTab"),
     lines = el("Lines");
   let port,
-    version = 0,
     rows = [],
     paused = null,
     connected = false,
     frame = 0;
   let retry = 0,
     attempt = 0,
-    waitingForChoice = false,
     disposed = false;
   /** Cancela a tentativa agendada ao trocar de aba, sair do painel ou receber dados. */
   function cancelRetry() {
@@ -25,7 +23,7 @@
     if (disposed || location.hash !== "#debug" || document.hidden) return;
     const delay = Math.min(30, 2 ** Math.min(attempt++, 5));
     el("State").textContent = "Reconectando em " + delay + " s";
-    retry = setTimeout(() => void refresh(true), delay * 1000);
+    retry = setTimeout(() => void window.RiftGameBar.reload(false), delay * 1000);
   }
   const time = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const prefix = (r) => time.format(r.at) + " [" + r.source + "] " + (r.level === "error" ? "ERRO" : "INFO");
@@ -94,10 +92,9 @@
   }
   /** Conecta o painel apenas ao documento principal da aba escolhida. */
   function connect() {
-    version++;
     detach();
     if (!picker.value) {
-      el("State").textContent = "Abra o jogo e clique em Reconectar";
+      el("State").textContent = "Abra o jogo e clique em Atualizar";
       return;
     }
     el("State").textContent = "Conectando…";
@@ -136,44 +133,7 @@
       schedule();
     }
   }
-  /** @param {boolean} [automatic] Mantém a aba escolhida nas tentativas automáticas. */
-  async function refresh(automatic = false) {
-    if (!automatic) attempt = 0;
-    const rev = ++version;
-    detach();
-    if (location.hash !== "#debug") return;
-    try {
-      const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
-      if (rev !== version) return;
-      const last = picker.value;
-      const missing = automatic && last && !tabs.some((t) => String(t.id) === last);
-      picker.replaceChildren(...tabs.map((t) => new Option((t.title || "RiftStream") + " · " + t.id, t.id)));
-      waitingForChoice = Boolean(missing);
-      if (missing) {
-        picker.prepend(new Option("Aba anterior fechada", ""));
-        picker.value = "";
-        el("State").textContent = "Escolha uma aba ou clique em Reconectar";
-        return;
-      }
-      if (!tabs.length) {
-        picker.append(new Option("Nenhuma aba disponível", ""));
-        schedule();
-        return;
-      } else
-        picker.value = String(
-          tabs.find((t) => String(t.id) === last)?.id ?? tabs.find((t) => t.active)?.id ?? tabs[0].id
-        );
-      connect();
-    } catch {
-      if (rev === version) schedule();
-    }
-  }
-  picker.onchange = () => {
-    waitingForChoice = false;
-    attempt = 0;
-    connect();
-  };
-  el("Reconnect").onclick = () => void refresh();
+  window.RiftConsole = { connect, detach };
   el("Search").oninput = el("Level").onchange = update;
   el("Pause").onclick = () => {
     paused = paused ? null : rows.slice();
@@ -205,19 +165,19 @@
   window.RiftStreamStorage.onChanged((changes) => {
     if (changes.debug) update();
   });
-  window.addEventListener("hashchange", () => void refresh());
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) cancelRetry();
-    else if (!disposed && !connected && location.hash === "#debug" && !waitingForChoice) void refresh(true);
+    else if (!disposed && !connected && location.hash === "#debug" && picker.value)
+      void window.RiftGameBar.reload(false);
   });
   window.addEventListener("pagehide", () => {
     disposed = true;
-    version++;
+
     detach();
   });
   window.addEventListener("pageshow", (e) => {
     disposed = false;
-    if (e.persisted) void refresh(true);
+    if (e.persisted) void window.RiftGameBar.reload(false);
   });
-  void refresh();
 })();

@@ -19,15 +19,32 @@
     const now = Date.now();
     if (immediate || (enabled && !(job.next > now))) {
       const freshUntil = job === character && state.lastCharacterSnapshot ? state.lastUpdate + job.period : 0;
-      if (freshUntil > now) job.next = freshUntil;
-      else {
+      if (freshUntil > now) {
+        job.next = freshUntil;
+        window.RiftStreamContentMain?.avoided?.("POLL_CHARACTER");
+      } else {
         logInfo(
           "Verificando atualização",
           job.kind,
           document.hidden ? "oculta" : isPageUnfocusedOrHidden() ? "sem foco" : "focada"
         );
         polls.request(job.kind, job.next && !immediate ? Math.max(0, now - job.next) : undefined);
-        job.next = now + job.period;
+        const quiet =
+          job === character &&
+          state.lastCharacterSnapshot &&
+          state.options?.monitor &&
+          ![
+            state.autoFuse,
+            state.autoEnhance,
+            state.autoGemCombine,
+            state.autoSupremeGems,
+            state.autoPrismaticGems,
+            state.autoStatLevelUp,
+            state.options.recycle,
+            state.options.autoCraft,
+            state.options.autoAlchemyLevel
+          ].some(Boolean);
+        job.next = now + (quiet ? 60000 : job.period);
       }
     }
     if (enabled)
@@ -40,6 +57,8 @@
     const enabled = active && !frozen;
     const background = enabled && document.hidden;
     const need = polls.usesCharacter();
+    if (Object.keys(changes).length && need)
+      character.next = Math.min(character.next || 0, Date.now() + character.period);
     if (!active || !need) character.next = 0;
     if (!active || state.switching) missions.next = 0;
     schedule(character, enabled && need, enabled && need && !!changes.masterEnabled);

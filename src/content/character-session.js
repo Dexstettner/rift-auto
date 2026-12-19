@@ -15,6 +15,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     state.lastUpdate = 0;
     cancel(reason);
     window.RiftWorkshop?.reset();
+    window.RiftPlan?.invalidate?.();
     window.RiftDuels?.reset();
     window.RiftPresenceTab?.reset();
     window.RiftControl?.publish();

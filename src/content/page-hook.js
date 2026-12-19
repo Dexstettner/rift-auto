@@ -29,6 +29,36 @@
     };
   }
 
+  /** @param {string} path Caminho da API. @param {string} method Método original.
+   * @returns {Function} Finaliza a amostra sem transmitir URLs, IDs ou corpos. */
+  function measureNative(path, method) {
+    const start = Date.now(),
+      verb = method.toUpperCase(),
+      visibility = globalThis.document?.hidden
+        ? "hidden"
+        : globalThis.document?.hasFocus?.()
+          ? "focused"
+          : "blurred";
+    const command = Object.values(globalThis.RiftRoutes.commands).find(
+      (c) => c.method === verb && c.path === path
+    );
+    const op = command?.op === "REFRESH" ? "POLL_CHARACTER" : (command?.metric ?? "OTHER");
+    const preset = verb !== "GET" && /^\/api\/me\/presets(?:\/|$)/.test(path);
+    const key = preset ? String(sequence) : "";
+    const notify = (pending) =>
+      window.postMessage({ type: "RIFTSTREAM_PRESETS_CHANGED", key, pending }, window.location.origin);
+    if (preset) notify(true);
+    return (status) => {
+      if (preset) notify(false);
+      window.postMessage(
+        {
+          type: "RIFTSTREAM_SAMPLE",
+          event: { op, status, source: "game", visibility, ms: Math.max(0, Date.now() - start) }
+        },
+        window.location.origin
+      );
+    };
+  }
   const originalFetch = window.fetch;
   const originalXhrOpen = XMLHttpRequest.prototype.open;
   const originalXhrSend = XMLHttpRequest.prototype.send;
@@ -544,6 +574,12 @@
           type: "RIFTSTREAM_CALL_RECORDED",
           event: {
             op,
+            source: "bot",
+            visibility: globalThis.document?.hidden
+              ? "hidden"
+              : globalThis.document?.hasFocus?.()
+                ? "focused"
+                : "blurred",
             ...timing,
             status: result.status,
             ms: Math.max(0, Date.now() - start),
@@ -624,6 +660,12 @@
       void mode.then((gamble) => {
         const roll = gamble === true;
         const event = {
+          source: "game",
+          visibility: globalThis.document?.hidden
+            ? "hidden"
+            : globalThis.document?.hasFocus?.()
+              ? "focused"
+              : "blurred",
           op: roll ? "UNSOCKET_ROLL" : "UNSOCKET",
           status,
           ms,
@@ -652,7 +694,7 @@
         raw = null;
       }
     }
-    const removal = observeRemoval(path, method, raw);
+    const removal = observeRemoval(path, method, raw) ?? measureNative(path, method);
     let response, body;
     try {
       response = await originalFetch.apply(this, args);
@@ -705,7 +747,7 @@
     if (!info) return originalXhrSend.call(this, body);
     const { path, method } = info;
     const req = beginRequest(path, method, true);
-    const removal = observeRemoval(path, method, body);
+    const removal = observeRemoval(path, method, body) ?? measureNative(path, method);
     const finish = () => {
       endRequest(req);
       if (this.status === 401 && req.epoch === currentEpoch) suspendSession();

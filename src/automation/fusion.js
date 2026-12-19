@@ -174,6 +174,7 @@
             );
           }
         );
+        if (result && ctx.isEpochCurrent(epoch)) window.RiftPlan.invalidate?.(result.ok ? result.body : null);
         if (!result || result.aborted || !ctx.isEpochCurrent(epoch)) break;
         if (!result.ok) {
           noteRejection(batch, result.status);

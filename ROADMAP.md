@@ -32,9 +32,10 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.2.6 — Desempenho
 
-- [ ] Medir volume por rota antes e depois. Invalidar presets quando mudarem, revalidar periodicamente e impedir consumo com proteção incerta.
-- [ ] Reutilizar regras e resultados confirmados de forja. Ajustar consultas de personagem e alquimia conforme atividade e recursos.
-- [ ] Medir chamadas evitadas, requests por minuto, média, mediana, p95, espera acumulada e erros por horário. Separar jogo e bot, aba visível e oculta.
+- [x] Medir volume por rota antes e depois. Invalidar presets quando mudarem, revalidar periodicamente e impedir consumo com proteção incerta.
+- [x] Reutilizar regras e resultados confirmados de forja. Ajustar consultas de personagem e alquimia conforme atividade e recursos.
+- [x] Medir chamadas evitadas, requests por minuto, média, mediana, p95, espera acumulada e erros por horário. Separar jogo e bot, aba visível e oculta.
+- [x] Unificar o seletor e a atualização no cabeçalho fixo. Carregar Inventário, Duelos e Debug na entrada da seção.
 
 ## 4.3.0 — Configuração
 

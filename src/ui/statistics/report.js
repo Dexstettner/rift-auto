@@ -170,7 +170,7 @@
         ? (now - m.at > 90000 ? "Dados antigos · " : "") +
           "Última leitura da aba do jogo em " +
           new Date(m.at).toLocaleString("pt-BR")
-        : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar personagem em Inventário.");
+        : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar em Inventário.");
     el("debugTime").textContent = el("monitorTime").textContent;
     const stock = el("stockTable"),
       diag = el("diagnosis");
@@ -231,7 +231,7 @@
         ])
       );
   }
-  globalThis.RiftReport = { luck, summarize, cashHours };
+  globalThis.RiftReport = { luck, summarize, cashHours, render };
   window.RiftStreamStorage.onChanged((changes) => {
     if (["riftMonitor", "riftLedger", "advanced", "masterEnabled"].some((k) => changes[k])) void render();
   });

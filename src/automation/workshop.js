@@ -4,6 +4,9 @@
   const { safeDonor } = window.RiftStreamHelpersCore;
   const slots = window.RiftStreamConstants.EQUIPMENT_SLOTS;
   const metrics = { goldSpent: 0, goldReceived: 0 };
+  let preparing,
+    idleKey,
+    reevaluateAt = 0;
   let protection = null,
     validUntil = 0,
     owner,
@@ -26,10 +29,21 @@
   /** Invalida dados ao alterar um preset ou trocar de personagem. */
   function reset() {
     generation++;
+    preparing = null;
+    idleKey = null;
+    reevaluateAt = 0;
     protection = null;
     cursor = 0;
     creating = true;
     nextAlchemy = 0;
+  }
+  const editing = new Map();
+  /** @param {object} change Escrita observada em qualquer aba do jogo. */
+  function presetChange(change) {
+    if (!change?.id) return;
+    reset();
+    if (change.pending) editing.set(change.id, change.at + 30000);
+    else editing.delete(change.id);
   }
   /** @returns {boolean} Presets atuais disponíveis. */
   function ready() {
@@ -67,7 +81,23 @@
   }
   /** Carrega a proteção antes de qualquer consumo. @returns {Promise<void>} */
   async function prepare() {
-    if (ready()) return;
+    for (const [key, until] of editing) if (until <= Date.now()) editing.delete(key);
+    if (editing.size) throw Error("Presets alterados. Aguardando confirmação.");
+    if (ready() || preparing) {
+      window.RiftStreamContentMain?.avoided?.("PRESETS");
+      return preparing;
+    }
+    const task = loadPresets();
+    preparing = task;
+    try {
+      await task;
+    } finally {
+      if (task === preparing) preparing = null;
+    }
+  }
+  /** Confirma classe e geração antes de conceder autorização de consumo. */
+  async function loadPresets() {
+    protection = null;
     const before = generation,
       cls = s.lastCharacterSnapshot?.cls;
     const ids = protectedIds(await request("PRESETS"));
@@ -174,6 +204,19 @@
       if (o.recycle) await prepare();
       if (!active()) return;
       const seq = s.snapshotSeq;
+      const inventory = s.lastCharacterSnapshot;
+      const key = JSON.stringify([
+        o,
+        inventory.cls,
+        o.autoAlchemyLevel ? inventory.gold : null,
+        inventory.fragments,
+        inventory.items?.filter(recyclable).map((i) => i.id)
+      ]);
+      if (key === idleKey && Date.now() < reevaluateAt) {
+        window.RiftStreamContentMain?.avoided?.("ALCHEMY");
+        return;
+      }
+      idleKey = null;
       let a = await request("ALCHEMY");
       if (!active() || seq !== s.snapshotSeq) return;
       for (let i = 0; i < (continuous ? 10 : 1) && active(); i++) {
@@ -205,7 +248,13 @@
           res = await request("RECYCLE_EXECUTE", { itemIds: [item.id] });
           if (!res?.state || !active() || s.lastCharacterSnapshot.items.some((x) => x.id === item.id)) return;
           creating = true;
-        } else return;
+        } else {
+          if (i === 0) {
+            idleKey = key;
+            reevaluateAt = Date.now() + 90000;
+          }
+          return;
+        }
         if (!active() || s.snapshotSeq <= prev || !res.character || s.lastCharacterSnapshot !== res.character)
           return;
         a = res.state;
@@ -261,7 +310,6 @@
         );
         if (!res.ok || !ctx.acceptSnapshot(res.body, epoch, res.seq, res.revision))
           throw Error("Abra Personagem e atualize novamente.");
-        reset();
         await prepare();
         const ch = s.lastCharacterSnapshot;
         const a = await request("ALCHEMY").catch(() => null);
@@ -339,6 +387,7 @@
     automate,
     validate,
     record,
+    presetChange,
     protectedIds,
     recipe,
     allowRecycle,
@@ -351,7 +400,13 @@
       reply({ ready: true, observer: !!s.observer, enabled: s.masterEnabled, expired: s.sessionExpired });
       return;
     }
-    handle(msg).then(reply, (e) => reply({ error: e.message }));
+    handle(msg).then(reply, (e) =>
+      reply({
+        error: e.message,
+        retryRead:
+          msg.action === "refresh" && /operação em curso|Inventário mudou|presets alterados/i.test(e.message)
+      })
+    );
     return true;
   });
 })();

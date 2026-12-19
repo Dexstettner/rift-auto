@@ -46,6 +46,18 @@
     logError("Falha ao salvar estatística após novas tentativas.");
   }
 
+  /** @param {string} op Leitura dispensada pelo cache local. */
+  function avoided(op) {
+    void saveMetric({
+      op,
+      source: "bot",
+      sample: "cache",
+      status: 200,
+      ms: 0,
+      visibility: document.hidden ? "hidden" : "focused"
+    }).catch(() => {});
+  }
+  const pageId = globalThis.crypto?.randomUUID?.() ?? "local";
   const steps = [
     ["autoGemCombine", window.RiftStreamGemsLow.runGemCombineAll],
     ["autoSupremeGems", window.RiftStreamGemsHigh.runSupremeGemsLoop],
@@ -99,7 +111,7 @@
     }
   }
 
-  window.RiftStreamContentMain = { runCharacterCycle };
+  window.RiftStreamContentMain = { runCharacterCycle, avoided };
 
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
@@ -110,6 +122,19 @@
     }
     if (msg.type === "RIFTSTREAM_DEBUG_LOG") {
       window.RiftDebugLog.hook(msg);
+      return;
+    }
+    if (msg.type === "RIFTSTREAM_SAMPLE") {
+      void saveMetric({ ...msg.event, source: "game", sample: "native" }).catch(() => {});
+      return;
+    }
+    if (msg.type === "RIFTSTREAM_PRESETS_CHANGED") {
+      if (!/^\d{1,16}$/.test(msg.key) || typeof msg.pending !== "boolean") return;
+      const change = { id: pageId + "-" + msg.key, pending: msg.pending, at: Date.now() };
+      window.RiftWorkshop.presetChange(change);
+      void window.RiftStreamStorage.set({ riftPresetChange: change }).catch(() =>
+        logError("Sincronização de presets indisponível.")
+      );
       return;
     }
     if (msg.type === "RIFTSTREAM_CALL_RECORDED") {
@@ -131,6 +156,7 @@
     }
     if (msg.type === "RIFTSTREAM_INVENTORY_INVALIDATED" && isEpochCurrent(msg.epoch)) {
       window.RiftWorkshop.reset();
+      window.RiftPlan.invalidate();
       botCtx.invalidateSnapshot();
       return;
     }

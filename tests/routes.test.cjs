@@ -107,7 +107,7 @@ test("XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API ofic
   x.send();
   assert.deepEqual(
     events.map((m) => m.type),
-    ["RIFTSTREAM_MISSIONS_FETCHED"]
+    ["RIFTSTREAM_SAMPLE", "RIFTSTREAM_MISSIONS_FETCHED"]
   );
   for (let i = 0; i < 2; i++) {
     x.open("GET", url);
@@ -115,6 +115,12 @@ test("XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API ofic
   }
   assert.deepEqual(
     events.map((m) => m.type),
-    ["RIFTSTREAM_MISSIONS_FETCHED", "RIFTSTREAM_UNAUTHORIZED_401"]
+    [
+      "RIFTSTREAM_SAMPLE",
+      "RIFTSTREAM_MISSIONS_FETCHED",
+      "RIFTSTREAM_UNAUTHORIZED_401",
+      "RIFTSTREAM_SAMPLE",
+      "RIFTSTREAM_SAMPLE"
+    ]
   );
 });

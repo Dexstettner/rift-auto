@@ -34,15 +34,23 @@ O bot aguarda a volta da rede e aplica intervalos crescentes em falhas temporár
 
 ## Atalhos nas configurações
 
+O cabeçalho fixo mantém a aba selecionada ao navegar. Inventário e alquimia, Duelos e Debug carregam automaticamente ao abrir. **Atualizar** repete a leitura da seção atual e atualiza a lista de abas. A seleção não transfere o controle das automações. Se houver várias abas, a principal é a primeira escolha. Se a selecionada fechar, escolha outra explicitamente.
+
 Use a busca acima do menu. A pesquisa ignora acentos. Use as setas para escolher e Enter para abrir o resultado. A busca não ativa a opção.
 
 Nas reservas de ouro e fragmentos e nos limites de recursos, digite um inteiro ou use K (mil), M (milhão) e B (bilhão). Exemplo: `1,5M` equivale a `1500000`. Clique para editar o número inteiro. Valores inválidos mantêm a preferência anterior. Nos totais do fluxo de ouro, passe o mouse para conferir o valor exato.
 
 ## Debug
 
-Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra ou clique em **Reconectar**.
+Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra no cabeçalho.
 
 Cada aba guarda em memória até 300 mensagens do bot e do hook. Recarregar ou fechar a aba apaga o registro. **Pausar visualização** mantém a coleta ativa. **Copiar** inclui apenas as mensagens visíveis e **Limpar** apaga todo o registro da aba selecionada. Confira o texto antes de compartilhá-lo.
+
+## Desempenho da API
+
+Em **Estatísticas → Desempenho da API**, escolha o período, a origem e a visibilidade. O painel usa toda a janela selecionada e compara as duas metades por rota. Os dados de origem e as consultas evitadas começam na 4.2.6. O histórico anterior continua nas estatísticas usuais. A espera somada pode incluir chamadas simultâneas.
+
+Presets são compartilhados entre consultas concorrentes na mesma aba, expiram em um minuto e são invalidados durante edições. A forja reutiliza regras por até 30 minutos e histórico por até 15 segundos. Uma tentativa invalida o histórico anterior. A alquimia ociosa reavalia em até 90 segundos ou antes se detectar mudança nos recursos observados. Com apenas o monitor ativo, as leituras de apoio do personagem podem passar de 20 para 60 segundos.
 
 ## Missões
 
@@ -58,7 +66,7 @@ Para criar automaticamente, escolha os tipos e raridades de saída, defina a res
 
 ## Duelos
 
-Com o jogo aberto e o bot ligado, entre em **Duelos** e clique em **Atualizar arena**. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
+Com o jogo aberto e o bot ligado, entre em **Duelos**. O painel consulta a arena ao abrir. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
 
 A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a sessão estiver ativa. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A tabela e o gráfico usam o histórico que o servidor disponibiliza.
 
