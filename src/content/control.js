@@ -241,7 +241,12 @@
       const { state: s, botCtx: ctx } = window.RiftStreamContentState;
       const rows = inventory(s, ctx);
       void window.RiftStreamStorage.set({
-        riftMonitor: { at: Date.now(), rows, entries: diagnose(s, ctx, rows) }
+        riftMonitor: {
+          at: Date.now(),
+          missionResetAt: s.missionResetAt || 0,
+          rows,
+          entries: diagnose(s, ctx, rows)
+        }
       }).catch(() => {});
     } catch (e) {
       window.RiftStreamContentState.logError("Diagnóstico indisponível", e.message);

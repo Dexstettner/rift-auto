@@ -294,7 +294,7 @@ input[type="range"] {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-#advanced input[type="number"] {
+#advanced :is(input[type="number"], input.amount) {
   width: 105px;
 }
 .scroll-spacing {
@@ -424,7 +424,7 @@ button {
   font: inherit;
   accent-color: #629cff;
 }
-#advanced input[type="number"] {
+#advanced :is(input[type="number"], input.amount) {
   padding: 6px;
   border-radius: 6px;
   background: var(--bg);
@@ -1185,13 +1185,13 @@ header {
   gap: 14px;
   margin: 16px 0;
 }
-#advanced .budget-grid label:has(input[type="number"]),
+#advanced .budget-grid label:has(:is(input[type="number"], input.amount)),
 #advanced .budget-grid label:has(select) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-#advanced .budget-grid label :is(input[type="number"], select) {
+#advanced .budget-grid label :is(:is(input[type="number"], input.amount), select) {
   width: 100%;
   margin: 0;
 }
@@ -1208,7 +1208,7 @@ header {
   justify-content: space-between;
   gap: 8px;
 }
-.budget-grid input[type="number"] {
+.budget-grid :is(input[type="number"], input.amount) {
   width: 120px;
 }
 .cash strong {
@@ -1494,7 +1494,7 @@ header {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-#labOptions input[type="number"] {
+#labOptions :is(input[type="number"], input.amount) {
   max-width: 106px;
 }
 @media (max-width: 850px) {
@@ -1587,7 +1587,7 @@ header {
   color: var(--muted);
   padding: 6px 0;
 }
-#labOptions input[type="number"] {
+#labOptions :is(input[type="number"], input.amount) {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
@@ -1605,7 +1605,7 @@ header {
 #labOptions .lab-limits .explain {
   margin-bottom: 10px;
 }
-#labOptions .lab-limits :is(input[type="number"], select) {
+#labOptions .lab-limits :is(:is(input[type="number"], input.amount), select) {
   width: 100%;
   max-width: none;
   height: 40px;
@@ -1895,4 +1895,62 @@ header {
   #debug .log-tabs :is(input, select) {
     flex-basis: 100%;
   }
+}
+#settingFinder {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 8px;
+  z-index: 5;
+}
+#settingQuery {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  background: #101723;
+  border: 1px solid #384862;
+  border-radius: 9px;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 14px;
+}
+#settingResults {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(330px, 85vw);
+  max-height: 54vh;
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid #384862;
+  background: #161f2e;
+  box-shadow: 0 10px 28px #0007;
+  border-radius: 10px;
+}
+#settingResults button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  white-space: normal;
+}
+#settingResults small {
+  display: block;
+  color: #b3c2d7;
+  margin-top: 3px;
+}
+#settingResults button:is(:hover, :focus) {
+  background: #294360;
+}
+.foundSetting {
+  outline: 2px solid #73bfff !important;
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+.resetClock {
+  color: #99d4ff;
+  font-variant-numeric: tabular-nums;
 }

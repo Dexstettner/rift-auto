@@ -14,6 +14,17 @@
     </header>
     <div class="layout">
       <nav aria-label="Configurações">
+        <div id="settingFinder" role="search">
+          <input
+            type="search"
+            id="settingQuery"
+            aria-label="Buscar configurações"
+            aria-controls="settingResults"
+            placeholder="Buscar configurações"
+            autocomplete="off"
+          />
+          <div id="settingResults" hidden></div>
+        </div>
         <a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a
         ><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a
         ><a href="#duelos">Duelos</a><a href="#monitor">Monitor e finanças</a
@@ -175,6 +186,7 @@
 
           <div class="card">
             <strong>Missões diárias e semanais</strong>
+            <p class="resetClock"></p>
             <p>
               Com o bot ligado, as recompensas são resgatadas automaticamente. Após o último resgate, o bot
               aguarda a próxima renovação diária informada pelo jogo.
@@ -463,6 +475,10 @@
         </section>
         <section id="estrategias">
           <h2>Orçamento e estratégias</h2>
+          <p>
+            Nos limites de recursos e na reserva de ouro, use números inteiros ou abreviações como 500K, 1,5M
+            e 2B. Clique no valor para ver o número completo.
+          </p>
           <div id="advanced">
             <div class="card">
               <h3>Modo conservador</h3>
@@ -1842,6 +1858,7 @@
         <section id="monitor" hidden>
           <h2>Monitor e finanças</h2>
           <p id="monitorTime"></p>
+          <p class="resetClock"></p>
           <div class="card">
             <h3>Inventário</h3>
             <p>
@@ -2031,6 +2048,7 @@
           <div class="card">
             <h3>Diagnóstico das automações</h3>
             <p id="debugTime"></p>
+            <p class="resetClock"></p>
             <div id="diagnosis"></div>
           </div>
           <div class="card">
@@ -2150,6 +2168,7 @@
     <script src="helpers-core.js"></script>
     <script src="storage.js"></script>
     <script src="settings.js"></script>
+    <script src="amounts.js"></script>
     <script src="options.js"></script>
     <script src="game-connection.js"></script>
     <script src="inventory-view.js"></script>
@@ -2173,5 +2192,7 @@
     <script src="debug-panel.js"></script>
     <script src="local-summary.js"></script>
     <script src="navigation.js"></script>
+    <script src="setting-search.js"></script>
+    <script src="mission-clock.js"></script>
   </body>
 </html>

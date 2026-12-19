@@ -10,6 +10,23 @@
     paused = null,
     connected = false,
     frame = 0;
+  let retry = 0,
+    attempt = 0,
+    waitingForChoice = false,
+    disposed = false;
+  /** Cancela a tentativa agendada ao trocar de aba, sair do painel ou receber dados. */
+  function cancelRetry() {
+    clearTimeout(retry);
+    retry = 0;
+  }
+  /** Repete somente a conexão local, com intervalo crescente e sem trocar o documento escolhido. */
+  function schedule() {
+    cancelRetry();
+    if (disposed || location.hash !== "#debug" || document.hidden) return;
+    const delay = Math.min(30, 2 ** Math.min(attempt++, 5));
+    el("State").textContent = "Reconectando em " + delay + " s";
+    retry = setTimeout(() => void refresh(true), delay * 1000);
+  }
   const time = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const prefix = (r) => time.format(r.at) + " [" + r.source + "] " + (r.level === "error" ? "ERRO" : "INFO");
   /** @returns {object[]} Mensagens visíveis após busca e filtro. */
@@ -64,6 +81,7 @@
   }
   /** Encerra a conexão anterior e descarta os dados da aba selecionada. */
   function detach() {
+    cancelRetry();
     const old = port;
     port = null;
     old?.disconnect();
@@ -76,6 +94,7 @@
   }
   /** Conecta o painel apenas ao documento principal da aba escolhida. */
   function connect() {
+    version++;
     detach();
     if (!picker.value) {
       el("State").textContent = "Abra o jogo e clique em Reconectar";
@@ -90,10 +109,18 @@
         if (port !== channel) return;
         port = null;
         detach();
-        el("State").textContent = "Recarregue o jogo e reconecte";
+        schedule();
       });
+      retry = setTimeout(() => {
+        if (port === channel && !connected) {
+          detach();
+          schedule();
+        }
+      }, 5000);
       channel.onMessage.addListener((msg) => {
         if (channel !== port) return;
+        cancelRetry();
+        attempt = 0;
         connected = true;
         if (Array.isArray(msg.entries)) {
           rows = msg.entries;
@@ -105,11 +132,13 @@
         if (!paused) update();
       });
     } catch {
-      el("State").textContent = "Conexão indisponível";
+      detach();
+      schedule();
     }
   }
-  /** Atualiza o seletor ao abrir Debug ou solicitar reconexão. */
-  async function refresh() {
+  /** @param {boolean} [automatic] Mantém a aba escolhida nas tentativas automáticas. */
+  async function refresh(automatic = false) {
+    if (!automatic) attempt = 0;
     const rev = ++version;
     detach();
     if (location.hash !== "#debug") return;
@@ -117,19 +146,34 @@
       const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
       if (rev !== version) return;
       const last = picker.value;
+      const missing = automatic && last && !tabs.some((t) => String(t.id) === last);
       picker.replaceChildren(...tabs.map((t) => new Option((t.title || "RiftStream") + " · " + t.id, t.id)));
-      if (!tabs.length) picker.append(new Option("Nenhuma aba disponível", ""));
-      else
+      waitingForChoice = Boolean(missing);
+      if (missing) {
+        picker.prepend(new Option("Aba anterior fechada", ""));
+        picker.value = "";
+        el("State").textContent = "Escolha uma aba ou clique em Reconectar";
+        return;
+      }
+      if (!tabs.length) {
+        picker.append(new Option("Nenhuma aba disponível", ""));
+        schedule();
+        return;
+      } else
         picker.value = String(
           tabs.find((t) => String(t.id) === last)?.id ?? tabs.find((t) => t.active)?.id ?? tabs[0].id
         );
       connect();
     } catch {
-      el("State").textContent = "Não foi possível listar as abas.";
+      if (rev === version) schedule();
     }
   }
-  picker.onchange = connect;
-  el("Reconnect").onclick = refresh;
+  picker.onchange = () => {
+    waitingForChoice = false;
+    attempt = 0;
+    connect();
+  };
+  el("Reconnect").onclick = () => void refresh();
   el("Search").oninput = el("Level").onchange = update;
   el("Pause").onclick = () => {
     paused = paused ? null : rows.slice();
@@ -142,6 +186,7 @@
       el("Feedback").textContent = "";
     } catch {
       detach();
+      schedule();
     }
   };
   el("Copy").onclick = async () => {
@@ -160,13 +205,19 @@
   window.RiftStreamStorage.onChanged((changes) => {
     if (changes.debug) update();
   });
-  window.addEventListener("hashchange", refresh);
+  window.addEventListener("hashchange", () => void refresh());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelRetry();
+    else if (!disposed && !connected && location.hash === "#debug" && !waitingForChoice) void refresh(true);
+  });
   window.addEventListener("pagehide", () => {
+    disposed = true;
     version++;
     detach();
   });
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted) void refresh();
+    disposed = false;
+    if (e.persisted) void refresh(true);
   });
   void refresh();
 })();

@@ -27,6 +27,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
   function handleUnauthorized401() {
     if (state.sessionExpired) return;
     state.sessionExpired = true;
+    state.missionResetAt = 0;
     state.characterEpoch++;
     state.switching = false;
     reset("Sessão expirada.");
@@ -59,6 +60,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     state.characterEpoch = nextEpoch;
     state.switching = true;
     state.snapshotSeq = -1;
+    state.missionResetAt = 0;
     state.missionsResumeAt = 0;
     state.missionReceipts = null;
     window.RiftStreamContentPolling?.applyBackgroundPollingState();

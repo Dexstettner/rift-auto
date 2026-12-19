@@ -1,3 +1,11 @@
+# Rift Auto 4.2.4
+
+- Busque pelo nome da configuração, mesmo sem acentos, e abra a seção com o resultado destacado.
+- Use K, M e B nas reservas e limites de recursos. Os totais do fluxo de ouro exibem o valor exato ao passar o mouse.
+- O console Debug tenta se reconectar à mesma aba após uma recarga.
+- Acompanhe o tempo até a renovação diária das missões em Geral, Monitor e finanças e Debug.
+- Consulte o planejamento em [ROADMAP.md](ROADMAP.md).
+
 # Rift Auto 4.2.3
 
 - A aba **Debug** reúne o modo DEBUG, a conferência de dados locais e o diagnóstico das automações.

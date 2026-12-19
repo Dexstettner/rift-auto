@@ -197,9 +197,19 @@
       income = sum("income"),
       spent = sum("spent");
     el("cashTotals").replaceChildren(
-      ...["Recebido", "Consumido", "Saldo líquido"].map((s, i) =>
-        node("strong", s + " · " + fmt([income, spent, income - spent][i]))
-      )
+      ...["Recebido", "Consumido", "Saldo líquido"].map((s, i) => {
+        const total = [income, spent, income - spent][i];
+        const compact = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+        const unit = [
+          [1e9, "B"],
+          [1e6, "M"],
+          [1e3, "K"]
+        ].find(([scale]) => Math.abs(total) >= scale);
+        const text = unit ? compact.format(total / unit[0]) + unit[1] : fmt(total);
+        const label = node("strong", s + " · " + text);
+        label.title = fmt(total);
+        return label;
+      })
     );
     const cash = el("cashTable");
     cash.replaceChildren();

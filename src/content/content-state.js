@@ -12,6 +12,7 @@
     switching: false,
     snapshotSeq: -1,
     missionsResumeAt: 0,
+    missionResetAt: 0,
     missionReceipts: null,
     snapshotRevision: undefined,
     lastCharacterSnapshot: null

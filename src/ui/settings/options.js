@@ -7,7 +7,55 @@
     const key = input.dataset.pref;
     if (input.type === "checkbox") input.checked = options[key] === true;
     else input.value = options[key] ?? input.value;
+    const amount = [
+      "reserve",
+      "cap_gold",
+      "cap_items",
+      "cap_gems",
+      "cap_scrolls",
+      "fragmentReserve"
+    ].includes(key);
+    const max = Number(input.max);
+    const saved = () => Number(options[key] ?? input.defaultValue);
+    const show = () => {
+      input.value = window.RiftAmounts.format(saved());
+      input.title = saved().toLocaleString("pt-BR");
+    };
+    if (amount) {
+      input.type = "text";
+      input.classList.add("amount");
+      input.maxLength = 24;
+      show();
+      input.onfocus = () => {
+        input.value = String(saved());
+        input.select();
+      };
+      input.onblur = show;
+      input.onkeydown = (event) => {
+        if (event.key === "Enter") input.blur();
+        if (event.key === "Escape") {
+          show();
+          input.blur();
+        }
+      };
+    }
     input.onchange = async () => {
+      if (amount) {
+        const value = window.RiftAmounts.parse(input.value, max);
+        if (value === null) {
+          show();
+          window.alert(
+            "Valor inválido. Use um inteiro entre 0 e " +
+              max.toLocaleString("pt-BR") +
+              " ou uma abreviação como 5K. O valor anterior foi mantido."
+          );
+          return;
+        }
+        options[key] = value;
+        show();
+        await storage.set({ advanced: options });
+        return;
+      }
       if (
         ["recycle", "autoCraft", "continuousRecycle"].includes(key) &&
         input.checked &&

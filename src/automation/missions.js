@@ -78,6 +78,10 @@
         if (stamp && resetAt && stamp !== resetAt) return;
         resetAt = stamp || resetAt;
         if (resetAt && resetAt <= Date.now()) return;
+        if (resetAt && state.missionResetAt !== resetAt) {
+          ctx.setState({ missionResetAt: resetAt });
+          window.RiftControl?.publish();
+        }
         const mark = (m) => (m && confirmed.has(key(m)) ? { ...m, done: true, claimed: true } : m);
         const current = { daily: missions.daily.map(mark), weekly: missions.weekly.map(mark) };
         if (allMissionsClaimed(current)) {

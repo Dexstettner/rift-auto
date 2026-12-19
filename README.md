@@ -24,13 +24,21 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Atalhos nas configurações
+
+Use a busca acima do menu. A pesquisa ignora acentos. Use as setas para escolher e Enter para abrir o resultado. A busca não ativa a opção.
+
+Nas reservas de ouro e fragmentos e nos limites de recursos, digite um inteiro ou use K (mil), M (milhão) e B (bilhão). Exemplo: `1,5M` equivale a `1500000`. Clique para editar o número inteiro. Valores inválidos mantêm a preferência anterior. Nos totais do fluxo de ouro, passe o mouse para conferir o valor exato.
+
 ## Debug
 
-Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Se recarregar o jogo, clique em **Reconectar**.
+Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra ou clique em **Reconectar**.
 
 Cada aba guarda em memória até 300 mensagens do bot e do hook. Recarregar ou fechar a aba apaga o registro. **Pausar visualização** mantém a coleta ativa. **Copiar** inclui apenas as mensagens visíveis e **Limpar** apaga todo o registro da aba selecionada. Confira o texto antes de compartilhá-lo.
 
 ## Missões
+
+Em **Geral**, **Monitor e finanças** e **Debug**, o contador usa a última renovação diária informada pelo jogo. Quando o prazo termina, aguarda nova leitura sem inventar um horário.
 
 Com o bot ligado, as recompensas diárias e semanais são resgatadas automaticamente. A extensão acompanha as respostas de `/missions` e reaproveita os dados de `/claim`. Na aba oculta, consulta as missões a cada dez minutos. Após todos os resgates, aguarda o horário de `dailyResetsAt` informado pelo jogo.
 
@@ -53,6 +61,8 @@ Pause o bot. Em **Sobre e atualizações**, clique em **Verificar agora**. Para 
 No Chrome e Opera GX, use **Atualizar agora** e autorize a pasta instalada. No Firefox, carregue o novo ZIP manualmente. Recarregue o jogo antes de retomar.
 
 [Histórico de alterações](CHANGELOG.md)
+
+[Planejamento das próximas versões](ROADMAP.md)
 
 ## Desenvolvimento
 
