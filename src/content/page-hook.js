@@ -40,7 +40,13 @@
    * @returns {void}
    */
   function logDebug(...args) {
-    if (debug) console.log("[RiftStream Hook]", ...args);
+    if (debug) {
+      console.log("[RiftStream Hook]", ...args);
+      window.postMessage(
+        { type: "RIFTSTREAM_DEBUG_LOG", level: "info", text: args[0] },
+        window.location.origin
+      );
+    }
   }
 
   /**
@@ -49,7 +55,13 @@
    * @returns {void}
    */
   function logError(...args) {
-    if (debug) console.error("[RiftStream Hook]", ...args);
+    if (debug) {
+      console.error("[RiftStream Hook]", ...args);
+      window.postMessage(
+        { type: "RIFTSTREAM_DEBUG_LOG", level: "error", text: args[0] },
+        window.location.origin
+      );
+    }
   }
 
   /**
@@ -91,7 +103,7 @@
         : null);
     if (auth && auth.trim()) {
       capturedAuthHeader = "Bearer " + auth.replace(/^Bearer\s+/i, "").trim();
-      logDebug("Authorization capturado.");
+      logDebug("Autenticação capturada.");
     }
   }
 

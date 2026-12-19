@@ -17,7 +17,7 @@
         <a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a
         ><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a
         ><a href="#duelos">Duelos</a><a href="#monitor">Monitor e finanças</a
-        ><a href="#estatisticas">Estatísticas</a
+        ><a href="#estatisticas">Estatísticas</a><a href="#debug">Debug</a
         ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
       </nav>
       <main>
@@ -179,22 +179,6 @@
               Com o bot ligado, as recompensas são resgatadas automaticamente. Após o último resgate, o bot
               aguarda a próxima renovação diária informada pelo jogo.
             </p>
-          </div>
-
-          <div class="card">
-            <label class="toggle-row">
-              <span class="label-with-info">
-                <span>Modo DEBUG (logs no console)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Exibe no DevTools Console os eventos interceptados, decisões do bot e respostas das
-                    requisições.</span
-                  >
-                </span>
-              </span>
-              <input type="checkbox" id="debugToggle" />
-            </label>
           </div>
         </section>
         <section id="forja">
@@ -1867,10 +1851,6 @@
             <div id="stockTable"></div>
           </div>
           <div class="card">
-            <h3>Diagnóstico das automações</h3>
-            <div id="diagnosis"></div>
-          </div>
-          <div class="card">
             <h3>Fluxo de ouro · últimas 24 horas</h3>
             <p>
               Variações líquidas entre leituras válidas. Ganhos e despesas simultâneos podem se compensar.
@@ -1998,6 +1978,75 @@
             </div>
           </div>
         </section>
+        <section id="debug" hidden>
+          <h2>Debug</h2>
+          <div class="card">
+            <label class="toggle-row">
+              <span class="label-with-info">
+                <span>Modo DEBUG (logs no console)</span>
+                <span class="info-wrap" tabindex="0">
+                  <i class="info-icon" aria-hidden="true">i</i>
+                  <span class="tooltip-box align-left"
+                    >Exibe no DevTools Console os eventos interceptados, decisões do bot e respostas das
+                    requisições.</span
+                  >
+                </span>
+              </span>
+              <input type="checkbox" id="debugToggle" />
+            </label>
+          </div>
+          <div class="card">
+            <div class="log-top">
+              <h3>Console do bot</h3>
+              <span id="logState" role="status">Aguardando conexão</span>
+            </div>
+            <p>Últimas 300 mensagens da aba do jogo. Recarregar ou fechar a aba apaga o registro.</p>
+            <div class="log-tabs">
+              <select id="logTab" aria-label="Aba do jogo"></select
+              ><button type="button" id="logReconnect">Reconectar</button>
+            </div>
+            <div class="log-tabs">
+              <input
+                id="logSearch"
+                type="search"
+                aria-label="Buscar mensagens"
+                placeholder="Buscar mensagens"
+              /><select id="logLevel" aria-label="Filtrar por nível">
+                <option value="all">Todos os níveis</option>
+                <option value="info">Informações</option>
+                <option value="error">Erros</option>
+              </select>
+            </div>
+            <div id="logLines" role="log" aria-label="Mensagens do bot" aria-live="off" tabindex="0"></div>
+            <div class="log-top">
+              <span id="logCount"></span>
+              <div class="updateActions">
+                <button id="logPause" type="button">Pausar visualização</button>
+                <button id="logCopy" type="button">Copiar</button>
+                <button id="logClear" type="button">Limpar</button>
+              </div>
+            </div>
+            <output id="logFeedback" role="status"></output>
+          </div>
+          <div class="card">
+            <h3>Diagnóstico das automações</h3>
+            <p id="debugTime"></p>
+            <div id="diagnosis"></div>
+          </div>
+          <div class="card">
+            <strong>Conferir dados locais</strong>
+            <p>
+              Compare as preferências e as chamadas dos últimos 7 dias. O resumo não inclui o interruptor
+              geral, os dados do atualizador ou credenciais.
+            </p>
+            <div class="updateActions">
+              <button type="button" id="inspectData">Gerar resumo</button
+              ><button type="button" id="copyData" hidden>Copiar resumo</button>
+            </div>
+            <output id="localSummary"></output>
+            <p id="copyStatus" role="status"></p>
+          </div>
+        </section>
         <section id="atualizacoes" hidden>
           <h2>Sobre e atualizações</h2>
           <div class="card">
@@ -2063,19 +2112,6 @@
               GitHub, mesmo com o bot pausado. Nenhum dado do jogo é enviado.
             </p>
           </div>
-          <div class="card">
-            <strong>Conferir dados locais</strong>
-            <p>
-              Compare as preferências e as chamadas dos últimos 7 dias. O resumo não inclui o interruptor
-              geral, os dados do atualizador ou credenciais.
-            </p>
-            <div class="updateActions">
-              <button type="button" id="inspectData">Gerar resumo</button
-              ><button type="button" id="copyData" hidden>Copiar resumo</button>
-            </div>
-            <output id="localSummary"></output>
-            <p id="copyStatus" role="status"></p>
-          </div>
           <div class="card" id="localInstall">
             <strong>Instalação na pasta local</strong>
             <p>
@@ -2134,6 +2170,7 @@
     <script src="installer.js"></script>
     <script src="install-panel.js"></script>
     <script src="update-panel.js"></script>
+    <script src="debug-panel.js"></script>
     <script src="local-summary.js"></script>
     <script src="navigation.js"></script>
   </body>

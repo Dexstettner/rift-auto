@@ -1015,6 +1015,7 @@ main {
   align-items: center;
   font-size: 14px;
 }
+#debug button,
 #atualizacoes button,
 #atualizacoes #downloadUpdate {
   padding: 9px 13px;
@@ -1222,11 +1223,13 @@ header {
 .cash strong:nth-child(2) {
   color: #ffbc8e;
 }
+#debug table,
 #monitor table,
 #luckReport table {
   width: 100%;
   border-collapse: collapse;
 }
+#debug :is(td, th),
 #monitor :is(td, th),
 #luckReport :is(td, th) {
   padding: 11px;
@@ -1237,6 +1240,7 @@ header {
 #luckReport td:not(:first-child) {
   font-variant-numeric: tabular-nums;
 }
+#debug .card,
 #monitor .card,
 #luckReport {
   margin-bottom: 18px;
@@ -1800,4 +1804,95 @@ header {
 }
 #arenaClasses:disabled label {
   cursor: default;
+}
+#debug h3 {
+  margin: 0;
+}
+#debug p {
+  margin: 10px 0 14px;
+}
+#debug .log-top,
+#debug .log-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#debug .log-tabs {
+  margin: 10px 0;
+}
+#debug .log-tabs :is(input, select) {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  color: var(--text);
+  font: inherit;
+}
+#debug #logLevel {
+  flex: 0 1 180px;
+}
+#logState,
+#logFeedback,
+#logCount {
+  font-size: 13px;
+  color: var(--muted);
+}
+#debug button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#debug button:not(:disabled):hover {
+  background: #315784;
+}
+#debug #logClear {
+  background: transparent;
+  color: #ffab9d;
+  border-color: #744843;
+}
+#logLines {
+  height: clamp(185px, 32vh, 410px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 8px;
+  background: #0a101a;
+  border: 1px solid var(--border);
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  margin: 12px 0;
+}
+#logLines > div {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  padding: 6px 10px;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff0b;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#logLines > p {
+  color: var(--muted);
+  text-align: center;
+  padding: 30px 10px;
+}
+#logLines .info span {
+  color: #75c5ed;
+}
+#logLines .error {
+  background: #f4716512;
+  color: #ffab9d;
+}
+@media (max-width: 680px) {
+  #logLines > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  #debug .log-tabs :is(input, select) {
+    flex-basis: 100%;
+  }
 }

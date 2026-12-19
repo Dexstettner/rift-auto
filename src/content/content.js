@@ -103,6 +103,10 @@
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
+    if (msg.type === "RIFTSTREAM_DEBUG_LOG") {
+      window.RiftDebugLog.hook(msg);
+      return;
+    }
     if (msg.type === "RIFTSTREAM_CALL_RECORDED") {
       void saveMetric(msg.event).catch(() => logError("Histórico indisponível."));
       return;

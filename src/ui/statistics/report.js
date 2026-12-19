@@ -171,6 +171,7 @@
           "Última leitura da aba do jogo em " +
           new Date(m.at).toLocaleString("pt-BR")
         : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar personagem em Inventário.");
+    el("debugTime").textContent = el("monitorTime").textContent;
     const stock = el("stockTable"),
       diag = el("diagnosis");
     stock.replaceChildren();

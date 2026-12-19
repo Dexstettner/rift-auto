@@ -18,11 +18,17 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 1. Recarregue o jogo e abra **Personagem**.
 2. Marque como favoritos os itens que deseja preservar.
 3. No ícone da extensão, abra **Configurações** e escolha as automações.
-4. Ligue o bot pelo ícone. Confira o inventário, o saldo e os motivos de espera em **Monitor e finanças**.
+4. Ligue o bot pelo ícone. Confira o inventário e o saldo em **Monitor e finanças**. Consulte os motivos de espera em **Debug**.
 
 **O limite da forja indica o resultado máximo.** Com **Raro**, a forja consome apenas itens Comuns e Incomuns. Aprimoramento e reciclagem têm limites próprios.
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
+
+## Debug
+
+Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Se recarregar o jogo, clique em **Reconectar**.
+
+Cada aba guarda em memória até 300 mensagens do bot e do hook. Recarregar ou fechar a aba apaga o registro. **Pausar visualização** mantém a coleta ativa. **Copiar** inclui apenas as mensagens visíveis e **Limpar** apaga todo o registro da aba selecionada. Confira o texto antes de compartilhá-lo.
 
 ## Missões
 

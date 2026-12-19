@@ -32,7 +32,10 @@
    * @returns {void}
    */
   function logInfo(...args) {
-    if (state.debug) console.log("[RiftStream Bot]", ...args);
+    if (state.debug) {
+      console.log("[RiftStream Bot]", ...args);
+      window.RiftDebugLog?.append("Bot", "info", args);
+    }
   }
 
   /**
@@ -41,7 +44,10 @@
    * @returns {void}
    */
   function logError(...args) {
-    if (state.debug) console.error("[RiftStream Bot]", ...args);
+    if (state.debug) {
+      console.error("[RiftStream Bot]", ...args);
+      window.RiftDebugLog?.append("Bot", "error", args);
+    }
   }
 
   const polls = window.createPollManager(state);

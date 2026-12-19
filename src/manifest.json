@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "4.2.2",
+  "version": "4.2.3",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
@@ -47,6 +47,7 @@
         "inventory-tracker.js",
         "request-manager.js",
         "content-state.js",
+        "debug-log.js",
         "presence.js",
         "presence-tab.js",
         "workshop.js",

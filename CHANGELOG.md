@@ -1,3 +1,9 @@
+# Rift Auto 4.2.3
+
+- A aba **Debug** reúne o modo DEBUG, a conferência de dados locais e o diagnóstico das automações.
+- O console exibe mensagens do bot e do hook em tempo real, com horário, origem, busca e filtro por nível.
+- Cada aba do jogo mantém até 300 mensagens em memória. É possível pausar a visualização, copiar o resultado filtrado e limpar o registro.
+
 # Rift Auto 4.2.2
 
 - O resgate de missões passa a funcionar sempre que o bot está ligado. A antiga preferência é ignorada.
