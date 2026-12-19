@@ -353,6 +353,14 @@
     if (s.sessionExpired) throw Error("Sessão expirada. Entre novamente no jogo e recarregue a aba.");
     if (s.observer) throw Error("Aba em observação. Escolha a aba principal em Debug.");
     if (!s.masterEnabled) throw Error("Ligue o bot pelo ícone da extensão.");
+    if (msg.action === "odds") {
+      if (s.switching || msg.epoch !== s.characterEpoch || !s.lastCharacterSnapshot)
+        throw Error("Personagem alterado. Atualize o inventário.");
+      const result = await window.RiftPlan.loadOdds(ctx, msg.epoch, true);
+      if (!result || s.switching || msg.epoch !== s.characterEpoch)
+        throw Error("Consulta interrompida. Use Atualizar.");
+      return result;
+    }
     if (!["refresh", "compare", "organize", "craft", "upgrade"].includes(msg.action))
       throw Error("Ação desconhecida.");
     if (busy || running || s.switching) throw Error("Aguarde a operação em curso.");
@@ -372,8 +380,6 @@
         await prepare();
         const ch = s.lastCharacterSnapshot;
         const a = await request("ALCHEMY").catch(() => null);
-        if (msg.includeOdds && ch === s.lastCharacterSnapshot)
-          await window.RiftPlan.loadOdds(ctx, epoch, true).catch(() => false);
         if (!ch || ch !== s.lastCharacterSnapshot || !ready())
           throw Error("Inventário mudou. Atualize novamente.");
         window.RiftControl?.publish();
@@ -382,7 +388,6 @@
           stock: window.RiftStock?.describe(s, ctx, reserves()),
           occupancy: window.RiftStock?.occupancy(s),
           cheap: s.options?.cheap === true,
-          odds: window.RiftPlan?.forecastOdds?.(),
           limits: Object.fromEntries(
             slots.map((slot) => [slot, window.RiftDecisions?.limit(s, "maxFuseRarity", slot)])
           ),

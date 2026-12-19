@@ -22,7 +22,13 @@
         .slice(0, need);
       const missing = need - available.length,
         base = to < 4 ? 1 : data.odds?.[slot + to];
-      const adjusted = base == null ? null : to < 4 ? 1 : Math.max(0, Math.min(1, base + bonus / 100));
+      const streak = to < 4 ? 0 : (data.bonuses?.[slot + to] ?? null);
+      const adjusted =
+        base == null
+          ? null
+          : to < 4
+            ? 1
+            : Math.max(0, Math.min(1, Math.min(1, base + (streak ?? 0)) + bonus / 100));
       steps.unshift({
         from,
         to,
@@ -33,6 +39,8 @@
         available: available.length,
         base,
         adjusted,
+        streak,
+        scroll: bonus,
         inputs: available.map((i) => ({ itemLevel: i.level }))
       });
       batches = missing;
@@ -66,7 +74,58 @@
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
-  let data;
+  let data, pending, failure;
+  const panel = el("forgeForecast");
+  /** Lê apenas regras e histórico. Trocas de aba e de inventário invalidam respostas tardias. */
+  async function refreshOdds() {
+    if (!panel.open || !data || pending === data) return;
+    const source = data,
+      tab = Number(el("gameTab").value);
+    pending = source;
+    source.odds = source.bonuses = null;
+    source.wikiFailed = source.historyFailed = false;
+    failure = "";
+    plan();
+    try {
+      const response = await window.RiftGameConnection.send(
+        tab,
+        { action: "odds", epoch: source.epoch },
+        30000
+      );
+      if (data !== source || tab !== Number(el("gameTab").value)) return;
+      if (response.error || !response.odds) failure = response.error || "Sem dados de chance. Use Atualizar.";
+      else Object.assign(source, response);
+    } catch {
+      if (data === source) failure = "Falha ao consultar as chances. Use Atualizar.";
+    } finally {
+      if (pending === source) {
+        pending = null;
+        plan();
+      }
+    }
+  }
+  panel.addEventListener("toggle", () => {
+    if (panel.open) void refreshOdds();
+  });
+  /** @param {object} x Etapa. @returns {string} Total por tentativa e parcelas em pontos percentuais. */
+  function breakdown(x) {
+    if (x.to < 4) return "100%";
+    if (pending) return "Consultando…";
+    if (failure || data.wikiFailed) return "Falha na consulta";
+    if (x.base == null) return "Sem regra";
+    const points = (n) => (n > 0 ? "+" : "") + fmt(n) + " p.p.";
+    const history = x.streak == null ? "sem histórico" : "falhas " + points(x.streak * 100);
+    return (
+      pct(x.adjusted) +
+      (x.streak == null ? " (parcial)" : "") +
+      "\nBase " +
+      pct(x.base) +
+      " · " +
+      history +
+      " · pergaminho " +
+      points(x.scroll)
+    );
+  }
   for (const [k, v] of Object.entries(slots)) {
     el("stockSlot").add(new Option(v, k));
     if (k !== "cosmetic") el("planSlot").add(new Option(v, k));
@@ -121,12 +180,27 @@
     const slot = el("planSlot").value,
       target = +el("planTier").value,
       level = el("planLevel");
+    el("oddsStatus").textContent = "";
     if (!level.value || !level.validity.valid) {
       table("planRows", []);
       el("planSummary").textContent = "Informe um nível inteiro positivo.";
       return;
     }
     const { steps, total } = forecast(data, slot, target, +level.value, +el("planScroll").value);
+    const high = steps.filter((x) => x.to >= 4);
+    const notes = [];
+    if (data.wikiFailed) notes.push("Falha ao consultar as regras da forja.");
+    else if (high.some((x) => x.base == null)) notes.push("Chance base ausente nas regras do jogo.");
+    if (high.some((x) => x.base != null && x.streak == null))
+      notes.push(
+        (data.historyFailed ? "Falha ao consultar o histórico." : "Histórico sem dados válidos.") +
+          " Valores parciais incluem apenas base e pergaminho."
+      );
+    el("oddsStatus").textContent = !high.length
+      ? ""
+      : pending
+        ? "Consultando chances…"
+        : failure || notes.join(" ");
     el("planSummary").textContent =
       (target > data.limits?.[slot] ? "Acima do teto configurado · " : "") +
       "Custo estimado de " +
@@ -143,7 +217,7 @@
         x.available,
         x.missing,
         fmt(x.cost),
-        x.base === x.adjusted ? pct(x.base) : pct(x.base) + " → " + pct(x.adjusted)
+        breakdown(x)
       ])
     );
   }
@@ -151,7 +225,8 @@
   for (const id of ["planSlot", "planTier", "planLevel", "planScroll"]) el(id).oninput = plan;
   /** Invalida os dados ao mudar de aba ou concluir uma escrita. */
   function clear() {
-    data = null;
+    data = pending = null;
+    el("oddsStatus").textContent = "";
     el("simOutput").replaceChildren();
     table("stockRows", []);
     table("planRows", []);
@@ -173,7 +248,9 @@
       (o.capacity ? " (" + fmt((100 * o.used) / o.capacity) + "%)" : "") +
       (o.paused ? " · Criação automática pausada" : "");
     filter();
-    plan();
+    failure = "";
+    if (panel.open) void refreshOdds();
+    else plan();
   }
   window.RiftBagView = { render, clear };
 })();

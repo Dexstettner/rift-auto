@@ -90,7 +90,7 @@ Para criar automaticamente, escolha os tipos e raridades de saída, defina a res
 
 Em **Inventário e alquimia**, filtre as peças e confira o destino previsto antes de ativar as automações. As reservas protegem materiais da forja, do aprimoramento e da reciclagem. A comparação com o equipado usa o nível. As melhores peças são ordenadas por raridade e depois por nível.
 
-Abra o simulador e use **Atualizar** para consultar chances. A estimativa supõe sucesso na primeira tentativa de cada lote e usa o nível informado para peças de base ausentes. O pergaminho é hipotético. A simulação não gasta recursos.
+O simulador consulta as chances ao abrir e reutiliza as regras por 30 minutos e o histórico por 15 segundos. Sem histórico válido, o valor parcial considera só a base e o pergaminho. Use **Atualizar** para repetir a leitura. A estimativa supõe sucesso na primeira tentativa de cada lote e usa o nível informado para peças de base ausentes. O pergaminho é hipotético. A simulação não gasta recursos.
 
 Ao atingir o percentual de ocupação configurado, a criação automática pausa e a forja pode ganhar prioridade. Sem capacidade conhecida, um limite ativo também pausa a criação. Não há venda automática.
 

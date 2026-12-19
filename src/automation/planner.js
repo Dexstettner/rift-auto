@@ -46,9 +46,14 @@
         ]
       ];
     if (!Number.isFinite(base) || base < 0 || base > 1) return null;
-    const row = streaks?.items?.find((s) => s.target === target && s.slot === slot);
-    const bonus = Math.min(5, Math.max(0, row?.fails ?? 0)) * (streaks?.step ?? 0.02);
+    const bonus = streakBonus(streaks, target, slot);
     return Number.isFinite(bonus) ? Math.min(1, base + bonus) : null;
+  }
+  /** @param {object} streaks Histórico atual. @param {number} target Destino. @param {string} slot Tipo.
+   * @returns {number} Bônus em fração, limitado a cinco falhas. */
+  function streakBonus(streaks, target, slot) {
+    const row = streaks?.items?.find((s) => s?.target === target && s.slot === slot);
+    return Math.min(5, Math.max(0, row?.fails ?? 0)) * (streaks?.step ?? 0.02);
   }
 
   /** @param {object} state Estado. @returns {object|undefined} Próxima pilha selecionada e acessível. */
@@ -137,32 +142,45 @@
       window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
     return !min || total + 1e-10 >= min;
   }
-  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {boolean} [manual] Leitura solicitada pelo simulador. @returns {Promise<object|false>} Histórico validado da sessão. */
+  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {boolean} [manual] Leitura solicitada pelo simulador. @returns {Promise<object|false>} Histórico da automação ou probabilidades detalhadas do simulador. */
   async function loadOdds(ctx, epoch, manual = false) {
     const s = ctx.getState(),
       seq = s.snapshotSeq,
       o = s.options;
     const rev = generation;
+    const read = async (op) => {
+      if (!manual) return window.RiftAutomation.request(ctx, epoch, op);
+      try {
+        return await window.RiftAutomation.request(ctx, epoch, op, { manual: true });
+      } catch {
+        return { ok: false };
+      }
+    };
+    let wikiFailed = false;
     if (Date.now() >= expires) {
-      const res = await window.RiftAutomation.request(ctx, epoch, "WIKI", manual ? { manual } : {});
+      const res = await read("WIKI");
       if (res.aborted || rev !== generation || !ctx.isEpochCurrent(epoch)) return false;
       if (res.ok) {
         cached = res.body;
         expires = Date.now() + 1800000;
-      } else cached = null;
+      } else {
+        cached = null;
+        wikiFailed = true;
+      }
     } else window.RiftStreamContentMain?.avoided?.("WIKI");
     let history;
     if (streaks && Date.now() < until) {
       history = { ok: true, body: streaks };
       window.RiftStreamContentMain?.avoided?.("STREAKS");
     } else {
-      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS", manual ? { manual } : {});
+      history = await read("STREAKS");
       if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
         streaks = history.body;
         until = Date.now() + 15000;
       }
     }
     if (rev !== generation) return false;
+    if (manual && ctx.isEpochCurrent(epoch)) return forecastOdds(wikiFailed, !history.ok);
     if (history.aborted || !ctx.isEpochCurrent(epoch) || seq !== s.snapshotSeq || o !== s.options)
       return false;
     return history;
@@ -177,19 +195,24 @@
       return Math.min(5, history?.items?.find((r) => r.slot === g.slot && r.target === t)?.fails || 0);
     return chance(Date.now() < expires ? cached : null, history, t, g.slot) ?? -1;
   }
-  /** @returns {object} Chances por tipo e destino, sem enviar o histórico ou respostas integrais ao painel. */
-  function forecastOdds() {
-    const result = {};
+  /** @param {boolean} wikiFailed É falha de consulta em vez de regra ausente.
+   * @param {boolean} historyFailed Falha ao consultar o histórico.
+   * @returns {object} Componentes da chance, sem expor respostas integrais. */
+  function forecastOdds(wikiFailed, historyFailed) {
+    const odds = {},
+      bonuses = {};
+    const now = Date.now();
     for (const slot of window.RiftStreamConstants.EQUIPMENT_SLOTS) {
-      for (const t of [4, 6, 7, 8])
-        result[slot + t] =
-          Date.now() < expires && Date.now() < until ? chance(cached, streaks, t, slot) : null;
+      for (const t of [4, 6, 7, 8]) {
+        odds[slot + t] = now < expires ? chance(cached, null, t, slot) : null;
+        const bonus = now < until ? streakBonus(streaks, t, slot) : null;
+        bonuses[slot + t] = Number.isFinite(bonus) ? bonus : null;
+      }
     }
-    return result;
+    return { odds, bonuses, wikiFailed, historyFailed };
   }
   window.RiftPlan = {
     outputLevel,
-    forecastOdds,
     loadOdds,
     score,
     available,

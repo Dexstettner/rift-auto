@@ -2513,3 +2513,23 @@ main section .card > :is(p, h2, h3, h4):last-child {
 #stockStatus.warn {
   color: #ffc475;
 }
+
+#oddsStatus:empty {
+  display: none;
+}
+#planRows td:last-child {
+  min-width: 155px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+#planRows td:last-child::first-line {
+  font-weight: 700;
+  color: var(--text);
+}
+#forgeForecast .stockScroll {
+  max-height: 480px;
+}
+#forgeForecast :is(th, td) {
+  padding: 8px 6px;
+  white-space: pre-line;
+}

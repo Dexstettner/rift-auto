@@ -665,3 +665,74 @@ test("fila recusa a receita se o teto mudar após selecionar o lote", async () =
   assert.equal(checked, true);
   assert.equal(actions.length, 0);
 });
+
+test("simulador lê chances com forja desligada e renova apenas o histórico expirado", async () => {
+  const { c, ctx, state } = game();
+  state.autoFuse = false;
+  load(c, "bag-view");
+  const calls = [];
+  let now = 100;
+  c.Date = { now: () => now };
+  ctx.postAndWait = async (type, _, extra) => {
+    assert.ok(extra.manual);
+    calls.push(type);
+    return {
+      ok: true,
+      body:
+        type === "RIFTSTREAM_WIKI"
+          ? { fuseCelestialChance: 0.2 }
+          : { items: [{ slot: "helmet", target: 8, fails: 6 }], step: 0.02 }
+    };
+  };
+  const data = await c.RiftPlan.loadOdds(ctx, 1, true);
+  assert.equal(data.odds.helmet8, 0.2);
+  assert.equal(data.bonuses.helmet8, 0.1);
+  assert.equal(data.bonuses.weapon8, 0);
+  assert.equal(data.odds.helmet6, null);
+  const step = c.RiftForecast.forecast({ ...data, stock: [] }, "helmet", 8, 1, 25).steps.at(-1);
+  assert.equal(step.adjusted, 0.55);
+  await c.RiftPlan.loadOdds(ctx, 1, true);
+  assert.equal(calls.length, 2);
+  now += 15000;
+  await c.RiftPlan.loadOdds(ctx, 1, true);
+  assert.deepEqual(calls, ["RIFTSTREAM_WIKI", "RIFTSTREAM_STREAKS", "RIFTSTREAM_STREAKS"]);
+});
+test("falha ou ausência do histórico preserva a chance base sem inventar bônus", async () => {
+  for (const fail of [true, false]) {
+    const { c, ctx } = game();
+    load(c, "bag-view");
+    ctx.postAndWait = async (type) => {
+      if (type === "RIFTSTREAM_WIKI") return { ok: true, body: { fuseEpicChance: 0.45 } };
+      if (fail) throw Error("timeout");
+      return { ok: true, body: {} };
+    };
+    const data = await c.RiftPlan.loadOdds(ctx, 1, true);
+    assert.equal(data.historyFailed, fail);
+    assert.equal(data.bonuses.helmet4, null);
+    const step = c.RiftForecast.forecast({ ...data, stock: [] }, "helmet", 4, 1, -5).steps.at(-1);
+    assert.equal(step.adjusted, 0.4);
+    assert.equal(step.streak, null);
+  }
+});
+test("falha na wiki não exibe chance falsa e permite nova tentativa", async () => {
+  const { c, ctx } = game();
+  let fail = true;
+  ctx.postAndWait = async (type) => {
+    if (type !== "RIFTSTREAM_WIKI") return { ok: true, body: { items: [] } };
+    if (fail) throw Error("timeout");
+    return { ok: true, body: { fuseCelestialChance: 0 } };
+  };
+  const data = await c.RiftPlan.loadOdds(ctx, 1, true);
+  assert.equal(data.wikiFailed, true);
+  assert.equal(data.odds.helmet8, null);
+  fail = false;
+  assert.equal((await c.RiftPlan.loadOdds(ctx, 1, true)).odds.helmet8, 0);
+});
+test("simulador descarta leitura se o personagem mudar durante a consulta", async () => {
+  const { c, ctx } = game();
+  ctx.postAndWait = async () => {
+    c.RiftPlan.invalidate();
+    return { ok: true, body: { items: [] } };
+  };
+  assert.equal(await c.RiftPlan.loadOdds(ctx, 1, true), false);
+});

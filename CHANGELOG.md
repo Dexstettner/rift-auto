@@ -1,3 +1,8 @@
+# Rift Auto 4.6.1
+
+- O simulador consulta as chances ao abrir e detalha base, bônus de falhas e pergaminho por lote.
+- A ausência de histórico mantém a estimativa parcial. A tabela diferencia consulta em andamento, falha e regra ausente.
+
 # Rift Auto 4.6.0
 
 - Inventário filtrável com destino previsto, motivo de proteção e ocupação da mochila.

@@ -1357,8 +1357,8 @@
               <summary>Planejar uma forja</summary>
               <p>
                 Simula uma peça nova sem executar ações. Considera peças livres e todas as tentativas
-                bem-sucedidas. Não inclui o custo das peças faltantes. Para consultar chances, mantenha este
-                painel aberto e use Atualizar.
+                bem-sucedidas. Não inclui o custo das peças faltantes. As chances são consultadas ao abrir o
+                simulador. Use Atualizar para renovar a leitura.
               </p>
               <div class="stockGrid">
                 <label>Tipo<select id="planSlot"></select></label>
@@ -1379,6 +1379,7 @@
                 >
               </div>
               <p id="planSummary" role="status"></p>
+              <p id="oddsStatus" role="status"></p>
               <div class="stockScroll">
                 <table>
                   <thead>
@@ -1396,8 +1397,9 @@
                 </table>
               </div>
               <p>
-                Evento entra como Épico. A chance usa o bônus da última consulta. O pergaminho é hipotético
-                por tentativa com roleta, independentemente do estoque. Biblioteca protege as peças na falha.
+                Evento entra como Épico. Falhas e pergaminhos alteram a chance em pontos percentuais (p.p.). O
+                pergaminho é hipotético por tentativa com roleta, independentemente do estoque. Biblioteca
+                protege as peças na falha.
               </p>
             </details>
           </div>

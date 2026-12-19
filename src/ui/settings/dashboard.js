@@ -48,7 +48,6 @@
         tab,
         {
           action,
-          includeOdds: !!el("forgeForecast")?.open,
           epoch: snapshot?.epoch,
           seq: snapshot?.seq,
           id: el("bag").value,
@@ -76,7 +75,7 @@
             setTimeout(resolve, ms);
           });
           if (current !== revision || location.hash !== "#inventario") return;
-          result = await send(tab, { action: "refresh", includeOdds: !!el("forgeForecast")?.open }, 45000);
+          result = await send(tab, { action: "refresh" }, 45000);
           if (current !== revision) return;
         }
       }
