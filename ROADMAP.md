@@ -62,10 +62,10 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.6.0 — Inventário e alquimia
 
-- [ ] Tabela de itens com filtros, destino previsto e motivo de proteção. Reservar melhores peças, itens acima de um nível, engastados, superiores ao equipado ou estoques mínimos.
-- [ ] Calcular materiais faltantes, etapas intermediárias, custo, chances e efeito de pergaminhos para a raridade desejada.
-- [ ] Criar conforme demanda de forja, quantidade alvo, menor estoque e reserva de fragmentos.
-- [ ] Ajustar ações conforme ocupação da mochila. Alertar, priorizar fusões elegíveis e pausar criação. Manter favoritos, presets e limites. Sem venda automática.
+- [x] Tabela de itens com filtros, destino previsto e motivo de proteção. Reservar melhores peças, itens acima de um nível, engastados, superiores ao equipado ou estoques mínimos.
+- [x] Calcular materiais faltantes, etapas intermediárias, custo, chances e efeito de pergaminhos para a raridade desejada.
+- [x] Criar conforme demanda de forja, quantidade alvo, menor estoque e reserva de fragmentos.
+- [x] Ajustar ações conforme ocupação da mochila. Alertar, priorizar fusões elegíveis e pausar criação. Manter favoritos, presets e limites. Sem venda automática.
 
 ## 4.7.0 — Duelos
 

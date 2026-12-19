@@ -86,7 +86,13 @@ Com o bot ligado, as recompensas diárias e semanais são resgatadas automaticam
 
 Em **Inventário e alquimia**, escolha os tipos e limites de destruição antes de ativar a reciclagem. **Reciclar continuamente** permite várias destruições mesmo com XP cheio. Com o limite de nível em zero, qualquer nível é elegível.
 
-Para criar automaticamente, escolha os tipos e raridades de saída, defina a reserva de fragmentos e ative **Criar continuamente**. O bot alterna as receitas disponíveis. A reciclagem exclui as combinações marcadas durante a criação automática. Confira também os filtros de forja e aprimoramento.
+Para criar automaticamente, escolha os tipos e raridades de saída, defina a reserva de fragmentos e ative **Criar continuamente**. O rodízio continua sendo o padrão. Por demanda, o bot completa lotes de forja já iniciados com peças disponíveis. A meta conta peças não equipadas por tipo e raridade, incluindo as protegidas. O modo de menor estoque prioriza a combinação menos abundante. A reciclagem exclui as combinações marcadas durante a criação automática. Confira também os filtros de forja e aprimoramento.
+
+Em **Inventário e alquimia**, filtre as peças e confira o destino previsto antes de ativar as automações. As reservas protegem materiais da forja, do aprimoramento e da reciclagem. A comparação com o equipado usa o nível. As melhores peças são ordenadas por raridade e depois por nível.
+
+Abra o simulador e use **Atualizar** para consultar chances. A estimativa supõe sucesso na primeira tentativa de cada lote e usa o nível informado para peças de base ausentes. O pergaminho é hipotético. A simulação não gasta recursos.
+
+Ao atingir o percentual de ocupação configurado, a criação automática pausa e a forja pode ganhar prioridade. Sem capacidade conhecida, um limite ativo também pausa a criação. Não há venda automática.
 
 ## Duelos
 

@@ -16,6 +16,7 @@
     snapshot = undefined;
     el("tools").hidden = true;
     el("report").textContent = "";
+    window.RiftBagView?.clear();
   }
   /** @param {string} action Consulta ou comando manual. @param {object} [game] Aba da leitura. @param {boolean} [manual] Permite oferecer recuperação por recarga. */
   async function run(action, game, manual = false) {
@@ -47,6 +48,7 @@
         tab,
         {
           action,
+          includeOdds: !!el("forgeForecast")?.open,
           epoch: snapshot?.epoch,
           seq: snapshot?.seq,
           id: el("bag").value,
@@ -74,7 +76,7 @@
             setTimeout(resolve, ms);
           });
           if (current !== revision || location.hash !== "#inventario") return;
-          result = await send(tab, { action: "refresh" }, 45000);
+          result = await send(tab, { action: "refresh", includeOdds: !!el("forgeForecast")?.open }, 45000);
           if (current !== revision) return;
         }
       }
@@ -82,7 +84,10 @@
       if (action === "refresh") {
         snapshot = result;
         globalThis.RiftInventoryView.render(result);
-      } else if (action !== "compare") el("tools").hidden = true;
+      } else if (action !== "compare") {
+        el("tools").hidden = true;
+        window.RiftBagView?.clear();
+      }
       status.textContent = result.text || "";
     } catch (err) {
       if (current !== revision) return;

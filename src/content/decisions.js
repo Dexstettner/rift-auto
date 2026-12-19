@@ -11,7 +11,10 @@
     "alchemy",
     "autoFuse"
   ];
-  const rank = (s, k) => s.options?.["rank_" + k] || order.indexOf(k) + 1;
+  const rank = (s, k) =>
+    k === "autoFuse" && s.options?.bagPriority && window.RiftStock?.occupancy(s).high
+      ? 0
+      : s.options?.["rank_" + k] || order.indexOf(k) + 1;
   const limit = (s, k, slot) =>
     Math.min(s[k], s.options?.[k + "_" + slot] >= 0 ? s.options[k + "_" + slot] : 8);
   const chance = (s, slot) => Math.max(s.options?.minChance || 0, s.options?.["chance_" + slot] || 0);
@@ -210,5 +213,12 @@
     }
     return lines;
   }
-  window.RiftDecisions = { limit, rank, paused, reached, reserved, simulate, chance };
+  /** @param {object} s Estado. @returns {boolean} Consulta as pausas já registradas sem gravar metas. */
+  function forgePaused(s) {
+    return !!(
+      (s.options?.lossLimit && s.forgeLosses >= s.options.lossLimit) ||
+      (s.options?.goalForge && s.achievements?.[key(s, "goalForge")])
+    );
+  }
+  window.RiftDecisions = { forgePaused, limit, rank, paused, reached, reserved, simulate, chance };
 })();

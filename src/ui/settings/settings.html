@@ -1307,6 +1307,289 @@
         </section>
         <section id="inventario">
           <h2>Inventário e alquimia</h2>
+          <div class="card stockPanel" id="stockPanel">
+            <h3>Equipamentos na mochila</h3>
+            <p id="stockStatus" role="status">Aguardando inventário.</p>
+            <p>
+              O destino é uma previsão da última leitura. Após mudar as regras, use Atualizar no cabeçalho.
+            </p>
+            <div class="stockGrid">
+              <label>Nome<input id="stockQuery" type="search" placeholder="Buscar equipamento" /></label>
+              <label
+                >Equipamento<select id="stockSlot">
+                  <option value="">Todos</option>
+                </select></label
+              >
+              <label
+                >Raridade<select id="stockTier">
+                  <option value="">Todas</option>
+                </select></label
+              >
+              <label
+                >Destino<select id="stockAction">
+                  <option value="">Todos</option>
+                  <option>Forja</option>
+                  <option>Aprimoramento</option>
+                  <option>Reciclagem</option>
+                  <option>Protegido</option>
+                  <option>Manter</option>
+                </select></label
+              >
+            </div>
+            <p id="stockCount"></p>
+            <div class="stockScroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Tipo</th>
+                    <th>Raridade</th>
+                    <th>Nível</th>
+                    <th>Baú</th>
+                    <th>Destino</th>
+                    <th>Motivo</th>
+                  </tr>
+                </thead>
+                <tbody id="stockRows"></tbody>
+              </table>
+            </div>
+            <details id="forgeForecast">
+              <summary>Planejar uma forja</summary>
+              <p>
+                Simula uma peça nova sem executar ações. Considera peças livres e todas as tentativas
+                bem-sucedidas. Não inclui o custo das peças faltantes. Para consultar chances, mantenha este
+                painel aberto e use Atualizar.
+              </p>
+              <div class="stockGrid">
+                <label>Tipo<select id="planSlot"></select></label>
+                <label>Destino<select id="planTier"></select></label>
+                <label
+                  >Nível das peças faltantes<input
+                    type="number"
+                    min="1"
+                    max="999999"
+                    value="1"
+                    id="planLevel"
+                /></label>
+                <label
+                  >Pergaminho simulado<select id="planScroll">
+                    <option value="0">Sem pergaminho</option>
+                    <option value="-5">Biblioteca (−5 p.p.)</option>
+                  </select></label
+                >
+              </div>
+              <p id="planSummary" role="status"></p>
+              <div class="stockScroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Etapa</th>
+                      <th>Lotes</th>
+                      <th>Insumos</th>
+                      <th>Em estoque</th>
+                      <th>Faltam</th>
+                      <th>Ouro estimado</th>
+                      <th>Chance por lote</th>
+                    </tr>
+                  </thead>
+                  <tbody id="planRows"></tbody>
+                </table>
+              </div>
+              <p>
+                Evento entra como Épico. A chance usa o bônus da última consulta. O pergaminho é hipotético
+                por tentativa com roleta, independentemente do estoque. Biblioteca protege as peças na falha.
+              </p>
+            </details>
+          </div>
+          <div class="card stockPanel">
+            <h3>Reservas e ocupação</h3>
+            <p>
+              Zero desativa cada limite opcional. Favoritos, equipados, presets, itens com gemas ou sigilos
+              continuam protegidos. As reservas valem para forja, aprimoramento e reciclagem.
+            </p>
+            <div class="stockGrid">
+              <div>
+                <label
+                  >Melhores por tipo<input
+                    type="number"
+                    min="0"
+                    max="999"
+                    value="0"
+                    data-pref="keepBest"
+                    aria-describedby="tip-keepBest" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Melhores por tipo"
+                    aria-describedby="tip-keepBest"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-keepBest"
+                    >Reserva primeiro as peças de maior raridade e depois de maior nível, entre as
+                    disponíveis. Evento equivale a Épico.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Proteger a partir do nível<input
+                    type="number"
+                    min="0"
+                    max="999999"
+                    value="0"
+                    data-pref="keepLevel"
+                    aria-describedby="tip-keepLevel" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Proteger a partir do nível"
+                    aria-describedby="tip-keepLevel"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-keepLevel"
+                    >Inclui o nível informado. Se o nível estiver ausente, a peça também fica protegida.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Mínimo por tipo e raridade<input
+                    type="number"
+                    min="0"
+                    max="999"
+                    value="0"
+                    data-pref="stockMin"
+                    aria-describedby="tip-stockMin" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Mínimo por tipo e raridade"
+                    aria-describedby="tip-stockMin"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-stockMin"
+                    >Mantém as peças de maior nível de cada combinação. As melhores já reservadas entram nessa
+                    contagem.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Preservar nível superior<input
+                    type="checkbox"
+                    data-pref="keepBetter"
+                    aria-describedby="tip-keepBetter" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Preservar nível superior"
+                    aria-describedby="tip-keepBetter"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-keepBetter"
+                    >Compara o nível do item com o equipado do mesmo tipo. Não compara poder, atributos ou
+                    bônus.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Pausar criação em (%)<input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value="0"
+                    data-pref="bagThreshold"
+                    aria-describedby="tip-bagThreshold" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Pausar criação em (%)"
+                    aria-describedby="tip-bagThreshold"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-bagThreshold"
+                    >Ao atingir este percentual, pausa a criação automática. Com o limite ativo e sem
+                    capacidade conhecida, também pausa. Mochila cheia sempre pausa.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Priorizar forja no limite<input
+                    type="checkbox"
+                    data-pref="bagPriority"
+                    aria-describedby="tip-bagPriority" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Priorizar forja no limite"
+                    aria-describedby="tip-bagPriority"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-bagPriority"
+                    >Antecipa a forja já habilitada quando a ocupação atingir o limite. Mantém tetos, reservas
+                    e proteções.</span
+                  ></span
+                >
+              </div>
+            </div>
+            <h3>Estratégia de criação</h3>
+            <p>Usa os tipos, raridades e a reserva de fragmentos configurados em Criação automática.</p>
+            <div class="stockGrid">
+              <div>
+                <label
+                  >Modo de criação<select data-pref="craftMode" aria-describedby="tip-craftMode">
+                    <option value="0">Rodízio</option>
+                    <option value="1">Completar lote de forja</option>
+                    <option value="2">Quantidade alvo</option>
+                    <option value="3">Menor estoque</option>
+                  </select></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Modo de criação"
+                    aria-describedby="tip-craftMode"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-craftMode"
+                    >Demanda completa um lote parcial da forja habilitada. Alvo requer quantidade positiva.
+                    Menor estoque prioriza a combinação com menos peças. Empates usam rodízio.</span
+                  ></span
+                >
+              </div>
+              <div>
+                <label
+                  >Alvo por tipo e raridade<input
+                    type="number"
+                    min="0"
+                    max="999"
+                    value="0"
+                    data-pref="craftTarget"
+                    aria-describedby="tip-craftTarget" /></label
+                ><span class="explain"
+                  ><button
+                    class="hint"
+                    type="button"
+                    aria-label="Ajuda sobre Alvo por tipo e raridade"
+                    aria-describedby="tip-craftTarget"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-craftTarget"
+                    >Quantidade máxima de peças não equipadas, incluindo protegidas, por combinação. Vale para
+                    todos os modos automáticos. Zero remove o teto, exceto no modo por alvo.</span
+                  ></span
+                >
+              </div>
+            </div>
+          </div>
           <div id="labOptions">
             <div class="card">
               <h3>Destruição de equipamentos</h3>
@@ -2363,6 +2646,8 @@
     <script src="strategy-panel.js"></script>
     <script src="options.js"></script>
     <script src="game-connection.js"></script>
+    <script src="planner.js"></script>
+    <script src="bag-view.js"></script>
     <script src="inventory-view.js"></script>
     <script src="dashboard.js"></script>
     <script src="arena.js"></script>

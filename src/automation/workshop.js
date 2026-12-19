@@ -3,8 +3,12 @@
   const { state: s, botCtx: ctx } = window.RiftStreamContentState;
   const { safeDonor } = window.RiftStreamHelpersCore;
   const slots = window.RiftStreamConstants.EQUIPMENT_SLOTS;
+  const availableForForge = (i) =>
+    !blocked(i.id) && !ctx.isItemUnavailable(i.id) && !window.RiftDecisions.reserved(s, i, "autoFuse");
+  const stalled = new Map();
   const metrics = { goldSpent: 0, goldReceived: 0 };
-  let preparing,
+  let pendingCraft,
+    preparing,
     idleKey,
     reevaluateAt = 0;
   let protection = null,
@@ -29,6 +33,8 @@
   /** Invalida dados ao alterar um preset ou trocar de personagem. */
   function reset() {
     generation++;
+    stalled.clear();
+    pendingCraft = null;
     preparing = null;
     idleKey = null;
     reevaluateAt = 0;
@@ -49,9 +55,25 @@
   function ready() {
     return !!protection && owner === s.lastCharacterSnapshot?.cls && Date.now() < validUntil;
   }
+  let previousSnapshot, previousOptions, previousPresets, held;
+  /** @returns {Map} Reservas válidas somente para a fotografia, preferências e presets atuais. */
+  function reserves() {
+    if (
+      previousSnapshot !== s.lastCharacterSnapshot ||
+      previousOptions !== s.options ||
+      previousPresets !== protection ||
+      !held
+    ) {
+      held = window.RiftStock?.protections(s, protection || new Set()) ?? new Map();
+      previousSnapshot = s.lastCharacterSnapshot;
+      previousOptions = s.options;
+      previousPresets = protection;
+    }
+    return held;
+  }
   /** @param {string} id ID candidato. @returns {boolean} Bloqueio por preset ou falta de dados. */
   function blocked(id) {
-    return !ready() || protection.has(id);
+    return !ready() || protection.has(id) || reserves().has(id);
   }
 
   /** @param {string} action Chave fixa. @param {object} payload Corpo validado.
@@ -165,15 +187,18 @@
   /** @param {object} a Dados confirmados. @returns {object|null} Próxima combinação em rodízio. */
   function recipe(a) {
     const o = s.options;
+    const plans = [];
+    if (o?.craftMode === 1 && (!ready() || window.RiftDecisions?.forgePaused(s))) return null;
     const count = tiers.length * slots.length;
     for (let i = 0; i < count; i++) {
       const index = (cursor + i) % count,
         slot = slots[index % slots.length],
         rarity = tiers[Math.floor(index / slots.length)];
       if (selected(o, slot, rarity) && canCraft(a, rarity, o.fragmentReserve ?? 0))
-        return { index, slot, rarity };
+        plans.push({ index, slot, rarity });
     }
-    return null;
+    if (!window.RiftStock) return plans[0] || null;
+    return window.RiftStock.choose(s, plans, availableForForge, stalled);
   }
   /** @param {object} a Estado de alquimia. @returns {boolean} Respeita nível, XP e reserva. */
   function canUpgrade(a) {
@@ -202,7 +227,7 @@
     const continuous = o.autoCraft || o.continuousRecycle;
     nextAlchemy = Date.now() + 30000;
     try {
-      if (o.recycle) await prepare();
+      if (o.recycle || o.craftMode === 1) await prepare();
       if (!active()) return;
       const seq = s.snapshotSeq;
       const inventory = s.lastCharacterSnapshot;
@@ -211,6 +236,15 @@
         inventory.cls,
         o.autoAlchemyLevel ? inventory.gold : null,
         inventory.fragments,
+        o.autoCraft
+          ? [
+              inventory.capacity,
+              inventory.items?.map((i) => i.id),
+              s.autoFuse,
+              s.fuseSlotsEnabled,
+              s.maxFuseRarity
+            ]
+          : null,
         inventory.items?.filter(recyclable).map((i) => i.id)
       ]);
       if (key === idleKey && Date.now() < reevaluateAt) {
@@ -235,13 +269,36 @@
           res = await request("LEVEL_EXECUTE", {}, undefined, a.levelCost);
           if (!(res?.state?.level > a.level)) return;
         } else if (plan && (!item || creating)) {
-          res = await request("CRAFT_EXECUTE", { slot: plan.slot, rarity: plan.rarity }, undefined, 0);
+          pendingCraft = { lab: a, options: o };
+          try {
+            res = await request("CRAFT_EXECUTE", { slot: plan.slot, rarity: plan.rarity }, undefined, 0);
+          } finally {
+            pendingCraft = null;
+          }
           if (
             !res?.state ||
             !Array.isArray(res.state.fragments) ||
             fragments(res.state, plan.rarity) > fragments(a, plan.rarity) - a.fragNeed
           )
             return;
+          if (!active() || !res.character || s.lastCharacterSnapshot !== res.character) return;
+          if (plan.available != null) {
+            const demand = o.craftMode === 1;
+            const amount = res.character.items.filter(
+              (i) =>
+                !i.equipped &&
+                i.slot === plan.slot &&
+                (demand
+                  ? window.RiftStreamHelpersCore.normalizeFusionRarity(i.rarity, i.slot) === plan.rarity &&
+                    availableForForge(i)
+                  : i.rarity === plan.rarity)
+            ).length;
+            if (amount <= plan.available) {
+              if (demand) stalled.set(plan.slot + plan.rarity, amount);
+              return;
+            }
+            stalled.delete(plan.slot + plan.rarity);
+          }
           cursor = plan.index + 1;
           creating = false;
         } else if (item) {
@@ -278,12 +335,13 @@
         return !!find(extra.id);
       case "RIFTSTREAM_ORGANIZE_EXECUTE":
         return busy && ["level", "type", "rarity", "recent"].includes(p.by);
-      case "RIFTSTREAM_CRAFT_EXECUTE":
-        return (
-          slots.includes(p.slot) &&
-          tiers.includes(p.rarity) &&
-          (extra.manual ? busy : running && selected(s.options, p.slot, p.rarity))
-        );
+      case "RIFTSTREAM_CRAFT_EXECUTE": {
+        if (!slots.includes(p.slot) || !tiers.includes(p.rarity)) return false;
+        if (extra.manual) return busy;
+        if (!running || !pendingCraft || pendingCraft.options !== s.options) return false;
+        const current = recipe(pendingCraft.lab);
+        return current?.slot === p.slot && current.rarity === p.rarity;
+      }
       case "RIFTSTREAM_LEVEL_EXECUTE":
         return busy || s.options?.autoAlchemyLevel;
       default:
@@ -314,11 +372,21 @@
         await prepare();
         const ch = s.lastCharacterSnapshot;
         const a = await request("ALCHEMY").catch(() => null);
+        if (msg.includeOdds && ch === s.lastCharacterSnapshot)
+          await window.RiftPlan.loadOdds(ctx, epoch, true).catch(() => false);
         if (!ch || ch !== s.lastCharacterSnapshot || !ready())
           throw Error("Inventário mudou. Atualize novamente.");
         window.RiftControl?.publish();
         return {
           cls: ch.cls,
+          stock: window.RiftStock?.describe(s, ctx, reserves()),
+          occupancy: window.RiftStock?.occupancy(s),
+          cheap: s.options?.cheap === true,
+          odds: window.RiftPlan?.forecastOdds?.(),
+          limits: Object.fromEntries(
+            slots.map((slot) => [slot, window.RiftDecisions?.limit(s, "maxFuseRarity", slot)])
+          ),
+
           simulation: window.RiftDecisions?.simulate(s, ctx, a),
           seq: s.snapshotSeq,
           epoch,

@@ -19,14 +19,19 @@
     return Number.isFinite(price) && price >= 0 && price <= available(state);
   }
 
-  /** @param {object[]} items Insumos. @param {number} target Saída. @returns {number} Estimativa em ouro. */
-  function cost(items, target) {
+  /** @param {object[]} items Insumos. @param {number} target Saída. @returns {number} Nível médio previsto. */
+  function outputLevel(items, target) {
     if (!items.length || items.some((i) => !Number.isFinite(i.itemLevel) || i.itemLevel < 0)) return Infinity;
     const mean = items.reduce((sum, i) => sum + i.itemLevel, 0) / items.length;
     const floor = { 6: 100, 7: 130, 8: 140 }[target] || 1;
     const level = Math.floor(
       (Math.max(floor, Math.floor(mean * 1.15)) + Math.max(floor, Math.floor(mean * 1.3))) / 2
     );
+    return level;
+  }
+  /** @param {object[]} items Insumos. @param {number} target Destino. @returns {number} Custo previsto em ouro. */
+  function cost(items, target) {
+    const level = outputLevel(items, target);
     return Math.round((5 + 2 * level) * [1, 1.35, 1.8, 2.5, 4, 3, 7, 11, 16][target] * 2);
   }
 
@@ -132,14 +137,14 @@
       window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
     return !min || total + 1e-10 >= min;
   }
-  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @returns {Promise<object|false>} Histórico validado da sessão. */
-  async function loadOdds(ctx, epoch) {
+  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {boolean} [manual] Leitura solicitada pelo simulador. @returns {Promise<object|false>} Histórico validado da sessão. */
+  async function loadOdds(ctx, epoch, manual = false) {
     const s = ctx.getState(),
       seq = s.snapshotSeq,
       o = s.options;
     const rev = generation;
     if (Date.now() >= expires) {
-      const res = await window.RiftAutomation.request(ctx, epoch, "WIKI");
+      const res = await window.RiftAutomation.request(ctx, epoch, "WIKI", manual ? { manual } : {});
       if (res.aborted || rev !== generation || !ctx.isEpochCurrent(epoch)) return false;
       if (res.ok) {
         cached = res.body;
@@ -151,7 +156,7 @@
       history = { ok: true, body: streaks };
       window.RiftStreamContentMain?.avoided?.("STREAKS");
     } else {
-      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS");
+      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS", manual ? { manual } : {});
       if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
         streaks = history.body;
         until = Date.now() + 15000;
@@ -172,5 +177,27 @@
       return Math.min(5, history?.items?.find((r) => r.slot === g.slot && r.target === t)?.fails || 0);
     return chance(Date.now() < expires ? cached : null, history, t, g.slot) ?? -1;
   }
-  window.RiftPlan = { loadOdds, score, available, canSpend, cost, chance, low, plan, invalidate };
+  /** @returns {object} Chances por tipo e destino, sem enviar o histórico ou respostas integrais ao painel. */
+  function forecastOdds() {
+    const result = {};
+    for (const slot of window.RiftStreamConstants.EQUIPMENT_SLOTS) {
+      for (const t of [4, 6, 7, 8])
+        result[slot + t] =
+          Date.now() < expires && Date.now() < until ? chance(cached, streaks, t, slot) : null;
+    }
+    return result;
+  }
+  window.RiftPlan = {
+    outputLevel,
+    forecastOdds,
+    loadOdds,
+    score,
+    available,
+    canSpend,
+    cost,
+    chance,
+    low,
+    plan,
+    invalidate
+  };
 })();

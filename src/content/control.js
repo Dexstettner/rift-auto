@@ -214,11 +214,13 @@
             : null
     );
     check("craft", "Criação automática", o.autoCraft, () =>
-      !lab?.enabled
-        ? "Aguardando alquimia"
-        : !w.recipe(lab)
-          ? "Sem receita disponível. Confira os tipos, raridades, nível e reserva de fragmentos."
-          : null
+      window.RiftStock?.occupancy(s).paused
+        ? "Criação pausada por ocupação ou capacidade desconhecida"
+        : !lab?.enabled
+          ? "Aguardando alquimia"
+          : !w.recipe(lab)
+            ? "Sem receita disponível. Confira os tipos, raridades, nível e reserva de fragmentos."
+            : null
     );
     check("level", "Nível de alquimia", o.autoAlchemyLevel, () =>
       !lab?.enabled

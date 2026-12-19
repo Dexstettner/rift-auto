@@ -419,7 +419,7 @@ function laboratory(options, count = 0) {
   state.options = options;
   state.lastCharacterSnapshot.items = pieces("helmet", 2);
   c.RiftStreamContentState = { state, botCtx: ctx };
-  load(c, "workshop");
+  load(c, "stock", "decisions", "workshop");
   const actions = [];
   const lab = () => ({
     enabled: true,
@@ -533,4 +533,135 @@ test("a série financeira distingue hora ausente, zero e saldo negativo na janel
     hours.reduce((sum, h) => sum + h.income, 0),
     2
   );
+});
+
+test("criação por meta para no alvo e respeita a capacidade após cada resposta", async () => {
+  for (const [capacity, expected] of [
+    [10, 2],
+    [6, 1],
+    [5, 0],
+    [undefined, 0]
+  ]) {
+    const { state, w, actions } = laboratory(
+      { ...labPrefs, recycle: false, craftMode: 2, craftTarget: 2, bagThreshold: 80 },
+      20
+    );
+    state.lastCharacterSnapshot.capacity = capacity;
+    await w.automate();
+    assert.equal(actions.length, expected);
+  }
+});
+test("demanda completa o lote sem ultrapassar o teto nem consumir favoritos", async () => {
+  for (const [limit, expected] of [
+    [3, 1],
+    [2, 0]
+  ]) {
+    const { state, w, actions } = laboratory(
+      { autoCraft: true, craftMode: 1, craft_helmet: true, craftTier_2: true },
+      20
+    );
+    Object.assign(state, { autoFuse: true, maxFuseRarity: limit, fuseSlotsEnabled: { helmet: true } });
+    state.lastCharacterSnapshot.items[0].favorite = true;
+    await w.automate();
+    assert.equal(actions.length, expected);
+  }
+});
+test("estoque menor desempata pelo rodízio e mantém fragmentos", async () => {
+  const { w, actions } = laboratory(
+    { ...labPrefs, recycle: false, craftMode: 3, craft_helmet: true, fragmentReserve: 2 },
+    8
+  );
+  await w.automate();
+  assert.deepEqual(
+    actions.map((p) => p.slot),
+    ["ring", "ring", "ring"]
+  );
+});
+test("proteções acumulam por tipo e preservam reservas anteriores", () => {
+  const { c, state: s } = game();
+  load(c, "stock", "decisions");
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i),
+    itemLevel: 10 + i,
+    rarity: 2,
+    slot: "weapon"
+  }));
+  items[0].favorite = true;
+  items[1].gems = [{}];
+  items[5].equipped = true;
+  items[3].rarity = 4;
+  s.lastCharacterSnapshot = { items, capacity: 10 };
+  s.options = {
+    keepBest: 1,
+    stockMin: 1,
+    keepBetter: true,
+    keepLevel: 18,
+    bagThreshold: 90,
+    bagPriority: true
+  };
+  const reasons = c.RiftStock.protections(s, new Set(["2"]));
+  assert.deepEqual(
+    items.map((i) => reasons.get(i.id)),
+    [
+      "Favorito",
+      "Gema engastada",
+      "Preset",
+      "Melhores do tipo",
+      "Estoque mínimo",
+      "Equipado",
+      "Nível superior ou incerto",
+      "Nível superior ou incerto",
+      "Nível reservado",
+      "Nível reservado"
+    ]
+  );
+  assert.equal(c.RiftDecisions.rank(s, "autoFuse"), 0);
+  s.options.bagPriority = false;
+  assert.ok(c.RiftDecisions.rank(s, "autoFuse") > 0);
+});
+test("simulador exclui reservas, calcula etapas e não cria uma raridade de evento", () => {
+  const { c } = game();
+  load(c, "bag-view");
+  const stock = [2, 2, 2, 2, 3, 3, 5, 3].map((rarity, index) => ({
+    rarity,
+    bucket: rarity === 5 ? 3 : rarity,
+    slot: "weapon",
+    level: 50,
+    protected: index === 7
+  }));
+  const plan = c.RiftForecast.forecast({ stock, odds: { weapon4: 0.5 } }, "weapon", 4, 10, 25);
+  assert.deepEqual(
+    Array.from(plan.steps, (x) => [x.to, x.missing, x.adjusted]),
+    [
+      [3, 0, 1],
+      [4, 1, 0.75]
+    ]
+  );
+  assert.ok(Number.isFinite(plan.total) && plan.total > 0);
+  const second = c.RiftForecast.forecast({ stock, odds: { weapon4: 0.5 } }, "weapon", 6, 10, -5);
+  assert.equal(second.steps.at(-1).from, 4);
+  assert.equal(second.steps.at(-1).adjusted, null);
+  assert.equal(second.steps.at(-2).adjusted, 0.45);
+});
+test("fila recusa a receita se o teto mudar após selecionar o lote", async () => {
+  const { state, w, actions, ctx } = laboratory(
+    { autoCraft: true, craftMode: 1, craft_helmet: true, craftTier_2: true },
+    20
+  );
+  Object.assign(state, { autoFuse: true, maxFuseRarity: 3, fuseSlotsEnabled: { helmet: true } });
+  state.lastCharacterSnapshot.items.pop();
+  let checked = false;
+  const send = ctx.postAndWait;
+  ctx.postAndWait = async (type, result, extra, ...rest) => {
+    if (type === "RIFTSTREAM_CRAFT_EXECUTE") {
+      state.maxFuseRarity = 2;
+      assert.equal(w.validate(type, extra), false);
+      checked = true;
+      return { ok: false, aborted: true };
+    }
+    return send(type, result, extra, ...rest);
+  };
+  await w.automate();
+  assert.equal(checked, true);
+  assert.equal(actions.length, 0);
 });

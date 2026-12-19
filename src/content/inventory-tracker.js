@@ -203,7 +203,8 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     if (p?.scrollItemId && state.options?.saveLuck && !extra.protectedForge) return false;
     if (type === "RIFTSTREAM_MISSIONS_CLAIM" || type === "RIFTSTREAM_MISSIONS_FETCH")
       return !(state.missionsResumeAt > Date.now()) && !(extra.resetAt && extra.resetAt <= Date.now());
-    if (["RIFTSTREAM_WIKI", "RIFTSTREAM_STREAKS"].includes(type)) return state.autoFuse;
+    if (["RIFTSTREAM_WIKI", "RIFTSTREAM_STREAKS"].includes(type))
+      return state.autoFuse || extra.manual === true;
     if (extra.seq !== undefined && extra.seq !== state.snapshotSeq) return false;
     if (type === "RIFTSTREAM_LOW_EXECUTE") {
       const g = state.lastCharacterSnapshot && state.options?.single && window.RiftPlan.low(state);

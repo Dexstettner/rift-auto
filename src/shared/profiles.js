@@ -4,6 +4,11 @@
     H = window.RiftStreamHelpersCore;
   const classes = { warrior: "Guerreiro", cleric: "Clérigo", archer: "Arqueiro" };
   const limits = {
+    keepBest: [0, 999],
+    keepLevel: [0, 999999],
+    stockMin: [0, 999],
+    craftTarget: [0, 999],
+    bagThreshold: [0, 100],
     cap_gold: [0, 999999999999],
     cap_items: [0, 999999999999],
     cap_scrolls: [0, 999999999999],
@@ -15,8 +20,10 @@
     tier: [1, 3],
     batch: [1, 30]
   };
-  const choices = { recycleMax: [0, 1, 2, 3, 4, 6], period: [1, 6, 24] };
+  const choices = { craftMode: [0, 1, 2, 3], recycleMax: [0, 1, 2, 3, 4, 6], period: [1, 6, 24] };
   const flags = [
+    "keepBetter",
+    "bagPriority",
     "conservative",
     "library",
     "preferProtection",
@@ -184,7 +191,7 @@
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.5.1",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.6.0",
       created: new Date().toISOString(),
       ...data
     };

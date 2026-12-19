@@ -225,7 +225,19 @@
     );
     card("Tempo ligado", "—", enabled ? "Sessão atual" : "Bot desligado", "runningClock");
     card("Saldo", number(h?.gold), "Ouro observado");
-    card("Mochila", number(h?.bag), "Itens não equipados");
+    card(
+      "Mochila",
+      number(h?.bag) + (h?.occupancy?.capacity ? " / " + number(h.occupancy.capacity) : ""),
+      "Itens não equipados",
+      "",
+      h?.occupancy?.paused ? "warn" : ""
+    );
+    if (h?.occupancy?.paused)
+      alerts.push(
+        h.occupancy.capacity
+          ? "Mochila no limite. Criação automática pausada."
+          : "Capacidade desconhecida. Criação automática pausada."
+      );
     card(
       "Automações",
       number(

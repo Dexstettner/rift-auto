@@ -1,3 +1,10 @@
+# Rift Auto 4.6.0
+
+- Inventário filtrável com destino previsto, motivo de proteção e ocupação da mochila.
+- Reservas por tipo, nível e raridade para forja, aprimoramento e reciclagem.
+- Simulação de materiais, ouro e chance por etapa com pergaminho opcional.
+- Criação por demanda, meta ou menor estoque. Pausa por ocupação e prioridade opcional para forja.
+
 # Rift Auto 4.5.1
 
 - O seletor da aba, o título e os cartões usam a mesma grade. O espaço da barra de rolagem permanece reservado entre páginas.

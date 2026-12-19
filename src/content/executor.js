@@ -146,6 +146,7 @@
         cls: ch?.cls,
         level: ch?.level,
         gold: ch?.gold,
+        occupancy: ch && window.RiftStock?.occupancy(s),
         bag: ch?.items?.filter((i) => !i.equipped).length,
         updated: s.lastUpdate,
         reset: s.missionResetAt,
