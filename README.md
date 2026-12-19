@@ -98,7 +98,11 @@ Ao atingir o percentual de ocupação configurado, a criação automática pausa
 
 Com o jogo aberto e o bot ligado, entre em **Duelos**. O painel consulta a arena ao abrir. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
 
-A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a sessão estiver ativa. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A tabela e o gráfico usam o histórico que o servidor disponibiliza.
+A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a sessão estiver ativa. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A aba do jogo reúne até 500 resultados do histórico do servidor e dos combates observados. A troca de personagem ou recarga limpa o registro em memória. O painel agrupa nomes iguais e indica classes desconhecidas.
+
+A estratégia **Adaptativa** compara o ganho e a perda de honra, considerando diferenças relativas de nível, poder, honra e até cinco ataques recentes contra cada adversário. É uma classificação de risco, sem percentual de vitória. O alvo e o horário previstos podem mudar na consulta antes do combate.
+
+Separe nomes completos por vírgula para excluir adversários em todas as classes. A lista, o critério de seleção, a reserva e a pausa ficam salvos neste navegador, fora dos backups de perfis. A sessão usa a lista confirmada no início. Defina quantas derrotas consecutivas em ataques devem pausar a sessão. Zero mantém a sessão contínua. Para retomar, clique em **Iniciar sessão**.
 
 ## Atualização
 

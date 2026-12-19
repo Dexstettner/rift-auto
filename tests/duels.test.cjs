@@ -50,6 +50,17 @@ function fixture(opts = {}) {
       if (msg.type === "RIFTSTREAM_DUEL_FIGHT") {
         arena.state = { ...arena.state, energy: arena.state.energy - 20, secondsToNext: 48, losses: 1 };
         body = { state: arena.state, id: "fight" };
+        if (opts.results?.length) {
+          const won = opts.results.shift();
+          body = { state: arena.state, id: "fight" + sequence, won };
+          arena.history.unshift({
+            id: body.id,
+            won,
+            mine: true,
+            oppName: "Lua",
+            at: new Date().toISOString()
+          });
+        }
       }
       const failed = opts.error && msg.type === "RIFTSTREAM_DUEL_FIGHT";
       setImmediate(() =>
@@ -75,6 +86,7 @@ function fixture(opts = {}) {
     "inventory-tracker",
     "request-manager",
     "content-state",
+    "duel-policy",
     "duels"
   ])
     vm.runInContext(fs.readFileSync(path.join(root, file + ".js"), "utf8"), ctx);
@@ -91,7 +103,7 @@ function fixture(opts = {}) {
     for (let i = 0; i < 8; i++) await tick();
     return send("status");
   };
-  return { d: ctx.RiftDuels, send, calls, timers, settle, arena };
+  return { policy: ctx.RiftDuelPolicy, d: ctx.RiftDuels, send, calls, timers, settle, arena };
 }
 test("recarga inclui o primeiro ponto parcial, sem exceder capacidade", () => {
   const { d } = fixture();
@@ -188,4 +200,102 @@ test("reavalia a preferência a cada recarga, supera 100 duelos e para sob coman
   await send("stop");
   assert.equal((await send("active")).active, false);
   assert.equal(timers.size, 0);
+});
+
+const lua = { ...opp, name: "Lua", cls: "archer", level: 25, power: 300 };
+const sol = {
+  ...opp,
+  name: "Sol",
+  cls: "cleric",
+  level: 30,
+  power: 90,
+  userId: "12345678-1234-1234-1234-123456789def"
+};
+test("exclusões precedem a preferência de classe e nunca são desfeitas pelo fallback", async () => {
+  for (const excluded of [[" lUa "], ["Lua", "Sol"]]) {
+    const { send, settle, calls } = fixture({ opponents: [lua, sol] });
+    await send("refresh");
+    await send("start", { classes: ["archer"], excluded, order: "adaptive" });
+    const result = await settle();
+    const posts = calls.filter((x) => x.type === "RIFTSTREAM_DUEL_FIGHT");
+    assert.deepEqual(
+      posts.map((p) => p.payload.opponentId),
+      excluded.length === 1 ? [sol.userId] : []
+    );
+    assert.equal(result.active, excluded.length === 1);
+  }
+});
+test("adaptativa considera poder e usa os mesmos critérios na previsão e no combate", async () => {
+  const { send, settle, calls, policy } = fixture({
+    opponents: [lua, sol],
+    state: { power: 100, level: 25 }
+  });
+  const { snapshot } = await send("refresh");
+  const prediction = policy.choose(snapshot.opponents, { order: "adaptive" });
+  assert.equal(prediction.name, "Sol");
+  assert.equal(prediction.analysis.power, -10);
+  assert.equal(snapshot.opponents[0].analysis.risk, "Alto");
+  assert.ok(!JSON.stringify(snapshot).includes(lua.userId));
+  await send("start", { order: "adaptive" });
+  await settle();
+  assert.equal(calls[2].payload.opponentId, sol.userId);
+});
+test("estatísticas unificam IDs de luta, mantêm defesas e distinguem classes ausentes", () => {
+  const { policy, d } = fixture();
+  const row = { at: "2026-12-19T12:00:00Z", oppName: "Lua", won: true, id: "one", oppCls: "archer" };
+  const list = d.history([
+    row,
+    row,
+    { ...row, oppName: "lua", id: "two", won: false, mine: true, oppCls: null }
+  ]);
+  assert.equal(policy.totals(list, "cls").length, 2);
+  const [group] = policy.totals(list, "name");
+  assert.equal(group.wins, 1);
+  assert.equal(group.losses, 1);
+  const recent = policy.assess(lua, {}, list);
+  assert.equal(recent.count, 1);
+  assert.equal(recent.wins, 0);
+  assert.equal(recent.power, null);
+  assert.equal(policy.assess(lua).risk, "Sem dados");
+  assert.equal(policy.assess(lua, {}, Array(8).fill(list[1])).count, 5);
+});
+test("vitória zera a sequência e duas derrotas seguidas pausam sem novo envio", async () => {
+  const { send, settle, arena, timers, calls, d } = fixture({
+    opponents: [lua],
+    results: [false, true, false, false]
+  });
+  await send("refresh");
+  await send("start", { lossLimit: 2 });
+  for (const expected of [1, 0, 1]) {
+    const result = await settle();
+    assert.equal(result.streak, expected);
+    assert.equal(result.active, true);
+    arena.state = { ...base };
+    const next = timers.keys().next().value;
+    timers.delete(next);
+    next();
+  }
+  const last = await settle();
+  assert.equal(last.active, false);
+  assert.equal(timers.size, 0);
+  assert.match((await send("refresh")).status, /Pausa após 2/);
+  assert.equal(last.snapshot.history.length, 4);
+  assert.ok(last.snapshot.history.every((h) => h.cls === "archer"));
+  assert.equal(calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, 4);
+  d.reset();
+  arena.history = [];
+  assert.equal((await send("refresh")).snapshot.history.length, 0);
+});
+test("configuração inválida nunca autoriza duelo", async () => {
+  const { send, calls } = fixture();
+  await send("refresh");
+  for (const opt of [
+    { lossLimit: -1 },
+    { lossLimit: 0.1 },
+    { lossLimit: null },
+    { excluded: [""] },
+    { excluded: "Lua" }
+  ])
+    assert.ok((await send("start", opt)).error);
+  assert.equal(calls.length, 1);
 });

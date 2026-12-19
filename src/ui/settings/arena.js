@@ -2,18 +2,41 @@
 (() => {
   const el = (key) => document.getElementById("arena" + key);
   const picker = document.getElementById("gameTab");
-  const controls = ["Order", "Reserve", "Classes"];
+  const controls = ["Order", "Reserve", "Classes", "LossLimit", "Excluded"];
+  const policy = window.RiftDuelPolicy;
+  const label = (cls) =>
+    ({ archer: "Arqueiro", warrior: "Guerreiro", cleric: "Clérigo" })[cls] ?? "Desconhecida";
+  const excluded = () => [
+    ...new Set(
+      el("Excluded")
+        .value.split(",")
+        .map((n) => n.trim())
+        .filter(Boolean)
+    )
+  ];
+  const defaults = { Order: "level", Reserve: 0, LossLimit: 0, Excluded: "" };
+  let preferences = { ...defaults },
+    ready = false;
   const picks = [...el("Classes").querySelectorAll("input")];
   const selected = () => picks.filter((input) => input.checked).map((input) => input.value);
   const applyClasses = (classes) => {
     for (const input of picks) input.checked = classes.includes(input.value);
   };
   let saved = [];
-  window.RiftStreamStorage.onChanged((changes) => {
-    if (changes.duelClasses) {
-      saved = changes.duelClasses.newValue || [];
-      if (!view.active) applyClasses(saved);
+  /** Recupera a estratégia local sem alterar uma sessão em andamento. */
+  function restore() {
+    if (view.active) return;
+    for (const key of Object.keys(defaults)) {
+      if (document.activeElement !== el(key)) el(key).value = preferences[key] ?? defaults[key];
     }
+    applyClasses(saved);
+  }
+  window.RiftStreamStorage.onChanged((changes) => {
+    if (!changes.duelStrategy && !changes.duelClasses) return;
+    if (changes.duelStrategy) preferences = { ...defaults, ...changes.duelStrategy.newValue };
+    if (changes.duelClasses) saved = changes.duelClasses.newValue || [];
+    restore();
+    plan();
   });
   for (const input of picks)
     input.onchange = async () => {
@@ -110,13 +133,58 @@
       ])
     );
   }
+  /** Agrupa ataques e defesas pela identidade presente no histórico da aba. */
+  function stats() {
+    const field = el("Group").value;
+    const rows = policy.totals(view.snapshot?.history || [], field);
+    table(
+      "Stats",
+      [
+        field === "cls" ? "Classe adversária" : "Adversário",
+        "Duelos",
+        "Vitórias",
+        "Derrotas",
+        "Aproveitamento"
+      ],
+      rows.map((r) => [
+        field === "cls" ? label(r.name) : r.name,
+        r.wins + r.losses,
+        r.wins,
+        r.losses,
+        fmt(Math.round((1000 * r.wins) / (r.wins + r.losses)) / 10) + "%"
+      ])
+    );
+  }
   /** Atualiza a estimativa local sem disparar chamadas ao jogo. */
   function plan() {
     const data = view.snapshot,
       s = data?.state;
     const reserve = el("Reserve").valueAsNumber;
+    const pick = policy.choose(data?.opponents || [], {
+      order: el("Order").value,
+      classes: selected(),
+      excluded: excluded()
+    });
+    const limit = el("LossLimit").valueAsNumber;
     const ok = s && Number.isInteger(reserve) && reserve >= 0 && reserve + s.energyCost <= s.energyMax;
-    el("Start").disabled = !ok || pending || !!view.active || !!view.busy;
+    const validLoss = Number.isSafeInteger(limit) && limit >= 0;
+    el("Pick").textContent = !s
+      ? ""
+      : view.busy
+        ? "Conferindo a arena…"
+        : pick
+          ? "Próximo alvo previsto · " +
+            (pick.name || "Sem nome") +
+            " · " +
+            label(pick.cls) +
+            " · risco " +
+            (pick.analysis?.risk || "sem dados").toLowerCase() +
+            " · honra +" +
+            fmt(pick.winGain) +
+            " / −" +
+            fmt(pick.loseLoss)
+          : "Nenhum adversário elegível na lista atual.";
+    el("Start").disabled = !ready || !pick || !validLoss || !ok || pending || !!view.active || !!view.busy;
 
     el("Stop").disabled = !view.active;
     for (const key of controls) el(key).disabled = !!view.active || pending;
@@ -124,12 +192,16 @@
       el("Plan").textContent = "Consulte a arena para verificar o custo.";
       return;
     }
+    if (!validLoss) {
+      el("Plan").textContent = "Informe um número inteiro de derrotas a partir de zero.";
+      return;
+    }
     if (!ok) {
       el("Plan").textContent = "Informe uma reserva entre 0 e " + (s.energyMax - s.energyCost) + ".";
       return;
     }
     const seconds = view.active
-      ? Math.max(0, Math.ceil((view.next - Date.now()) / 1000))
+      ? Math.max(0, Math.ceil(((view.next || 0) - Date.now()) / 1000))
       : Math.max(
           0,
           s.secondsToNext +
@@ -141,7 +213,13 @@
       " de energia por duelo · +1 a cada " +
       s.regenSeconds +
       " s · " +
-      (view.active ? "Sessão contínua · " : "") +
+      (view.active
+        ? "Sessão contínua · " +
+          (limit ? "Derrotas seguidas " + (view.streak || 0) + "/" + limit + " · " : "")
+        : "") +
+      (seconds > 0 && pick
+        ? "Previsão às " + new Date(Date.now() + seconds * 1000).toLocaleTimeString("pt-BR") + " · "
+        : "") +
       (seconds > 0 ? "Próxima verificação em " + duration(seconds) : "Energia será conferida antes da luta.");
   }
   /** Mostra somente dados confirmados pela aba selecionada. */
@@ -168,20 +246,40 @@
     if (view.active) {
       el("Order").value = view.order;
       el("Reserve").value = view.reserve;
-    }
-    applyClasses(view.active ? view.classes : saved);
+      el("LossLimit").value = view.lossLimit ?? 0;
+      el("Excluded").value = (view.excluded || []).join(", ");
+      applyClasses(view.classes);
+    } else restore();
+    const signed = (n) => (n > 0 ? "+" + fmt(n) : fmt(n));
+
     table(
       "Opp",
-      ["Nome", "Classe", "Nível", "Honra", "Vitória", "Derrota"],
+      [
+        "Nome",
+        "Classe",
+        "Nível",
+        "Honra",
+        "Δ nível",
+        "Δ poder",
+        "Últimos ataques",
+        "Risco",
+        "Vitória",
+        "Derrota"
+      ],
       (snap?.opponents || []).map((o) => [
         o.name,
-        { archer: "Arqueiro", warrior: "Guerreiro", cleric: "Clérigo" }[o.cls] ?? o.cls,
+        label(o.cls),
         fmt(o.level),
         fmt(o.honor),
+        signed(o.analysis?.level),
+        signed(o.analysis?.power),
+        o.analysis?.count ? o.analysis.wins + " V / " + (o.analysis.count - o.analysis.wins) + " D" : "—",
+        o.analysis?.risk || "—",
         "+" + fmt(o.winGain),
         "−" + fmt(o.loseLoss)
       ])
     );
+    stats();
     history();
     chart(snap?.history || []);
     plan();
@@ -206,7 +304,9 @@
           action,
           order: el("Order").value,
           reserve: el("Reserve").valueAsNumber,
-          classes: selected()
+          classes: selected(),
+          lossLimit: el("LossLimit").valueAsNumber,
+          excluded: excluded()
         },
         20000
       );
@@ -221,7 +321,9 @@
       const changed =
         view.snapshot?.at !== result.snapshot?.at ||
         result.status !== view.status ||
-        view.active !== result.active;
+        view.active !== result.active ||
+        view.streak !== result.streak ||
+        view.busy !== result.busy;
       view = result;
       if (changed || !passive) render();
     } catch {
@@ -246,7 +348,21 @@
   }
   window.RiftArena = { clear, refresh: () => send("refresh") };
   el("Filter").onchange = history;
-  el("Reserve").oninput = plan;
+  el("Group").onchange = stats;
+  for (const name of ["Order", "Reserve", "LossLimit", "Excluded", "Classes"])
+    el(name).addEventListener("input", plan);
+  for (const key of Object.keys(defaults))
+    el(key).onchange = async () => {
+      const field = el(key);
+      const value = field.type === "number" ? field.valueAsNumber : field.value;
+      if (field.type === "number" && (!Number.isSafeInteger(value) || value < 0)) return;
+      preferences = { ...preferences, [key]: value };
+      try {
+        await window.RiftStreamStorage.set({ duelStrategy: preferences });
+      } catch {
+        el("Note").textContent = "Não foi possível salvar a estratégia neste navegador.";
+      }
+    };
   el("Stop").onclick = () => send("stop");
   el("Start").onclick = () => {
     if (
@@ -263,8 +379,15 @@
       if (view.active || view.busy) void send("status");
     }
   }, 2000);
-  void window.RiftStreamStorage.get({ duelClasses: [] }).then(({ duelClasses }) => {
-    saved = Array.isArray(duelClasses) ? duelClasses : [];
-    if (!view.active) applyClasses(saved);
-  });
+  void window.RiftStreamStorage.get({ duelClasses: [], duelStrategy: defaults })
+    .then(({ duelClasses, duelStrategy }) => {
+      preferences = { ...defaults, ...duelStrategy };
+      ready = true;
+      saved = Array.isArray(duelClasses) ? duelClasses : [];
+      restore();
+      plan();
+    })
+    .catch(() => {
+      el("Note").textContent = "Não foi possível ler as exclusões. Reabra as configurações antes de iniciar.";
+    });
 })();

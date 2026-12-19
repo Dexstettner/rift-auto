@@ -6,6 +6,7 @@
     snapshot = null,
     timer,
     busy = false,
+    paused = false,
     permit = null,
     status = "Consulte a arena para começar.";
   /** @param {object} s Estado do servidor. @returns {boolean} Recarga e custo válidos. */
@@ -28,41 +29,68 @@
     if (!valid(s) || target > s.energyMax) throw Error("Energia ou recarga incompatível com a reserva.");
     return target <= s.energy ? 0 : s.secondsToNext + (target - s.energy - 1) * s.regenSeconds;
   }
+  const policy = window.RiftDuelPolicy;
+  const validId = (id) => typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
+  const ledger = new Map();
   /** @param {object[]} rows Lista atual. @param {string} order Critério de escolha.
-   * @param {string[]} [classes] Classes preferidas antes da ordenação.
-   * @returns {object|undefined} Primeiro elegível, sem inferir probabilidade de vitória. */
-  function choose(rows, order, classes = []) {
-    const validRows = rows.filter(
-      (r) =>
-        typeof r?.userId === "string" &&
-        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(r.userId) &&
-        Number.isFinite(r.level) &&
-        Number.isFinite(r.loseLoss) &&
-        Number.isFinite(r.winGain)
+   * @param {string[]} [classes] Preferências. @param {string[]} [excluded] Nomes a ignorar.
+   * @returns {object|undefined} Oponente original, mantendo IDs apenas na aba do jogo. */
+  function choose(rows, order, classes = [], excluded = []) {
+    return policy.choose(
+      rows.filter((r) => validId(r?.userId)),
+      { order, classes, excluded }
     );
-    const preferred = validRows.filter((r) => classes.includes(r.cls));
-    return (preferred.length ? preferred : validRows).sort(
-      (a, b) => a[order] - b[order] || a.level - b.level || b.winGain - a.winGain
-    )[0];
   }
-  /** @param {object[]} rows Histórico do servidor. @returns {object[]} Apenas campos exibidos, sem replays ou IDs de contas. */
-  function history(rows) {
-    const unique = new Map();
+  /** @param {object[]} rows Histórico do servidor. @param {Map} [records] Registros por luta.
+   * @returns {object[]} Últimos 500 resultados da aba, sem IDs de contas ou replays. */
+  function history(rows, records = new Map()) {
     for (const r of rows) {
       if (!r?.id || typeof r.won !== "boolean" || !Number.isFinite(Date.parse(r.at))) continue;
-      unique.set(r.id, {
+      const prev = records.get(r.id);
+      records.set(r.id, {
         at: Date.parse(r.at),
         won: r.won,
-        mine: r.mine === true,
-        name: String(r.oppName || "—"),
+        mine: r.mine === true || !!prev?.mine,
+        name: String(r.oppName || prev?.name || "—"),
+        cls: r.oppCls || r.oppClass || prev?.cls || null,
         delta: r.delta,
         honor: r.myHonor
       });
     }
-    return [...unique.values()].sort((a, b) => b.at - a.at);
+    const ordered = [...records].sort((a, b) => b[1].at - a[1].at);
+    for (const [id] of ordered.slice(500)) records.delete(id);
+    return ordered.slice(0, 500).map(([, row]) => row);
   }
-  /** @param {string} message Motivo da interrupção. Libera a trava compartilhada pelas abas. */
-  function stop(message) {
+  /** @param {object} body Resultado confirmado. @param {object} before Estado anterior.
+   * @param {object} opp Oponente desafiado. @returns {boolean|null} Vitória ou resultado inconclusivo. */
+  function record(body, before, opp) {
+    const after = body.state,
+      w = after.wins - before.wins,
+      l = after.losses - before.losses;
+    const won =
+      typeof body.won === "boolean"
+        ? body.won
+        : w === 1 && l === 0
+          ? true
+          : l === 1 && w === 0
+            ? false
+            : null;
+    if (won !== null)
+      ledger.set(body.id, {
+        at: Date.now(),
+        name: opp.name || "—",
+        cls: opp.cls,
+        won,
+        mine: true,
+        delta:
+          Number.isFinite(after.honor) && Number.isFinite(before.honor) ? after.honor - before.honor : null,
+        honor: after.honor
+      });
+    return won;
+  }
+  /** @param {string} message Motivo da interrupção. @param {boolean} [pause] Preserva o aviso até o reinício manual. */
+  function stop(message, pause = false) {
+    paused = pause;
     clearTimeout(timer);
     permit = null;
     session?.release();
@@ -73,6 +101,7 @@
   function reset() {
     stop("Sessão encerrada. Consulte a arena novamente.");
     snapshot = null;
+    ledger.clear();
   }
   /** @returns {object} Modelo restrito para configurações. */
   function view() {
@@ -84,7 +113,10 @@
       next: session?.next,
       classes: session?.classes,
       order: session?.order,
-      reserve: session?.reserve
+      reserve: session?.reserve,
+      excluded: session?.excluded,
+      lossLimit: session?.lossLimit,
+      streak: session?.streak
     };
   }
   /** @param {object} extra Dados internos da fila. @returns {boolean} Permissão vigente para um único adversário. */
@@ -106,11 +138,23 @@
     if (!valid(body?.state) || !Array.isArray(body.history) || !Array.isArray(body.opponents))
       throw Error("Dados de duelos incompletos.");
     const { state: s, opponents } = body;
+    const character = state.lastCharacterSnapshot;
+    const player = {
+      level: s.level ?? s.myLevel ?? character?.level,
+      power: s.power ?? s.myPower ?? character?.power,
+      honor: s.honor
+    };
+    const recent = history(body.history, ledger);
+    const evaluated = opponents
+      .filter(Boolean)
+      .map((r) => ({ ...r, eligible: validId(r.userId), analysis: policy.assess(r, player, recent) }));
     snapshot = {
       at: Date.now(),
       state: s,
-      history: history(body.history),
-      opponents: opponents.filter(Boolean).map(({ name, cls, level, honor, winGain, loseLoss }) => ({
+      history: recent,
+      opponents: evaluated.map(({ name, cls, level, honor, winGain, loseLoss, eligible, analysis }) => ({
+        eligible,
+        analysis,
         name,
         cls,
         level,
@@ -119,7 +163,7 @@
         loseLoss
       }))
     };
-    return body;
+    return { state: s, opponents: evaluated };
   }
   /** @param {object} run Sessão autorizada. @param {number} seconds Espera calculada. @param {string} message Situação. */
   function schedule(run, seconds, message) {
@@ -142,7 +186,7 @@
       const target = s.energyCost + run.reserve;
       const seconds = wait(s, target);
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
-      const opp = choose(opponents, run.order, run.classes);
+      const opp = choose(opponents, run.order, run.classes, run.excluded);
       if (!opp) return stop("Sem adversário válido. Nenhum cristal foi gasto.");
       permit = { payload: { opponentId: opp.userId }, until: Date.now() + 15000 };
       status = "Duelo em andamento.";
@@ -160,10 +204,25 @@
         throw Error("Resultado incerto. Confira o histórico antes de iniciar outra sessão.");
       snapshot = { ...snapshot, state: after, at: Date.now(), opponents: [] };
       if (r.body.drop) ctx.invalidateSnapshot(true);
+      const won = record(r.body, s, opp);
+      snapshot.history = history([], ledger);
       await read(run.epoch);
       if (session !== run) return;
       if (window.RiftDecisions?.reached(state, "goalHonor", snapshot.state.honor))
         return stop("Meta de honra atingida.");
+      const confirmed = ledger.get(r.body.id);
+      if (confirmed && !confirmed.cls) confirmed.cls = opp.cls;
+      const result = confirmed?.won ?? won;
+      if (result == null && run.lossLimit)
+        return stop("Resultado não confirmado. Confira o histórico antes de retomar.");
+      run.streak = result === false ? run.streak + 1 : 0;
+      if (run.lossLimit && run.streak >= run.lossLimit)
+        return stop(
+          (run.streak === 1
+            ? "Pausa após uma derrota."
+            : "Pausa após " + run.streak + " derrotas consecutivas.") + " Inicie outra sessão para retomar.",
+          true
+        );
       const recharge = wait(after, Math.min(after.energyMax, after.energy + after.energyCost));
       schedule(run, recharge, "Duelo concluído. Aguardando a reposição do custo.");
     } catch (e) {
@@ -189,17 +248,23 @@
       busy = true;
       try {
         await read(epoch);
-        if (!session) status = "Arena atualizada.";
+        if (!session && !paused) status = "Arena atualizada.";
       } finally {
         busy = false;
       }
       return view();
     }
+    const lossLimit = msg.lossLimit === undefined ? 0 : msg.lossLimit,
+      excluded = msg.excluded === undefined ? [] : msg.excluded;
     if (
+      !Number.isSafeInteger(lossLimit) ||
+      lossLimit < 0 ||
+      !Array.isArray(excluded) ||
+      excluded.some((n) => typeof n !== "string" || !n.trim()) ||
       msg.action !== "start" ||
       session ||
       !snapshot ||
-      !["level", "loseLoss"].includes(msg.order) ||
+      !["level", "loseLoss", "adaptive"].includes(msg.order) ||
       !Array.isArray(msg.classes) ||
       msg.classes.some((cls) => !["warrior", "archer", "cleric"].includes(cls)) ||
       !Number.isInteger(msg.reserve) ||
@@ -222,8 +287,12 @@
             release,
             classes: [...new Set(msg.classes)],
             order: msg.order,
+            excluded: [...excluded],
+            lossLimit,
+            streak: 0,
             reserve: msg.reserve
           };
+          paused = false;
           status = "Consultando energia.";
           void cycle(session);
           resolve(view());

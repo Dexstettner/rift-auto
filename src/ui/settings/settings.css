@@ -2533,3 +2533,45 @@ main section .card > :is(p, h2, h3, h4):last-child {
   padding: 8px 6px;
   white-space: pre-line;
 }
+
+.arena-exclusions {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.arena-exclusions input,
+#arenaGroup {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 12px;
+  min-width: 0;
+}
+#arenaGroup {
+  width: auto;
+  margin-left: auto;
+}
+.arena-preview {
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+#arenaPick {
+  color: #8dc2ff;
+}
+#arenaPlan {
+  margin: 6px 0 0;
+}
+#arenaPick:empty + #arenaPlan {
+  margin: 0;
+}
+#arenaStats,
+#arenaLog,
+#arenaOpp {
+  max-height: 360px;
+}

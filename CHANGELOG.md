@@ -1,3 +1,9 @@
+# Rift Auto 4.7.0
+
+- Duelos com desempenho por adversário e classe, risco comparativo e previsão de alvo e horário.
+- Estratégia adaptativa opcional, exclusão por nome e pausa manualmente reversível após derrotas consecutivas.
+- A seleção mantém a preferência por classe, a reserva de energia e a sessão sem limite obrigatório.
+
 # Rift Auto 4.6.1
 
 - O simulador consulta as chances ao abrir e detalha base, bônus de falhas e pergaminho por lote.

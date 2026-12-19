@@ -2225,12 +2225,36 @@
                 >Priorizar<select id="arenaOrder">
                   <option value="level">Menor nível</option>
                   <option value="loseLoss">Menor perda de honra</option>
+                  <option value="adaptive">Adaptativa</option>
                 </select></label
               >
               <label
                 >Energia a preservar<input id="arenaReserve" type="number" min="0" step="1" value="0"
               /></label>
+              <label
+                >Derrotas seguidas para pausar<input
+                  id="arenaLossLimit"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="0"
+              /></label>
             </div>
+            <p>
+              Zero desativa a pausa. Só contam ataques desta sessão. Uma vitória reinicia a sequência. Após
+              uma pausa, use Iniciar sessão para retomar.
+            </p>
+            <label class="arena-exclusions"
+              >Adversários excluídos<input
+                id="arenaExcluded"
+                type="text"
+                placeholder="Nomes separados por vírgula"
+                autocomplete="off"
+            /></label>
+            <p>
+              A lista fica salva neste navegador. A exclusão por nome completo vale para todas as classes,
+              inclusive quando faltam adversários preferidos.
+            </p>
             <fieldset id="arenaClasses">
               <legend>Classes preferidas</legend>
               <label><input type="checkbox" value="warrior" />Guerreiro</label>
@@ -2241,7 +2265,10 @@
               O bot só desafia outras classes quando nenhuma das escolhidas está disponível. Deixe todas
               desmarcadas para considerar qualquer classe.
             </p>
-            <p id="arenaPlan"></p>
+            <div class="arena-preview">
+              <strong id="arenaPick"></strong>
+              <p id="arenaPlan"></p>
+            </div>
             <div class="arena-controls">
               <button id="arenaStart" type="button" disabled>Iniciar sessão</button
               ><button id="arenaStop" type="button" disabled>Parar</button>
@@ -2254,10 +2281,24 @@
           <div class="card">
             <h3>Resultados dos últimos 7 dias</h3>
             <p>
-              Histórico disponível no jogo · <b class="arenaWin">Vitórias</b> e
+              Histórico observado nesta aba · <b class="arenaWin">Vitórias</b> e
               <b class="arenaLoss">derrotas</b> por dia local.
             </p>
             <div id="arenaChart"></div>
+          </div>
+          <div class="card">
+            <div class="arena-controls">
+              <h3>Desempenho</h3>
+              <select id="arenaGroup" aria-label="Agrupar desempenho">
+                <option value="name">Por adversário</option>
+                <option value="cls">Por classe adversária</option>
+              </select>
+            </div>
+            <p>
+              Até 500 resultados observados nesta aba, incluindo defesas. Nomes iguais são agrupados. Classes
+              ausentes no histórico aparecem como desconhecidas.
+            </p>
+            <div id="arenaStats" class="table-wrap"></div>
           </div>
           <div class="card">
             <div class="arena-controls">
@@ -2272,6 +2313,14 @@
           </div>
           <div class="card">
             <h3>Adversários disponíveis</h3>
+            <p>
+              O risco compara nível, poder e honra com os seus e considera até cinco ataques recentes contra o
+              adversário. Diferenças positivas indicam vantagem dele. O traço indica dado ausente.
+            </p>
+            <p>
+              O modo adaptativo pondera a honra em jogo pelo risco estimado. A escolha é recalculada antes da
+              luta e não garante vitória.
+            </p>
             <div id="arenaOpp" class="table-wrap"></div>
           </div>
         </section>
@@ -2652,6 +2701,7 @@
     <script src="bag-view.js"></script>
     <script src="inventory-view.js"></script>
     <script src="dashboard.js"></script>
+    <script src="duel-policy.js"></script>
     <script src="arena.js"></script>
     <script src="presence.js"></script>
     <script src="panel-lifecycle.js"></script>

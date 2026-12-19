@@ -69,9 +69,9 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.7.0 — Duelos
 
-- [ ] Registrar vitórias, derrotas e aproveitamento por adversário e classe.
-- [ ] Avaliar risco, honra, histórico recente, diferenças de nível e poder conforme dados disponíveis. Permitir lista de exclusão.
-- [ ] Estratégia adaptativa opcional, reserva de energia, pausa por perdas e previsão da próxima luta. Preservar preferência de classes e sessão contínua sem limite obrigatório.
+- [x] Registrar vitórias, derrotas e aproveitamento por adversário e classe.
+- [x] Avaliar risco, honra, histórico recente, diferenças de nível e poder conforme dados disponíveis. Permitir lista de exclusão.
+- [x] Estratégia adaptativa opcional, reserva de energia, pausa por perdas e previsão da próxima luta. Preservar preferência de classes e sessão contínua sem limite obrigatório.
 
 ## 4.8.0 — Diagnóstico
 
