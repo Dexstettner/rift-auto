@@ -245,6 +245,10 @@
       void window.RiftStreamStorage.set({
         riftMonitor: {
           at: Date.now(),
+          cls: s.lastCharacterSnapshot?.cls || null,
+          gold: s.lastCharacterSnapshot?.gold,
+          forgeChance: s.forgePreview?.seq === s.snapshotSeq ? s.forgePreview?.chance : null,
+          profilePending: !!s.profilePending,
           missionResetAt: s.missionResetAt || 0,
           rows,
           entries: diagnose(s, ctx, rows)

@@ -1,0 +1,383 @@
+/** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
+(() => {
+  const P = window.RiftProfiles,
+    store = window.RiftStreamStorage,
+    C = window.RiftStreamConstants;
+  const el = (id) => document.getElementById(id);
+  const sections = {
+    geral: [
+      "settingsScale",
+      "autoEnhance",
+      "enhanceSlotsEnabled",
+      "maxDonorRarity",
+      "autoStatLevelUp",
+      "statsEnabled"
+    ],
+    forja: [
+      "autoFuse",
+      "maxFuseRarity",
+      "fuseSlotsEnabled",
+      "useLuckScroll",
+      "minScrollRarity",
+      "allowAnyScrollEverywhere",
+      "itemScrollMap"
+    ],
+    gemas: [
+      "autoGemCombine",
+      "gemScrollMap",
+      "autoSupremeGems",
+      "autoPrismaticGems",
+      "supremeGemsEnabled",
+      "prismaticGemsEnabled",
+      "useSupremeGemLuckScroll",
+      "usePrismaticGemLuckScroll"
+    ],
+    estrategias: [],
+    inventario: [],
+    duelos: ["duelClasses"],
+    debug: ["debug"]
+  };
+  const names = Object.fromEntries(
+    Object.keys(sections).map((key) => [key, el(key).querySelector("h2").textContent])
+  );
+  const read = async () => P.snapshot(await store.get(P.keys));
+  const text = (msg) => {
+    el("modelStatus").textContent = msg;
+  };
+  let preview,
+    revision = 0;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const node = (tag, value) => {
+    const n = document.createElement(tag);
+    n.textContent = value;
+    return n;
+  };
+  /** @param {string} label Texto. @param {Function} fn Ação async. @returns {HTMLButtonElement} Controle do modelo. */
+  function button(label, fn) {
+    const b = node("button", label);
+    b.type = "button";
+    bind(b, fn);
+    return b;
+  }
+  /** @param {HTMLElement} target Controle. @param {Function} fn Operação. */
+  function bind(target, fn) {
+    target.onclick = async () => {
+      target.disabled = true;
+      try {
+        await fn();
+      } catch (e) {
+        text(e.message || "Falha ao acessar dados locais.");
+      } finally {
+        target.disabled = false;
+      }
+    };
+  }
+  /** @param {string} type Nome do arquivo. @param {object} data Dados locais selecionados. */
+  function download(type, data) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new globalThis.Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
+    );
+    a.download = "rift-auto-" + type + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  /** @param {object} before Valor local. @param {object} after Valor proposto. @param {string} [path] Caminho no documento.
+   * @returns {Array} Alterações em nível de campo. */
+  function diff(before, after, path = "") {
+    if (same(before, after)) return [];
+    if ([before, after].some((v) => v && typeof v === "object")) {
+      return [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].flatMap((k) =>
+        diff(before?.[k], after?.[k], path ? path + " · " + k : k)
+      );
+    }
+    return [[path, before, after]];
+  }
+  const value = (x) =>
+    x === undefined
+      ? "Padrão"
+      : typeof x === "boolean"
+        ? x
+          ? "Ativado"
+          : "Desativado"
+        : typeof x === "number"
+          ? x.toLocaleString("pt-BR")
+          : x || "—";
+  /** @param {object} before Estado antes da alteração. @param {object} next Proposta. @param {string} title Ação em revisão. */
+  function review(before, next, title) {
+    P.validate(next.settings);
+    P.validateBook(next.book);
+    const lines = diff(before, next);
+    if (!lines.length) {
+      cancel();
+      text("As configurações já são iguais.");
+      return;
+    }
+    text("");
+    preview = { before, next };
+    el("reviewTitle").textContent =
+      title + " · " + lines.length + (lines.length === 1 ? " alteração" : " alterações");
+    el("reviewRows").replaceChildren(
+      ...lines.map(([path, a, b]) => {
+        const row = node("div", "");
+        const key = path
+          .replace(/^settings · /, "")
+          .replace(/^book · items/, "Perfis")
+          .replace("advanced · ", "")
+          .split(" · ")
+          .map((part) => {
+            const field =
+              document.querySelector('[data-pref="' + part + '"]') ||
+              el(part + "Toggle") ||
+              el(part + "Select");
+            const label = field?.labels?.[0]?.cloneNode(true);
+            label?.querySelectorAll("input,select,.info-wrap,[role=tooltip]").forEach((n) => n.remove());
+            return (
+              label?.textContent.trim() ||
+              {
+                name: "Nome",
+                cls: "Classe",
+                settings: "Configuração",
+                book: "Perfis",
+                active: "Ativo",
+                base: "Geral"
+              }[part] ||
+              part
+            );
+          })
+          .join(" · ");
+        row.append(node("span", key), node("strong", value(a) + " → " + value(b)));
+        return row;
+      })
+    );
+    el("reviewBox").hidden = false;
+    el("reviewBox").scrollIntoView({ block: "center" });
+  }
+  /** Encerra a prévia sem gravar alterações. */
+  function cancel() {
+    preview = null;
+    el("reviewBox").hidden = true;
+  }
+  el("cancelPrefs").onclick = cancel;
+  bind(el("applyPrefs"), async () => {
+    const plan = preview;
+    if (!plan) return;
+    const live = await read();
+    if (plan !== preview || !same(live, plan.before)) {
+      cancel();
+      throw Error("As preferências mudaram. Refaça a prévia.");
+    }
+    await store.set({ ...plan.next.settings, riftProfiles: plan.next.book, masterEnabled: false });
+    cancel();
+    text("Preferências aplicadas. O bot permanece desligado.");
+  });
+  bind(el("modelSave"), async () => {
+    const data = await read(),
+      name = el("modelName").value.trim(),
+      cls = el("modelClass").value;
+    if (!P.validName(name)) throw Error("Informe um nome de até 48 caracteres.");
+    const item = data.book.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
+    if (data.book.items.some((i) => cls && i.cls === cls && i !== item))
+      throw Error("Já existe um perfil vinculado a essa classe. Remova o vínculo antes de continuar.");
+    if (item && data.book.active === item.name && item.cls !== cls)
+      throw Error("Desvincule o perfil ativo antes de mudar a classe.");
+    if (item && !confirm("Substituir o perfil " + item.name + " pelas preferências atuais?")) return;
+    if (
+      cls &&
+      !confirm(
+        "Aplicar automaticamente estas preferências quando o jogo confirmar " +
+          P.classes[cls] +
+          "? Isso pode consumir recursos se o bot estiver ligado."
+      )
+    )
+      return;
+    if (item) Object.assign(item, { cls, settings: data.settings });
+    else data.book.items.push({ name, cls, settings: data.settings });
+    P.validateBook(data.book);
+    await store.set({ riftProfiles: data.book });
+    el("modelName").value = "";
+    el("modelClass").value = "";
+    text("Perfil salvo.");
+  });
+  /** @param {object} item Modelo. @returns {HTMLElement} Linha editável. */
+  function model(item) {
+    const box = node("div", "");
+    box.className = "modelLine";
+    const label = node("div", "");
+    label.append(node("strong", item.name), node("small", P.classes[item.cls] || "Manual"));
+    box.append(
+      label,
+      button("Aplicar", async () => {
+        const live = await read(),
+          saved = live.book.items.find((i) => i.name === item.name);
+        if (!saved) throw Error("Perfil indisponível.");
+        const next = globalThis.structuredClone(live);
+        next.settings = saved.settings;
+        if (next.book.active)
+          next.book.items.find((i) => i.name === next.book.active).settings = next.settings;
+        review(live, next, "Aplicar " + item.name + (next.book.active ? " sobre " + next.book.active : ""));
+      })
+    );
+    for (const action of item.cls ? ["Desvincular", "Excluir"] : ["Excluir"])
+      box.append(
+        button(action, async () => {
+          const live = await read(),
+            next = globalThis.structuredClone(live);
+          const selected = next.book.items.find((i) => i.name === item.name);
+          if (!selected) return;
+          if (next.book.active === item.name) {
+            next.settings = next.book.base;
+            next.book.active = "";
+            next.book.base = null;
+          }
+          if (action === "Excluir") next.book.items = next.book.items.filter((i) => i !== selected);
+          else selected.cls = "";
+          review(live, next, action + " " + item.name);
+        })
+      );
+    return box;
+  }
+  bind(el("exportPrefs"), async () => download("preferencias", P.pack(await read())));
+  bind(el("exportStats"), async () => {
+    const rows = await window.RiftHistory.transact("read", undefined, undefined, 168);
+    const { riftLedger } = await store.get({ riftLedger: { hours: [] } });
+    download("estatisticas", {
+      format: "rift-auto-statistics",
+      schema: 1,
+      created: new Date().toISOString(),
+      events: rows.filter((r) => !r.sample),
+      performance: rows.filter((r) => r.sample),
+      hours: riftLedger.hours.filter((h) => h.at > Date.now() - 604800000)
+    });
+  });
+  el("importPrefs").onclick = () => el("profileFile").click();
+  el("profileFile").onchange = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    cancel();
+    if (!file) return;
+    try {
+      if (file.size > 1048576) throw Error("O arquivo excede 1 MB.");
+      const next = P.unpack(JSON.parse(await file.text()));
+      review(await read(), next, "Importar preferências");
+    } catch (error) {
+      text(error instanceof SyntaxError ? "JSON inválido. Nenhuma alteração aplicada." : error.message);
+    }
+  };
+  bind(el("restoreBackup"), async () => {
+    const { riftUpdateBackup } = await store.get({ riftUpdateBackup: null });
+    review(await read(), P.unpack(riftUpdateBackup), "Restaurar backup");
+  });
+  for (const [key, label] of Object.entries(names)) el("resetArea").add(new Option(label, key));
+  bind(el("resetDefaults"), async () => {
+    const area = el("resetArea").value,
+      live = await read(),
+      next = globalThis.structuredClone(live);
+    for (const key of sections[area]) next.settings[key] = P.defaults[key];
+    for (const field of el(area).querySelectorAll("[data-pref]"))
+      delete next.settings.advanced[field.dataset.pref];
+    if (next.book.active) next.book.items.find((i) => i.name === next.book.active).settings = next.settings;
+    review(live, next, "Restaurar " + names[area]);
+  });
+  /** @param {object} s Preferências. @param {object} m Leitura recente da aba executora. */
+  function warnings(s, m) {
+    const found = [],
+      o = s.advanced,
+      any = (map) => Object.values(map).some(Boolean);
+    const add = (area, label) => found.push({ area, label });
+    if (s.autoFuse && !any(s.fuseSlotsEnabled) && !o.auras)
+      add("forja", "Marque um tipo de equipamento para forjar.");
+    if (s.autoFuse && !s.maxFuseRarity) add("forja", "O teto atual pausa todas as forjas.");
+    if (s.autoEnhance && !any(s.enhanceSlotsEnabled)) add("geral", "O aprimoramento está sem equipamentos.");
+    if (s.autoStatLevelUp && !any(s.statsEnabled)) add("geral", "Escolha um atributo para evoluir.");
+    for (const stage of Object.values(C.HIGH_GEM_STAGES))
+      if (s[stage.enabled] && !any(s[stage.filter]))
+        add(
+          "gemas",
+          "Escolha as gemas para produzir " + (stage.key === "supreme" ? "Supremas." : "Prismáticas.")
+        );
+    const slots = C.EQUIPMENT_SLOTS;
+    if (
+      o.autoCraft &&
+      (!slots.some((k) => o["craft_" + k]) || !Object.keys(o).some((k) => k.startsWith("craftTier_") && o[k]))
+    )
+      add("inventario", "A criação precisa de um tipo e uma raridade.");
+    if (o.recycle && !slots.some((k) => o["recycle_" + k]))
+      add("inventario", "Escolha um equipamento para reciclar.");
+    const shared = slots.filter(
+      (k) =>
+        o.recycle &&
+        o["recycle_" + k] &&
+        ((s.autoFuse && s.maxFuseRarity && s.fuseSlotsEnabled[k]) ||
+          (s.autoEnhance && s.enhanceSlotsEnabled[k]))
+    );
+    if (shared.length) add("inventario", "A reciclagem e outras automações podem disputar materiais.");
+    if (
+      s.autoFuse &&
+      s.maxFuseRarity &&
+      s.autoEnhance &&
+      slots.some((k) => s.enhanceSlotsEnabled[k] && s.fuseSlotsEnabled[k])
+    )
+      add("forja", "Forja e aprimoramento podem disputar doadores.");
+    if (m && Date.now() - m.at < 90000) {
+      if (Number.isFinite(m.gold) && o.reserve > m.gold)
+        add("estrategias", "Reserva maior que o saldo observado de " + value(m.gold) + " ouro.");
+      if (s.autoFuse && Number.isFinite(m.forgeChance) && m.forgeChance * 100 + 1e-8 < o.minChance)
+        add(
+          "estrategias",
+          "A tentativa observada tem " +
+            value(m.forgeChance * 100) +
+            "% de chance, abaixo dos " +
+            o.minChance +
+            "% exigidos."
+        );
+    }
+    const list = el("profileWarnings");
+    list.replaceChildren(
+      ...found.map(({ area, label }) => {
+        const link = node("a", names[area] + " · " + label);
+        link.href = "#" + area;
+        return link;
+      })
+    );
+    if (!found.length) list.textContent = "Nenhum conflito identificado com os dados disponíveis.";
+    for (const key of Object.keys(names)) {
+      const link = document.querySelector('nav a[href="#' + key + '"]');
+      const count = found.filter((r) => r.area === key).length;
+      if (count) link.dataset.warnings = String(count);
+      else delete link.dataset.warnings;
+    }
+  }
+  /** Recarrega somente as preferências reconhecidas e a última leitura do monitor. */
+  async function render() {
+    const rev = ++revision;
+    try {
+      const data = await store.get({ ...P.keys, riftMonitor: null, riftUpdateBackup: null });
+      if (rev !== revision) return;
+      const { settings, book } = P.snapshot(data),
+        m = data.riftMonitor;
+      el("activeModel").textContent =
+        (m?.profilePending
+          ? "Aguardando confirmação da classe"
+          : "Em uso · " + (book.active || "Configuração geral")) +
+        (m?.cls && P.classes[m.cls] ? " · " + P.classes[m.cls] : "");
+      el("modelList").replaceChildren(...book.items.map(model));
+      el("backupDate").textContent = data.riftUpdateBackup
+        ? "Backup antes da atualização · " + new Date(data.riftUpdateBackup.created).toLocaleString("pt-BR")
+        : "O primeiro backup será salvo antes da próxima atualização pelo instalador.";
+      el("restoreBackup").hidden = !data.riftUpdateBackup;
+      warnings(settings, m);
+    } catch (e) {
+      text(e.message);
+    }
+  }
+  window.RiftStreamStorage.onChanged((changes) => {
+    if (
+      Object.keys(changes).some(
+        (k) => Object.hasOwn(P.keys, k) || k === "riftMonitor" || k === "riftUpdateBackup"
+      )
+    )
+      void render();
+  });
+  void render();
+})();

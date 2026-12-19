@@ -225,6 +225,7 @@ async function panel() {
   };
   const ctx = vm.createContext({
     RiftUpdates: U,
+    structuredClone: globalThis.structuredClone,
     window: win,
     document: { getElementById: get },
     navigator: { locks: { request: async (_n, _o, fn) => fn(true) } },
@@ -240,7 +241,11 @@ async function panel() {
       storage: {
         local: {
           get: async () => ({ riftUpdates: { release: { version, ready: true }, beta: true } }),
-          set: async () => calls.push("pause")
+          set: async (patch) => {
+            assert.equal(patch.masterEnabled, false);
+            assert.equal(patch.riftUpdateBackup.format, "rift-auto-preferences");
+            calls.push("pause");
+          }
         }
       }
     },
@@ -251,6 +256,9 @@ async function panel() {
       apply: async () => calls.push("write")
     }
   });
+  for (const script of ["constants", "helpers-core", "profiles"])
+    vm.runInContext(fs.readFileSync(path.join(root, script + ".js"), "utf8"), ctx);
+  ctx.RiftProfiles = win.RiftProfiles;
   vm.runInContext(fs.readFileSync(path.join(root, "install-panel.js"), "utf8"), ctx);
   await new Promise(setImmediate);
   ctx.RiftInstallPanel.show({ available: true, version });

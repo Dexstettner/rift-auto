@@ -1,0 +1,187 @@
+/** @fileoverview Esquema portátil de preferências e modelos. Nunca inclui sessão, credenciais ou inventário. */
+(() => {
+  const C = window.RiftStreamConstants,
+    H = window.RiftStreamHelpersCore;
+  const classes = { warrior: "Guerreiro", cleric: "Clérigo", archer: "Arqueiro" };
+  const limits = {
+    cap_gold: [0, 999999999999],
+    cap_items: [0, 999999999999],
+    cap_scrolls: [0, 999999999999],
+    cap_gems: [0, 999999999999],
+    reserve: [0, 1e12],
+    fragmentReserve: [0, 999999],
+    recycleLevel: [0, 999999],
+    minChance: [0, 100],
+    tier: [1, 3],
+    batch: [1, 30]
+  };
+  const choices = { recycleMax: [0, 1, 2, 3, 4, 6], period: [1, 6, 24] };
+  const flags = [
+    "conservative",
+    "library",
+    "preferProtection",
+    "auras",
+    "monitor",
+    "cheap",
+    "single",
+    "recycle",
+    "continuousRecycle",
+    "autoCraft",
+    "autoAlchemyLevel",
+    ...C.GEM_ORDER,
+    ...[4, 6, 7, 8, ...C.EQUIPMENT_SLOTS, "cosmetic"].map((v) => "protect_" + v),
+    ...[0, 1, 2, 3, 4, 6, 7, 8].map((v) => "craftTier_" + v),
+    ...C.EQUIPMENT_SLOTS.flatMap((v) => ["craft_" + v, "recycle_" + v])
+  ];
+  const advanced = Object.fromEntries(
+    [...flags, ...Object.keys(limits), ...Object.keys(choices)].map((k) => [k, true])
+  );
+  const defaults = { ...C.DEFAULT_SETTINGS, advanced: {}, duelClasses: [], settingsScale: 100 };
+  const empty = () => ({ items: [], active: "", base: null });
+  const keys = { ...defaults, riftProfiles: empty() };
+  const object = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  const validName = (x) =>
+    typeof x === "string" && x.length > 0 && x.length <= 48 && x.trim() === x && !/[\x00-\x1f]/.test(x);
+  /** @param {boolean} ok Condição do contrato. @param {string} key Nome conhecido. */
+  function check(ok, key) {
+    if (!ok) throw Error("Configuração inválida ou incompatível · " + key);
+  }
+  /** @param {object} data Registro. @param {object} allowed Chaves reconhecidas. @param {boolean} [all] Exigir completude. */
+  function shape(data, allowed, all = true) {
+    check(
+      object(data) &&
+        Object.keys(data).every((k) => Object.hasOwn(allowed, k)) &&
+        (!all || Object.keys(data).length === Object.keys(allowed).length),
+      "estrutura"
+    );
+  }
+  /** @param {object} raw Preferências portáteis completas. @returns {object} Configuração validada. */
+  function validate(raw) {
+    shape(raw, defaults);
+    const normalized = H.normalizeSettings(raw);
+    const scrolls = ["none", "any", ...C.LUCK_SCROLL_CONFIGS.map((v) => v.key)];
+    for (const [key, initial] of Object.entries(C.DEFAULT_SETTINGS)) {
+      const v = raw[key];
+      if (object(initial)) {
+        shape(v, initial);
+        for (const [name, base] of Object.entries(initial))
+          check(typeof base === "boolean" ? typeof v[name] === "boolean" : scrolls.includes(v[name]), key);
+      } else check(v === normalized[key] && (typeof v !== "number" || Number.isSafeInteger(v)), key);
+    }
+    check(
+      Number.isInteger(raw.settingsScale) && raw.settingsScale >= 90 && raw.settingsScale <= 130,
+      "escala"
+    );
+    check(
+      Array.isArray(raw.duelClasses) &&
+        raw.duelClasses.every((c) => typeof c === "string" && Object.hasOwn(classes, c)) &&
+        new Set(raw.duelClasses).size === raw.duelClasses.length,
+      "duelos"
+    );
+    shape(raw.advanced, advanced, false);
+    for (const [key, v] of Object.entries(raw.advanced)) {
+      if (flags.includes(key)) check(typeof v === "boolean", key);
+      else if (choices[key]) check(choices[key].includes(v), key);
+      else check(Number.isSafeInteger(v) && v >= limits[key][0] && v <= limits[key][1], key);
+    }
+    return raw;
+  }
+  /** @param {object} book Modelos e configuração anterior à ativação por classe. */
+  function validateBook(book) {
+    shape(book, empty());
+    check(Array.isArray(book.items) && book.items.length <= 40, "até 40 perfis");
+    const names = new Set(),
+      bindings = new Set();
+    for (const item of book.items) {
+      shape(item, { name: 1, cls: 1, settings: 1 });
+      check(validName(item.name) && !names.has(item.name.toLowerCase()), "nome do perfil");
+      names.add(item.name.toLowerCase());
+      if (item.cls !== "") {
+        check(
+          typeof item.cls === "string" && Object.hasOwn(classes, item.cls) && !bindings.has(item.cls),
+          "vínculo de classe"
+        );
+        bindings.add(item.cls);
+      }
+      validate(item.settings);
+    }
+    if (book.active) {
+      check(
+        book.items.some((i) => i.name === book.active && i.cls),
+        "perfil ativo"
+      );
+      validate(book.base);
+    } else check(book.active === "" && book.base === null, "perfil geral");
+  }
+  /** @param {object} local Estado persistido. @returns {object} Apenas dados conhecidos, com alterações do perfil em uso. */
+  function snapshot(local) {
+    const settings = validate({
+      ...H.normalizeSettings(local),
+      settingsScale: local.settingsScale ?? 100,
+      duelClasses: local.duelClasses ?? [],
+      advanced: Object.fromEntries(
+        Object.entries(local.advanced || {}).filter(([k]) => Object.hasOwn(advanced, k))
+      )
+    });
+    const book = globalThis.structuredClone(local.riftProfiles ?? empty());
+    validateBook(book);
+    const current = book.items.find((i) => i.name === book.active);
+    if (current) current.settings = settings;
+    return { settings, book };
+  }
+  /** @param {object} data Estado portátil. @param {string} cls Classe confirmada pela aba principal. @returns {object|null} Uma escrita única ou nenhuma. */
+  function transition({ settings, book }, cls) {
+    const next = book.items.find((i) => i.cls && i.cls === cls);
+    if ((next?.name || "") === book.active) return null;
+    const target = next?.settings ?? book.base;
+    return {
+      ...target,
+      debug: settings.debug,
+      settingsScale: settings.settingsScale,
+      riftProfiles: {
+        items: book.items,
+        active: next?.name || "",
+        base: next ? (book.base ?? settings) : null
+      }
+    };
+  }
+  /** @param {object} data Estado validado. @returns {object} Documento de backup. */
+  function pack(data) {
+    validate(data.settings);
+    validateBook(data.book);
+    return {
+      format: "rift-auto-preferences",
+      schema: 1,
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.3.0",
+      created: new Date().toISOString(),
+      ...data
+    };
+  }
+  /** @param {object} raw Documento JSON. @returns {object} Dados selecionados para prévia. */
+  function unpack(raw) {
+    shape(raw, { format: 1, schema: 1, version: 1, created: 1, settings: 1, book: 1 });
+    check(
+      raw.format === "rift-auto-preferences" &&
+        raw.schema === 1 &&
+        typeof raw.version === "string" &&
+        /^4\.\d+\.\d+$/.test(raw.version) &&
+        Number.isFinite(Date.parse(raw.created)),
+      "versão"
+    );
+    validate(raw.settings);
+    validateBook(raw.book);
+    return { settings: raw.settings, book: raw.book };
+  }
+  window.RiftProfiles = {
+    classes,
+    defaults,
+    keys,
+    validate,
+    validateBook,
+    snapshot,
+    transition,
+    pack,
+    unpack,
+    validName
+  };
+})();

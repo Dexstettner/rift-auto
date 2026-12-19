@@ -2095,3 +2095,88 @@ html {
     max-width: calc(100vw - 64px);
   }
 }
+#perfis .profileFields,
+#perfis .profileButtons,
+.modelLine {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+#perfis .profileFields label,
+.modelLine > div {
+  flex: 1 1 155px;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+#perfis :is(input, select, button) {
+  margin: 0;
+  max-width: 100%;
+  min-height: 40px;
+}
+#perfis :is(input, select) {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #374963;
+  border-radius: 8px;
+  background: #101721;
+  color: var(--text);
+  font: inherit;
+}
+#perfis #resetArea {
+  width: auto;
+  flex: 1;
+}
+#activeModel,
+#modelStatus,
+#perfis small {
+  color: #9acbff;
+}
+#modelStatus:not(:empty) {
+  position: sticky;
+  bottom: 14px;
+  z-index: 3;
+  border: 1px solid #345477;
+  background: #142239;
+  padding: 14px;
+  border-radius: 10px;
+}
+.modelLine,
+#reviewRows > div {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  align-items: center;
+}
+#profileWarnings a {
+  display: block;
+  color: #f8cb77;
+  padding: 8px 0;
+}
+nav a[data-warnings]::after {
+  content: attr(data-warnings);
+  display: inline-block;
+  font-size: 11px;
+  color: #ffdc97;
+  background: #563e20;
+  border-radius: 12px;
+  padding: 1px 7px;
+  margin-left: 6px;
+}
+#reviewRows {
+  max-height: 42vh;
+  overflow: auto;
+}
+#reviewRows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  padding: 10px 0;
+}
+#reviewRows strong {
+  color: #9cd5ff;
+}

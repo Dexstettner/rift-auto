@@ -116,7 +116,10 @@
     const files = I.unpack(bytes, current, version);
     await I.verifyFolder(folder, current);
     report(45, "Pausando a automação e preparando o backup…");
-    await api.storage.local.set({ masterEnabled: false });
+    const prefs = globalThis.RiftProfiles;
+    const backup = prefs.pack(prefs.snapshot(await api.storage.local.get(prefs.keys)));
+    await api.storage.local.set({ masterEnabled: false, riftUpdateBackup: backup });
+
     writing = true;
     await I.apply({ dir: folder, files, version, save, report });
     writing = false;

@@ -11,6 +11,8 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     clearTimeout(switchTimer);
     switchTimer = null;
     state.lastCharacterSnapshot = null;
+    state.forgePreview = null;
+    state.profilePending = false;
     state.snapshotRevision = undefined;
     state.lastUpdate = 0;
     cancel(reason);

@@ -2,9 +2,16 @@
 (async () => {
   const storage = window.RiftStreamStorage;
   const root = document;
-  const options = (await storage.get({ advanced: {} })).advanced || {};
+  let options = (await storage.get({ advanced: {} })).advanced || {};
+  const updates = [];
+  storage.onChanged((changes) => {
+    if (!changes.advanced) return;
+    options = changes.advanced.newValue || {};
+    for (const fn of updates) fn();
+  });
   for (const input of root.querySelectorAll("[data-pref]")) {
     const key = input.dataset.pref;
+    const initial = input.value;
     if (input.type === "checkbox") input.checked = options[key] === true;
     else input.value = options[key] ?? input.value;
     const amount = [
@@ -39,6 +46,11 @@
         }
       };
     }
+    updates.push(() => {
+      if (amount) show();
+      else if (input.type === "checkbox") input.checked = options[key] === true;
+      else input.value = options[key] ?? initial;
+    });
     input.onchange = async () => {
       if (amount) {
         const value = window.RiftAmounts.parse(input.value, max);

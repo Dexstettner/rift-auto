@@ -37,10 +37,11 @@
           />
           <div id="settingResults" hidden></div>
         </div>
-        <a href="#geral">Geral</a><a href="#forja">Forja</a><a href="#gemas">Gemas</a
-        ><a href="#estrategias">Orçamento e estratégias</a><a href="#inventario">Inventário e alquimia</a
-        ><a href="#duelos">Duelos</a><a href="#monitor">Monitor e finanças</a
-        ><a href="#estatisticas">Estatísticas</a><a href="#debug">Debug</a
+        <a href="#geral">Geral</a><a href="#perfis">Perfis e backup</a><a href="#forja">Forja</a
+        ><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a
+        ><a href="#inventario">Inventário e alquimia</a><a href="#duelos">Duelos</a
+        ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a
+        ><a href="#debug">Debug</a
         ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
       </nav>
       <main>
@@ -59,6 +60,76 @@
           <div id="presenceList"></div>
           <p>Estimativa com base na última resposta do jogo. Horários locais.</p>
         </aside>
+        <section id="perfis" hidden>
+          <h2>Perfis e backup</h2>
+          <p id="activeModel"></p>
+          <div class="card">
+            <h3>Salvar configuração atual</h3>
+            <p>
+              Crie um modelo para farm, progressão, alquimia, forja superior ou economia. O vínculo é opcional
+              e vale para todas as contas da mesma classe neste navegador.
+            </p>
+            <div class="profileFields">
+              <label
+                >Nome do perfil<input
+                  id="modelName"
+                  maxlength="48"
+                  placeholder="Ex.: Farm noturno"
+                  autocomplete="off"
+              /></label>
+              <label
+                >Ativar por classe<select id="modelClass">
+                  <option value="">Somente manual</option>
+                  <option value="warrior">Guerreiro</option>
+                  <option value="cleric">Clérigo</option>
+                  <option value="archer">Arqueiro</option>
+                </select></label
+              >
+              <button type="button" id="modelSave">Salvar perfil</button>
+            </div>
+            <p>
+              A troca automática usa a classe confirmada na aba principal. As alterações feitas em um perfil
+              de classe ativo são mantidas. Classes sem vínculo usam as preferências gerais.
+            </p>
+            <div id="modelList"></div>
+          </div>
+          <div class="card">
+            <h3>Importar e exportar</h3>
+            <p>
+              O arquivo de preferências inclui os perfis e os vínculos. A importação mostra as diferenças
+              antes de aplicar e deixa o bot desligado.
+            </p>
+            <div class="profileButtons">
+              <button id="exportPrefs">Exportar preferências</button>
+              <button id="importPrefs">Importar JSON</button>
+              <input type="file" id="profileFile" accept=".json,application/json" hidden />
+              <button id="exportStats">Exportar estatísticas · 7 dias</button>
+            </div>
+            <p id="backupDate"></p>
+            <button id="restoreBackup" hidden>Revisar backup da atualização</button>
+          </div>
+          <div class="card">
+            <h3>Restaurar padrões por seção</h3>
+            <div class="profileFields">
+              <select id="resetArea" aria-label="Seção a restaurar"></select
+              ><button id="resetDefaults">Revisar restauração</button>
+            </div>
+          </div>
+          <div id="reviewBox" class="card" hidden>
+            <h3 id="reviewTitle">Revisar alterações</h3>
+            <p>Confira os gastos e as automações antes de religar o bot.</p>
+            <div id="reviewRows"></div>
+            <div class="profileButtons">
+              <button id="applyPrefs">Aplicar e pausar o bot</button
+              ><button id="cancelPrefs">Cancelar</button>
+            </div>
+          </div>
+          <p id="modelStatus" role="status"></p>
+          <div class="card">
+            <h3>Conflitos e avisos</h3>
+            <div id="profileWarnings"></div>
+          </div>
+        </section>
         <section id="geral">
           <h2>Geral</h2>
           <div class="card">
@@ -2193,6 +2264,7 @@
     <script src="constants.js"></script>
     <script src="helpers-core.js"></script>
     <script src="storage.js"></script>
+    <script src="profiles.js"></script>
     <script src="settings.js"></script>
     <script src="amounts.js"></script>
     <script src="options.js"></script>
@@ -2220,6 +2292,7 @@
     <script src="debug-panel.js"></script>
     <script src="local-summary.js"></script>
     <script src="navigation.js"></script>
+    <script src="profile-panel.js"></script>
     <script src="setting-search.js"></script>
     <script src="mission-clock.js"></script>
     <script src="game-bar.js"></script>

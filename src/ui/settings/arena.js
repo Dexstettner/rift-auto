@@ -9,6 +9,12 @@
     for (const input of picks) input.checked = classes.includes(input.value);
   };
   let saved = [];
+  window.RiftStreamStorage.onChanged((changes) => {
+    if (changes.duelClasses) {
+      saved = changes.duelClasses.newValue || [];
+      if (!view.active) applyClasses(saved);
+    }
+  });
   for (const input of picks)
     input.onchange = async () => {
       saved = selected();

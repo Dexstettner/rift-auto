@@ -72,7 +72,10 @@ window.createRequestManager = function createRequestManager({ state, session, in
       generation = queueGeneration;
     return enqueueOperation(async () => {
       const blocked = () =>
-        generation !== queueGeneration || state.observer || window.RiftRecovery?.blocked(requestType);
+        generation !== queueGeneration ||
+        (state.profilePending && /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|DUEL_FIGHT)$/.test(requestType)) ||
+        state.observer ||
+        window.RiftRecovery?.blocked(requestType);
       if (blocked()) return { ok: false, aborted: true, error: "Operação em espera. Consulte Debug." };
       const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
       if (
@@ -370,6 +373,8 @@ window.createPollManager = function createPollManager(state) {
   /** @returns {boolean} Existe uma automação dependente do inventário ou dos atributos. */
   function usesCharacter() {
     return (
+      state.profileBook?.items?.some((i) => i.cls) ||
+      state.profileBook?.active ||
       state.options?.monitor ||
       state.options?.recycle ||
       state.options?.autoAlchemyLevel ||

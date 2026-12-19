@@ -74,7 +74,7 @@
    * @returns {Promise<void>}
    */
   async function runCharacterCycle() {
-    if (!state.masterEnabled || state.observer) return;
+    if (!state.masterEnabled || state.observer || state.profilePending) return;
     if (running) {
       rerun = true;
       return;
@@ -84,7 +84,8 @@
       do {
         rerun = false;
         const epoch = state.characterEpoch;
-        const current = () => (isEpochCurrent(epoch) ? state.lastCharacterSnapshot : null);
+        const current = () =>
+          isEpochCurrent(epoch) && !state.profilePending ? state.lastCharacterSnapshot : null;
         if (
           current() &&
           (state.autoFuse || state.autoEnhance || state.options?.monitor || state.options?.recycle)

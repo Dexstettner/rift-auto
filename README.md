@@ -40,6 +40,12 @@ Use a busca acima do menu. A pesquisa ignora acentos. Use as setas para escolher
 
 Nas reservas de ouro e fragmentos e nos limites de recursos, digite um inteiro ou use K (mil), M (milhão) e B (bilhão). Exemplo: `1,5M` equivale a `1500000`. Clique para editar o número inteiro. Valores inválidos mantêm a preferência anterior. Nos totais do fluxo de ouro, passe o mouse para conferir o valor exato.
 
+## Perfis e backup
+
+Salve as preferências atuais como um modelo manual ou vincule o modelo a uma classe. A aba principal aguarda a confirmação da classe pelo jogo. Personagens da mesma classe compartilham o perfil no mesmo navegador. Ao mudar para uma classe sem vínculo, o bot recupera as preferências gerais.
+
+Confira os avisos por seção antes de ligar o bot. A importação de JSON e a restauração mostram as diferenças e deixam o bot desligado após a confirmação. Exporte as estatísticas em separado. A partir da 4.3.0, cada atualização assistida substitui o backup local anterior de preferências.
+
 ## Debug
 
 Em **Configurações → Debug**, consulte o diagnóstico das automações e gere um resumo dos dados locais. Para acompanhar as mensagens da extensão, ative **Modo DEBUG** e selecione a aba do jogo. Ao recarregar o jogo, o console tenta se reconectar à mesma aba. Se ela for fechada, escolha outra no cabeçalho.

@@ -29,8 +29,9 @@
     if (changes.riftPresetChange) window.RiftWorkshop?.presetChange(changes.riftPresetChange.newValue);
     if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
     if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
+    if (changes.riftProfiles) state.profileBook = changes.riftProfiles.newValue;
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
-    if (!keys.length && !changes.advanced && !changes.masterEnabled) return;
+    if (!changes.riftProfiles && !keys.length && !changes.advanced && !changes.masterEnabled) return;
     const patch = Object.fromEntries(keys.map((key) => [key, changes[key].newValue]));
     const normalized = normalizeSettings(patch);
     for (const key of keys) state[key] = normalized[key];
@@ -40,6 +41,15 @@
     if (changes.masterEnabled) window.RiftExecutor?.sync();
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
+    if (changes.riftProfiles) window.RiftClassProfile?.evaluate();
+    if (
+      !keys.length &&
+      !changes.advanced &&
+      !changes.masterEnabled &&
+      !state.profileBook?.items?.some((item) => item.cls) &&
+      !changes.riftProfiles?.oldValue?.items?.some((item) => item.cls)
+    )
+      return;
     applyBackgroundPollingState(changes);
     window.RiftControl?.publish();
     if (state.masterEnabled && state.lastCharacterSnapshot)
@@ -56,6 +66,7 @@
       masterEnabled: false,
       advanced: {},
       riftHandoff: null,
+      riftProfiles: null,
       riftRateUntil: 0
     };
     const pending = {};
@@ -77,6 +88,7 @@
         const current = { ...stored, ...pending };
         Object.assign(state, normalizeSettings(current));
         state.masterEnabled = current.masterEnabled === true;
+        state.profileBook = current.riftProfiles;
         state.options = { tier: 3, ...current.advanced };
         window.RiftRecovery?.restore(current.riftRateUntil);
         window.RiftExecutor?.handoff(current.riftHandoff);

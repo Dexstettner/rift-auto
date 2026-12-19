@@ -133,6 +133,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;
     syncConsumedIdsWithFreshItems(inventoryEntries());
+    window.RiftClassProfile?.evaluate();
     window.RiftControl?.observe(snapshot, state);
     try {
       window.RiftPresenceTab?.update(snapshot, state.lastUpdate);

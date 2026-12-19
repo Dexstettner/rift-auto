@@ -39,9 +39,10 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.3.0 — Configuração
 
-- [ ] Perfis por personagem ou classe após confirmar identidade. Permitir salvar modelos para farm, progressão, alquimia, forja superior e economia.
-- [ ] Exportar e importar preferências em JSON com validação de versão, prévia das diferenças, restauração por seção e backup antes de atualizar. Exportar estatísticas separadamente.
-- [ ] Sinalizar conflitos por seção, incluindo ausência de equipamentos ou receitas, chance inalcançável, reserva acima do saldo e disputa por materiais.
+- [x] Perfis por personagem ou classe após confirmar identidade. Permitir salvar modelos para farm, progressão, alquimia, forja superior e economia.
+- [x] Exportar e importar preferências em JSON com validação de versão, prévia das diferenças, restauração por seção e backup antes de atualizar. Exportar estatísticas separadamente.
+- [x] Sinalizar conflitos por seção, incluindo ausência de equipamentos ou receitas, chance inalcançável, reserva acima do saldo e disputa por materiais.
+- [x] Confirmar a aba principal antes de liberar outra transferência de controle no Debug.
 
 ## 4.4.0 — Decisões e simulação
 

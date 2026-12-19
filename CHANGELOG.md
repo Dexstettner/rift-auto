@@ -1,3 +1,9 @@
+# Rift Auto 4.3.0
+
+- Perfis manuais ou por classe e avisos de conflitos por seção.
+- Importação e exportação de preferências com prévia, restauração por seção, backup antes da atualização assistida e exportação das estatísticas em separado.
+- O Debug aguarda a confirmação da nova aba principal e descarta respostas antigas em trocas rápidas de controle.
+
 # Rift Auto 4.2.6
 
 - O seletor da aba do jogo e o botão Atualizar ficam no cabeçalho fixo. Inventário, Duelos e Debug carregam ao abrir e acompanham a seleção.

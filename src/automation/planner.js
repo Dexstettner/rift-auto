@@ -141,6 +141,7 @@
         ? null
         : Math.max(0, Math.min(1, base + (Number.isFinite(bonus) && bonus <= 1 ? bonus : 0)));
     batch.estimatedChance = total;
+    s.forgePreview = { seq, chance: total };
     ctx.logInfo("Previsão da forja", { target, cost: batch.cost, chance: total });
     if (min && total + 1e-10 < min)
       window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
