@@ -11,6 +11,8 @@
     sessionExpired: false,
     switching: false,
     snapshotSeq: -1,
+    missionsResumeAt: 0,
+    missionReceipts: null,
     snapshotRevision: undefined,
     lastCharacterSnapshot: null
   };
@@ -84,8 +86,7 @@
     checkUnauthorizedResult: session.checkUnauthorizedResult,
     postAndWait: requests.postAndWait,
     acceptSnapshot,
-    invalidateSnapshot,
-    disableMissions: () => window.RiftStreamContentStorage.disableMissions()
+    invalidateSnapshot
   };
 
   window.RiftStreamContentState = {

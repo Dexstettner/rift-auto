@@ -30,24 +30,36 @@
         job.next = now + job.period;
       }
     }
-    if (enabled) job.timer = setTimeout(() => applyBackgroundPollingState(), job.next - now);
+    if (enabled)
+      job.timer = setTimeout(() => applyBackgroundPollingState(), Math.min(job.next - now, 2147483647));
   }
 
   /** @param {object} [changes] Preferências alteradas pelo usuário. */
   function applyBackgroundPollingState(changes = {}) {
     const active = state.masterEnabled && !state.sessionExpired;
     const enabled = active && !frozen;
-    const background = enabled && isPageUnfocusedOrHidden();
+    const background = enabled && document.hidden;
     const need = polls.usesCharacter();
     if (!active || !need) character.next = 0;
-    if (!active || !state.autoMissions) missions.next = 0;
-    if (!state.autoMissions) polls.cancel("MISSIONS");
+    if (!active || state.switching) missions.next = 0;
     schedule(character, enabled && need, enabled && need && !!changes.masterEnabled);
-    schedule(
-      missions,
-      background && state.autoMissions,
-      enabled && state.autoMissions && !!(changes.masterEnabled || changes.autoMissions)
-    );
+    // A página visível já consulta /missions. Na aba oculta, respeita o reset do servidor.
+    if (state.missionsResumeAt > Date.now()) {
+      missions.next = state.missionsResumeAt;
+      polls.cancel("MISSIONS");
+      clearTimeout(missions.timer);
+      if (enabled)
+        missions.timer = setTimeout(
+          () => applyBackgroundPollingState(),
+          Math.min(missions.next - Date.now(), 2147483647)
+        );
+      return;
+    } else if (state.missionsResumeAt) {
+      state.missionsResumeAt = 0;
+      missions.next = 0;
+      window.RiftControl?.publish();
+    }
+    schedule(missions, background && !state.switching, false);
   }
 
   /** Agrupa eventos simultâneos de foco, visibilidade e retorno à página. */

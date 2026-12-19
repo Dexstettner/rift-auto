@@ -1,5 +1,5 @@
 /**
- * @fileoverview Resgate sequencial de missões e desativação persistente ao concluir todos os períodos.
+ * @fileoverview Resgate sequencial de missões e pausa temporária até a renovação diária.
  * @module RiftStreamMissions
  */
 (() => {
@@ -43,43 +43,75 @@
     );
   }
 
+  /** @param {object} m Missão na lista do jogo. @returns {string} Chave única no período atual. */
+  const key = (m) => m.period + ":" + m.slot;
+  /** @param {object} missions Dados do jogo. @returns {number} Instante absoluto ou zero se ausente. */
+  function resetTime(missions) {
+    const value = missions?.dailyResetsAt;
+    return typeof value === "string" ? Date.parse(value) || 0 : 0;
+  }
   /**
-   * Atualiza as missões a cada resgate e interrompe imediatamente se desativado ou se mudar o personagem.
-   * @param {Object|null} data Snapshot interceptado, ou null para consultar a API.
-   * @param {number} epoch Época do personagem.
-   * @param {Object} ctx Contexto de execução.
-   * @param {Object} locks Travas de execução.
+   * Usa as listas do jogo e as confirmações dos resgates. O próprio jogo pode devolver
+   * o slot recém-resgatado ainda com claimed=false. O ready não determina a conclusão.
+   * @param {object} data Resposta interceptada.
+   * @param {number} epoch Época atual.
+   * @param {object} ctx Contexto da fila.
+   * @param {object} locks Travas locais.
    * @returns {Promise<void>}
    */
   async function runAutoMissions(data, epoch, ctx, locks) {
-    const active = () => ctx.getState().autoMissions && ctx.isEpochCurrent(epoch);
-    if (!active()) return;
+    const state = ctx.getState();
+    const active = () => ctx.isEpochCurrent(epoch) && !(state.missionsResumeAt > Date.now());
+    let missions = extractMissions(data);
+    if (!active() || !missions) return;
     const { request, exclusive } = window.RiftAutomation;
     return exclusive(locks, "isClaimingMissions", async () => {
-      const attempted = new Set();
-      while (active()) {
-        if (!extractMissions(data)) {
-          const result = await request(ctx, epoch, "MISSIONS_FETCH");
-          if (!result.ok || !active()) return;
-          data = result.body;
-          if (!extractMissions(data)) return;
-        }
-        if (allMissionsClaimed(data)) {
-          ctx.setState({ autoMissions: false });
-          await ctx.disableMissions();
-          ctx.logInfo("Todas as missões diárias e semanais resgatadas. Automação desativada.");
+      let resetAt = resetTime(missions);
+      if (resetAt && resetAt <= Date.now()) return;
+      // A mesma resposta pode chegar por mais de uma leitura. Só reaproveita
+      // confirmações de uma janela identificada, na mesma época do personagem.
+      const previous = state.missionReceipts;
+      const confirmed =
+        resetAt && previous?.epoch === epoch && previous.resetAt === resetAt ? previous.slots : new Set();
+      while (active() && missions) {
+        const stamp = resetTime(missions);
+        if (stamp && resetAt && stamp !== resetAt) return;
+        resetAt = stamp || resetAt;
+        if (resetAt && resetAt <= Date.now()) return;
+        const mark = (m) => (m && confirmed.has(key(m)) ? { ...m, done: true, claimed: true } : m);
+        const current = { daily: missions.daily.map(mark), weekly: missions.weekly.map(mark) };
+        if (allMissionsClaimed(current)) {
+          if (resetAt > Date.now()) {
+            ctx.setState({ missionsResumeAt: resetAt });
+            window.RiftStreamContentPolling?.applyBackgroundPollingState();
+            window.RiftControl?.publish();
+          }
           return;
         }
-        const mission = extractClaimableMissionsFromData(data).find(
-          (m) => !attempted.has(m.period + ":" + m.slot)
-        );
+        const mission = extractClaimableMissionsFromData(current)[0];
         if (!mission) return;
-        attempted.add(mission.period + ":" + mission.slot);
         const result = await request(ctx, epoch, "MISSIONS_CLAIM", {
-          payload: { period: mission.period, slot: mission.slot }
+          payload: { period: mission.period, slot: mission.slot },
+          resetAt
         });
-        if (!result.ok || !active()) return;
-        data = extractMissions(result.body); // caso ausente, reconcilia com GET antes de outro claim
+        if (!active() || !result.ok || result.body?.errors || result.body?.success === false) return;
+        missions = extractMissions(result.body);
+        if (missions) {
+          confirmed.add(key(mission));
+          if (resetAt) ctx.setState({ missionReceipts: { epoch, resetAt, slots: confirmed } });
+        } else {
+          // Só reconcilia uma resposta parcial. Uma falha nunca dispara repetição do POST.
+          const fresh = await request(ctx, epoch, "MISSIONS_FETCH", { resetAt });
+          if (!fresh.ok || !active()) return;
+          missions = extractMissions(fresh.body);
+          if (
+            !missions ||
+            ![...missions.daily, ...missions.weekly].some(
+              (m) => m?.claimed === true && key(m) === key(mission)
+            )
+          )
+            return;
+        }
       }
     });
   }

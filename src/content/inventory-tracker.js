@@ -184,11 +184,11 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
       RIFTSTREAM_ENHANCE_EXECUTE: "autoEnhance",
       RIFTSTREAM_TRIGGER_STAT_UPGRADE: "autoStatLevelUp",
       RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW: "autoGemCombine",
-      RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE: "autoGemCombine",
-      RIFTSTREAM_MISSIONS_CLAIM: "autoMissions"
+      RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE: "autoGemCombine"
     };
     if (flags[type] && !state[flags[type]]) return false;
-    if (type === "RIFTSTREAM_MISSIONS_CLAIM" || type === "RIFTSTREAM_MISSIONS_FETCH") return true;
+    if (type === "RIFTSTREAM_MISSIONS_CLAIM" || type === "RIFTSTREAM_MISSIONS_FETCH")
+      return !(state.missionsResumeAt > Date.now()) && !(extra.resetAt && extra.resetAt <= Date.now());
     if (["RIFTSTREAM_WIKI", "RIFTSTREAM_STREAKS"].includes(type)) return state.autoFuse;
     if (extra.seq !== undefined && extra.seq !== state.snapshotSeq) return false;
     if (type === "RIFTSTREAM_LOW_EXECUTE") {

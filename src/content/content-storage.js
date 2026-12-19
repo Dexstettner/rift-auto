@@ -75,18 +75,5 @@
       });
   }
 
-  /**
-   * Persiste somente a flag de missões e interrompe o polling imediatamente.
-   * @returns {Promise<void>}
-   */
-  async function disableMissions() {
-    state.autoMissions = false;
-    applyBackgroundPollingState();
-    await storage.set({ autoMissions: false });
-  }
-
-  window.RiftStreamContentStorage = {
-    disableMissions,
-    initStorageSync
-  };
+  window.RiftStreamContentStorage = { initStorageSync };
 })();

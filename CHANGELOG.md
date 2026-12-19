@@ -1,3 +1,9 @@
+# Rift Auto 4.2.2
+
+- O resgate de missões passa a funcionar sempre que o bot está ligado. A antiga preferência é ignorada.
+- O bot usa as respostas do jogo para resgatar recompensas diárias e semanais concluídas e ainda não coletadas. Na aba oculta, mantém a consulta de apoio a cada dez minutos.
+- Depois de todos os resgates, a extensão aguarda o horário de `dailyResetsAt` antes de processar novas missões. O diagnóstico mostra a renovação em horário local.
+
 # Rift Auto 4.2.1
 
 - Duelos agora continua sem limite de lutas até você parar ou a sessão ser interrompida. A reserva e a recarga de energia continuam valendo.

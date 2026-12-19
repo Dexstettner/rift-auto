@@ -128,7 +128,7 @@
     if (msg.source === "poll" && !window.RiftStreamContentState.polls.accept(msg)) return;
     if (resolvePendingMessage(msg)) return;
     if (!isEpochCurrent(msg.epoch)) return;
-    if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && state.autoMissions) {
+    if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && !(state.missionsResumeAt > Date.now())) {
       void window.RiftStreamMissions.runAutoMissions(msg.payload, msg.epoch, botCtx, locks).catch(logError);
       return;
     }

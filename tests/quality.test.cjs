@@ -106,7 +106,7 @@ test("popup mostra versão beta, hora acumulada e filtros sem contar pergaminhos
   );
   await flush();
   assert.equal(ui.uptime.textContent, "25:01:01");
-  assert.equal(ui.automationCount.textContent, "4");
+  assert.equal(ui.automationCount.textContent, "5");
   assert.equal(ui.popupVersion.textContent, "v3.6.1-beta.1");
   f.now += 1000;
   tick();
@@ -352,10 +352,10 @@ test("popup contabiliza uma sessão de duelos uma vez e remove ao parar", async 
     "popup"
   );
   await flush();
-  assert.equal(ui.automationCount.textContent, "2");
-  assert.equal(ui.automationCount.title, "Forja, Duelos");
+  assert.equal(ui.automationCount.textContent, "3");
+  assert.equal(ui.automationCount.title, "Forja, Missões, Duelos");
   active = false;
   tick();
   await flush();
-  assert.equal(ui.automationCount.textContent, "1");
+  assert.equal(ui.automationCount.textContent, "2");
 });

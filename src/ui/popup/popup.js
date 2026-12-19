@@ -11,8 +11,7 @@
     autoGemCombine: "Gemas baixas",
     autoSupremeGems: "Supremas",
     autoPrismaticGems: "Prismáticas",
-    autoStatLevelUp: "Atributos",
-    autoMissions: "Missões"
+    autoStatLevelUp: "Atributos"
   };
   const keys = [...Object.keys(flags), "advanced", "masterEnabled", "riftUpdates"];
   let state = {},
@@ -76,6 +75,7 @@
     if (state.advanced?.autoCraft) enabled.push("Criação automática");
     if (state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
     if (!master.checked) dueling = false;
+    if (master.checked) enabled.push("Missões");
     if (dueling) enabled.push("Duelos");
     el("automationCount").textContent = String(enabled.length);
     el("automationCount").title = enabled.join(", ") || "Nenhuma automação habilitada";

@@ -228,7 +228,11 @@
               ? "Saldo ou reserva insuficiente"
               : null
     );
-    check("missions", "Missões", s.autoMissions, () => "Aguardando consulta ou recompensa disponível");
+    check("missions", "Missões", true, () =>
+      s.missionsResumeAt > Date.now()
+        ? "Resgates concluídos · próxima renovação em " + new Date(s.missionsResumeAt).toLocaleString("pt-BR")
+        : "Aguardando consulta ou recompensa disponível"
+    );
     return entries;
   }
   /** Publica somente agregados da última aba ativa. */

@@ -162,7 +162,6 @@
     maxDonorRarity: 1,
     autoStatLevelUp: false,
     statsEnabled: DEFAULT_STATS,
-    autoMissions: false,
     debug: false
   });
 

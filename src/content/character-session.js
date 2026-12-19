@@ -59,6 +59,9 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     state.characterEpoch = nextEpoch;
     state.switching = true;
     state.snapshotSeq = -1;
+    state.missionsResumeAt = 0;
+    state.missionReceipts = null;
+    window.RiftStreamContentPolling?.applyBackgroundPollingState();
     state.statRoundRobinIndex = 0;
     state.enhanceRoundRobinIndex = 0;
     state.supremeGemRoundRobinIndex = 0;
@@ -72,6 +75,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
   function finishCharacterSwitch(epoch) {
     if (state.sessionExpired || !state.switching || epoch !== state.characterEpoch) return;
     state.switching = false;
+    window.RiftStreamContentPolling?.applyBackgroundPollingState();
     switchTimer = setTimeout(() => {
       switchTimer = null;
       if (isEpochCurrent(epoch) && !state.lastCharacterSnapshot) polls.request("CHARACTER");

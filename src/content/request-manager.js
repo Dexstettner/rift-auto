@@ -288,7 +288,7 @@ window.createPollManager = function createPollManager(state) {
       !state.masterEnabled ||
       state.switching ||
       state.sessionExpired ||
-      (kind === "MISSIONS" && !state.autoMissions)
+      (kind === "MISSIONS" && state.missionsResumeAt > Date.now())
     )
       return false;
     const now = Date.now();

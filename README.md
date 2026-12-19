@@ -24,6 +24,10 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Missões
+
+Com o bot ligado, as recompensas diárias e semanais são resgatadas automaticamente. A extensão acompanha as respostas de `/missions` e reaproveita os dados de `/claim`. Na aba oculta, consulta as missões a cada dez minutos. Após todos os resgates, aguarda o horário de `dailyResetsAt` informado pelo jogo.
+
 ## Alquimia
 
 Em **Inventário e alquimia**, escolha os tipos e limites de destruição antes de ativar a reciclagem. **Reciclar continuamente** permite várias destruições mesmo com XP cheio. Com o limite de nível em zero, qualquer nível é elegível.

@@ -235,7 +235,6 @@ test("foco, aba oculta e retomada após seis horas não acumulam leituras", () =
   };
   context.document = { hidden: false, hasFocus: () => true, addEventListener: listen };
   window.addEventListener = listen;
-  s.state.autoMissions = true;
   vm.runInContext(
     fs.readFileSync(path.join(__dirname, "../dist/extension/content-polling.js"), "utf8"),
     context
@@ -249,11 +248,12 @@ test("foco, aba oculta e retomada após seis horas não acumulam leituras", () =
   context.document.hasFocus = () => false;
   events.blur();
   fire(300);
-  assert.equal(sent[1].type, "RIFTSTREAM_POLL_MISSIONS");
+  assert.equal(sent.length, 1);
   context.document.hidden = true;
   events.visibilitychange();
   fire(300);
   assert.equal(sent.length, 2);
+  assert.equal(sent[1].type, "RIFTSTREAM_POLL_MISSIONS");
   events.freeze();
   assert.equal(timers.size, 0);
   advance(6 * 3600000);
@@ -278,7 +278,6 @@ test("foco, aba oculta e retomada após seis horas não acumulam leituras", () =
 test("missões respeitam a espera após falha e a pausa descarta leituras antigas", () => {
   const { s, sent, advance } = fixture();
   const p = s.polls;
-  s.state.autoMissions = true;
   assert.ok(p.request("MISSIONS"));
   assert.equal(p.accept({ ...sent[0], type: "RIFTSTREAM_MISSIONS_FETCH_RESULT", ok: false }), false);
   assert.equal(p.request("MISSIONS"), false);
@@ -314,7 +313,6 @@ test("dados recentes adiam a consulta somente pelo tempo restante", () => {
 test("respostas parciais confirmadas agrupam a atualização mesmo com apenas missões ativas", () => {
   const { s, sent, fire } = fixture();
   s.state.autoFuse = false;
-  s.state.autoMissions = true;
   s.invalidateSnapshot(true);
   s.invalidateSnapshot(true);
   fire(150);
@@ -323,4 +321,37 @@ test("respostas parciais confirmadas agrupam a atualização mesmo com apenas mi
     sent.map((m) => m.type),
     ["RIFTSTREAM_POLL_CHARACTER"]
   );
+});
+
+test("renovação diária reativa a consulta oculta no horário do servidor, sem depender da antiga preferência", () => {
+  const { s, context, window, advance, fire, sent, timers } = fixture();
+  s.state.autoFuse = false;
+  s.state.autoMissions = false;
+  context.document = { hidden: true, addEventListener() {} };
+  window.addEventListener = () => {};
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../dist/extension/content-polling.js"), "utf8"),
+    context
+  );
+  const apply = window.RiftStreamContentPolling.applyBackgroundPollingState;
+  s.state.missionsResumeAt = vm.runInContext("Date.now()+700000", context);
+  apply();
+  assert.equal(s.polls.request("MISSIONS"), false);
+  assert.equal(timers.size, 1);
+  advance(600000);
+  fire(600000);
+  assert.equal(sent.length, 0);
+  advance(100000);
+  fire(700000);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].type, "RIFTSTREAM_POLL_MISSIONS");
+  assert.equal(s.state.missionsResumeAt, 0);
+});
+test("troca de personagem não herda pausa ou resgates", () => {
+  const { s } = fixture();
+  s.state.missionsResumeAt = Date.now() + 60000;
+  s.state.missionReceipts = { epoch: 0, slots: new Set(["d:0"]) };
+  s.handleCharacterSwitchDetected({ epoch: 1 });
+  assert.equal(s.state.missionsResumeAt, 0);
+  assert.equal(s.state.missionReceipts, null);
 });

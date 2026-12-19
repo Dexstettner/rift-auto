@@ -67,7 +67,6 @@
     autoPrismaticGems: "autoPrismaticGemToggle",
     autoEnhance: "autoEnhanceToggle",
     autoStatLevelUp: "autoStatToggle",
-    autoMissions: "autoMissionsToggle",
     debug: "debugToggle",
     maxFuseRarity: "maxFuseRaritySelect",
     maxDonorRarity: "maxDonorRaritySelect",

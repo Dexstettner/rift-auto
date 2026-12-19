@@ -81,10 +81,11 @@ test("missões: não desativa por ready, payload parcial, lista vazia ou claim p
   assert.equal(all({ daily: [{ done: false, claimed: true }], weekly: [complete("w", 0)] }), false);
 });
 
-test("missões: usa /claim atualizado, não resgata missão já marcada e persiste false", async () => {
+test("missões: usa /claim atualizado, não resgata missão já marcada e aguarda o reset diário", async () => {
   const w = load(["missions.js"]);
-  const state = { autoMissions: true };
-  let disabled = 0;
+  const state = { autoMissions: false };
+  const reset = Date.now() + 3600000;
+
   const sent = [];
   const ctx = {
     getState: () => state,
@@ -93,9 +94,7 @@ test("missões: usa /claim atualizado, não resgata missão já marcada e persis
     checkUnauthorizedResult: () => false,
     logInfo: () => {},
     logError: () => {},
-    disableMissions: async () => {
-      disabled++;
-    },
+
     postAndWait: async (type, _result, extra) => {
       sent.push([type, clone(extra.payload)]);
       return {
@@ -105,19 +104,23 @@ test("missões: usa /claim atualizado, não resgata missão já marcada e persis
     }
   };
   await w.RiftStreamMissions.runAutoMissions(
-    { daily: [pending("d", 0), pending("d", 1)], weekly: [complete("w", 0)] },
+    {
+      dailyResetsAt: new Date(reset).toISOString(),
+      daily: [pending("d", 0), pending("d", 1)],
+      weekly: [complete("w", 0)]
+    },
     0,
     ctx,
     {}
   );
   assert.deepEqual(sent, [["RIFTSTREAM_MISSIONS_CLAIM", { period: "d", slot: 0 }]]);
-  assert.equal(state.autoMissions, false);
-  assert.equal(disabled, 1);
+  assert.equal(state.missionsResumeAt, reset);
 });
 
 test("missões: resposta incompleta exige GET antes de outro POST", async () => {
   const w = load(["missions.js"]);
-  const state = { autoMissions: true };
+  const state = { autoMissions: false };
+  const reset = Date.now() + 3600000;
   const sent = [];
   const ctx = {
     getState: () => state,
@@ -126,7 +129,7 @@ test("missões: resposta incompleta exige GET antes de outro POST", async () => 
     checkUnauthorizedResult: () => false,
     logInfo: () => {},
     logError: () => {},
-    disableMissions: async () => {},
+
     postAndWait: async (type) => {
       sent.push(type);
       return type.endsWith("CLAIM")
@@ -135,13 +138,13 @@ test("missões: resposta incompleta exige GET antes de outro POST", async () => 
     }
   };
   await w.RiftStreamMissions.runAutoMissions(
-    { daily: [pending("d", 0)], weekly: [complete("w", 0)] },
+    { dailyResetsAt: new Date(reset).toISOString(), daily: [pending("d", 0)], weekly: [complete("w", 0)] },
     0,
     ctx,
     {}
   );
   assert.deepEqual(sent, ["RIFTSTREAM_MISSIONS_CLAIM", "RIFTSTREAM_MISSIONS_FETCH"]);
-  assert.equal(state.autoMissions, false);
+  assert.equal(state.missionsResumeAt, reset);
 });
 
 /** Cria estado de teste e captura mensagens da bridge. */
@@ -1278,8 +1281,9 @@ test("sincronização preserva alterações durante a leitura e ignora outros da
   changed({ minScrollRarity: { newValue: 5 } }, "local");
   assert.equal(state.minScrollRarity, 3);
   assert.equal(state.autoPrismaticGems, true);
-  await sync.disableMissions();
-  assert.deepEqual(writes, [{ autoMissions: false }]);
+  changed({ autoMissions: { newValue: false } }, "local");
+  assert.ok(!Object.hasOwn(state, "autoMissions"));
+  assert.deepEqual(writes, []);
 });
 
 test("storage trata promessas, callbacks e erros de gravação", async () => {
@@ -1518,4 +1522,74 @@ test("fila de alquimia reutiliza estado, respeita a reserva e para quando a conf
       assert.deepEqual(clone(msg.payload), { slot: "ring", rarity: 4 });
     }
   }
+});
+
+test("missões padrão: aguarda progresso, deduplica resgates e volta a processar no novo dia", async () => {
+  const w = load(["missions.js"]);
+  const state = { autoMissions: false };
+  const ctx = {
+    getState: () => state,
+    setState: (p) => Object.assign(state, p),
+    isEpochCurrent: () => true,
+    logInfo() {},
+    logError() {},
+    checkUnauthorizedResult: () => false
+  };
+  const calls = [],
+    locks = {};
+  ctx.postAndWait = async (_type, _, extra) => {
+    calls.push(extra.payload.period + ":" + extra.payload.slot);
+    return { ok: true, body: { missions: current } };
+  };
+  const run = () => w.RiftStreamMissions.runAutoMissions(current, 0, ctx, locks);
+  const day = Date.now() + 3600000;
+  const current = {
+    dailyResetsAt: new Date(day).toISOString(),
+    daily: [pending("d", 0)],
+    weekly: [{ ...pending("w", 1), done: false }]
+  };
+  await run();
+  await run();
+  assert.deepEqual(calls, ["d:0"]);
+  assert.ok(!state.missionsResumeAt);
+  current.weekly = [pending("w", 1)];
+  await run();
+  assert.deepEqual(calls, ["d:0", "w:1"]);
+  assert.equal(state.missionsResumeAt, day);
+  current.daily = [pending("d", 2)];
+  await run();
+  assert.equal(calls.length, 2);
+  state.missionsResumeAt = Date.now() - 1;
+  current.dailyResetsAt = new Date(day + 86400000).toISOString();
+  current.weekly = [complete("w", 1)];
+  await run();
+  assert.deepEqual(calls, ["d:0", "w:1", "d:2"]);
+});
+test("missões não reclamam slots expirados, não pausam com data inválida e respeitam a chave geral", async () => {
+  const w = load(["missions.js"]);
+  const state = {};
+  let on = false,
+    calls = 0;
+  const ctx = {
+    getState: () => state,
+    setState: (p) => Object.assign(state, p),
+    isEpochCurrent: () => on,
+    postAndWait: async () => {
+      calls++;
+      return { ok: false };
+    },
+    checkUnauthorizedResult: () => false,
+    logError() {}
+  };
+  const run = (dailyResetsAt, daily = [pending("d", 0)]) =>
+    w.RiftStreamMissions.runAutoMissions({ dailyResetsAt, daily, weekly: [complete("w", 0)] }, 0, ctx, {});
+  await run(new Date(Date.now() + 60000).toISOString());
+  on = true;
+  await run("2000-01-01T00:00:00Z");
+  await run("inválido", [complete("d", 0)]);
+  assert.equal(calls, 0);
+  assert.ok(!state.missionsResumeAt);
+  await run(new Date(Date.now() + 60000).toISOString());
+  assert.equal(calls, 1);
+  assert.ok(!state.missionsResumeAt);
 });
