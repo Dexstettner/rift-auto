@@ -137,6 +137,59 @@
       );
       return true;
     }
+    if (msg.action === "support" || msg.action === "releaseGuard") {
+      if (
+        msg.action === "releaseGuard" &&
+        msg.documentKey === id &&
+        msg.epoch === s.characterEpoch &&
+        !s.switching
+      )
+        window.RiftDiagnostics.release(msg.id);
+      const { botCtx } = window.RiftStreamContentState,
+        checks = [];
+      window.RiftControl.diagnose(s, botCtx, window.RiftControl.inventory(s, botCtx), checks);
+      const h = health(),
+        o = s.options || {};
+      const preferences = {};
+      for (const name of [
+        "masterEnabled",
+        "debug",
+        "autoFuse",
+        "autoEnhance",
+        "autoStatLevelUp",
+        "autoGemCombine",
+        "autoSupremeGems",
+        "autoPrismaticGems",
+        "maxFuseRarity",
+        "maxDonorRarity",
+        "conservative",
+        "reserve",
+        "cap_gold",
+        "cap_items",
+        "cap_gems",
+        "cap_scrolls",
+        "minChance",
+        "lossLimit",
+        "autoCraft",
+        "recycle",
+        "autoAlchemyLevel",
+        "bagThreshold"
+      ]) {
+        const value = s[name] ?? o[name];
+        if (typeof value === "boolean" || Number.isFinite(value)) preferences[name] = value;
+      }
+      reply({
+        documentKey: id,
+        epoch: s.characterEpoch,
+        role: h.role,
+        checks,
+        preferences,
+        queue: { ...h.queue, polls: polls.count(), pauses: h.pauses },
+        logs: window.RiftDebugLog.summary(),
+        ...window.RiftDiagnostics.report()
+      });
+      return;
+    }
     if (msg.action === "overview") {
       const ch = s.lastCharacterSnapshot;
       const arena = window.RiftDuels?.view?.();

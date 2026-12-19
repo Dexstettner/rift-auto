@@ -71,7 +71,11 @@
         item,
         window.RiftDecisions?.limit(ctx.getState(), "maxFuseRarity", item.slot) ?? maxFuseRarity
       );
-      if (fusionRarity == null) continue;
+      if (
+        fusionRarity == null ||
+        window.RiftDiagnostics?.blocked("TRIGGER_FUSE", { slot: item.slot, rarity: fusionRarity })
+      )
+        continue;
 
       if (retryAfter.get(item.slot + "::" + fusionRarity) > Date.now()) continue;
       const requiredCount = getRequiredCountByFusionBucket(fusionRarity);

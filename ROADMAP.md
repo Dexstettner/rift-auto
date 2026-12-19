@@ -75,9 +75,9 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.8.0 — Diagnóstico
 
-- [ ] Mostrar cada condição avaliada, valor atual e exigido. Inspecionar método, operação, status, duração, origem, correlação e motivo da falha.
-- [ ] Detectar campos ausentes, raridades desconhecidas, novos equipamentos, mudanças de roleta ou divergência de custo. Bloquear somente o consumo afetado.
-- [ ] Gerar relatório de suporte em JSON com versão, navegador, preferências relevantes, diagnóstico, filas, erros e logs sanitizados. Excluir credenciais e corpos brutos.
+- [x] Mostrar cada condição avaliada, valor atual e exigido. Inspecionar método, operação, status, duração, origem, correlação e motivo da falha.
+- [x] Detectar campos ausentes, raridades desconhecidas, novos equipamentos, mudanças de roleta ou divergência de custo. Bloquear somente o consumo afetado.
+- [x] Gerar relatório de suporte em JSON com versão, navegador, preferências relevantes, diagnóstico, filas, erros e logs sanitizados. Excluir credenciais e corpos brutos.
 
 ## 5.0.0 — Arquitetura
 

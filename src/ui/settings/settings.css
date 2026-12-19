@@ -2575,3 +2575,62 @@ main section .card > :is(p, h2, h3, h4):last-child {
 #arenaOpp {
   max-height: 360px;
 }
+.supportView summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #a4ccff;
+}
+details.supportView {
+  margin: 16px 0;
+}
+.supportView .table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.supportView table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.supportView :is(td, th) {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.supportView th {
+  position: sticky;
+  top: 0;
+  background: #223048;
+  color: #cde1ff;
+}
+.supportFilters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+}
+.supportFilters label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.supportFilters :is(input, select),
+#supportAlerts button {
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+#supportAlerts button {
+  margin-left: 12px;
+  cursor: pointer;
+}
+#supportAlerts p {
+  color: #ffc379;
+  overflow-wrap: anywhere;
+}

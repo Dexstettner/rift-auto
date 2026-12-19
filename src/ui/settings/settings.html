@@ -2514,12 +2514,61 @@
             <p id="debugTime"></p>
             <p class="resetClock"></p>
             <div id="diagnosis"></div>
+            <details class="supportView">
+              <summary>Condições avaliadas na aba selecionada</summary>
+              <p>
+                As verificações de cada automação terminam no primeiro impedimento. As condições de sessão
+                valem para todas.
+              </p>
+              <div id="supportChecks" class="table-wrap"></div>
+            </details>
             <div class="updateActions">
               <button id="diagCsv" disabled>Exportar CSV</button
               ><button id="diagJson" disabled>Exportar JSON</button>
             </div>
           </div>
 
+          <div class="card supportView">
+            <h3>Integridade e suporte</h3>
+            <p id="supportState" role="status">Selecione uma aba do jogo.</p>
+            <div id="supportAlerts" aria-live="polite"></div>
+            <div class="updateActions">
+              <button id="supportDownload" type="button" disabled>Baixar relatório de suporte · JSON</button>
+            </div>
+            <p>
+              Inclui a última leitura, preferências técnicas, fila, erros e categorias dos logs. Omite nomes,
+              mensagens livres, URLs, credenciais e corpos das chamadas.
+            </p>
+          </div>
+          <div class="card supportView">
+            <h3>Inspetor de requisições</h3>
+            <p>
+              Até 200 eventos recentes desta aba. Use Atualizar para renovar. O número local relaciona cada
+              chamada aos alertas.
+            </p>
+            <div class="supportFilters">
+              <label
+                >Origem<select id="supportOrigin">
+                  <option value="">Todas</option>
+                  <option>Bot</option>
+                  <option>Painel</option>
+                  <option>Consulta</option>
+                  <option>Jogo</option>
+                </select></label
+              >
+              <label
+                >Resultado<select id="supportFilter">
+                  <option value="">Todos</option>
+                  <option value="fail">Falhas e alertas</option>
+                  <option value="loss">Perdas na roleta</option>
+                </select></label
+              >
+              <label
+                >Operação ou número<input type="search" id="supportSearch" placeholder="Ex. Forja ou #12"
+              /></label>
+            </div>
+            <div id="supportCalls" class="table-wrap"></div>
+          </div>
           <div class="card">
             <label class="toggle-row">
               <span class="label-with-info">
@@ -2711,6 +2760,7 @@
     <script src="tooltips.js"></script>
     <script src="insight-view.js"></script>
     <script src="event-history.js"></script>
+    <script src="support.js"></script>
     <script src="report.js"></script>
     <script src="performance.js"></script>
     <script src="insights.js"></script>

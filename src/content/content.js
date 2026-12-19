@@ -130,6 +130,7 @@
       return;
     }
     if (msg.type === "RIFTSTREAM_SAMPLE") {
+      window.RiftDiagnostics?.sample(msg.event);
       void saveMetric({ ...msg.event, source: "game", sample: "native" }).catch(() => {});
       return;
     }
@@ -143,6 +144,7 @@
       return;
     }
     if (msg.type === "RIFTSTREAM_CALL_RECORDED") {
+      window.RiftDiagnostics?.sample(msg.event);
       void saveMetric(msg.event).catch(() => logError("Histórico indisponível."));
       return;
     }
@@ -170,6 +172,17 @@
     if (!isEpochCurrent(msg.epoch)) return;
     if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && !(state.missionsResumeAt > Date.now())) {
       void window.RiftStreamMissions.runAutoMissions(msg.payload, msg.epoch, botCtx, locks).catch(logError);
+      return;
+    }
+    if (
+      msg.type === "RIFTSTREAM_CHARACTER_FETCHED" &&
+      Number.isSafeInteger(msg.seq) &&
+      msg.seq > state.snapshotSeq &&
+      !(Number.isSafeInteger(msg.revision) && msg.revision < state.snapshotRevision) &&
+      !window.RiftStreamHelpersCore.extractInventorySnapshot(msg.payload)
+    ) {
+      window.RiftDiagnostics?.incomplete();
+      botCtx.invalidateSnapshot();
       return;
     }
     if (

@@ -70,6 +70,14 @@ Em **Ferramentas → Debug e diagnóstico**, consulte o diagnóstico das automa�
 
 Cada aba guarda em memória até 300 mensagens do bot e do hook. Recarregar ou fechar a aba apaga o registro. **Pausar visualização** mantém a coleta ativa. **Copiar** inclui apenas as mensagens visíveis e **Limpar** apaga todo o registro da aba selecionada. Confira o texto antes de compartilhá-lo.
 
+### Diagnóstico e suporte
+
+Escolha a aba do jogo e use **Atualizar**. Expanda **Condições avaliadas** para comparar valores atuais e exigidos até o primeiro impedimento de cada automação. O inspetor mostra até 200 eventos recentes em memória, incluindo cancelamentos locais. O número da chamada permite localizar um alerta. As perdas na roleta têm filtro próprio.
+
+Peças sem dados obrigatórios, com tipo desconhecido ou raridade inválida ficam isoladas até uma leitura válida. Se o servidor informar custo diferente do previsto, alterar a chance ou omitir dados obrigatórios de uma roleta, o bot suspende as próximas tentativas correspondentes. O gasto anterior já ocorreu. Confira o inventário antes de usar **Liberar bloqueio**. A troca de personagem ou recarga do jogo limpa os bloqueios locais.
+
+**Baixar relatório de suporte** gera um JSON local da última leitura, com versão, família e versão principal do navegador, preferências técnicas, verificações, filas, chamadas e falhas. Os últimos 100 logs do modo DEBUG aparecem por categoria, horário, origem e severidade. O relatório omite nomes, credenciais, URLs, mensagens livres e corpos de rede. Nada é enviado automaticamente.
+
 ## Desempenho da API
 
 Em **Estatísticas → Desempenho da API**, escolha o período, a origem e a visibilidade. O painel usa toda a janela selecionada e compara as duas metades por rota. Os dados de origem e as consultas evitadas começam na 4.2.6. O histórico anterior continua nas estatísticas usuais. A espera somada pode incluir chamadas simultâneas.

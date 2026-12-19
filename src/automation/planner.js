@@ -62,6 +62,7 @@
     return state.lastCharacterSnapshot?.gems?.find(
       (g) =>
         o[g.type] === true &&
+        !window.RiftDiagnostics?.blocked("LOW_EXECUTE", { payload: g }) &&
         window.RiftStreamConstants.GEM_ORDER.includes(g.type) &&
         [1, 2, 3].includes(g.tier) &&
         g.tier <= o.tier &&

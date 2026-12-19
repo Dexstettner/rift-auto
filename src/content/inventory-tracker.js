@@ -129,6 +129,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     recoveryTimer = null;
     state.lastUpdate = Date.now();
     state.lastResponse = state.lastUpdate;
+    window.RiftDiagnostics?.scan(snapshot);
     state.lastCharacterSnapshot = snapshot;
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;
@@ -178,6 +179,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
    * @returns {boolean} Se ainda pode executar.
    */
   function validateOperation(type, extra) {
+    if (window.RiftDiagnostics?.blocked(type, extra)) return false;
     if (type === "RIFTSTREAM_DUELS") return true;
     if (type === "RIFTSTREAM_DUEL_FIGHT") return window.RiftDuels?.authorized(extra) === true;
     if (type === "RIFTSTREAM_REFRESH") return true;

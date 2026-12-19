@@ -17,7 +17,7 @@
     if (!Array.isArray(items)) return [];
     const bySlot = new Map();
     for (const item of items) {
-      if (!item || !item.id || item.equipped !== true) continue;
+      if (!item || !item.id || item.equipped !== true || window.RiftDiagnostics?.unsafe(item.id)) continue;
       if (!EQUIPMENT_SLOTS.includes(item.slot)) continue;
       if (!enhanceSlotsEnabled[item.slot]) continue;
       if (!bySlot.has(item.slot)) bySlot.set(item.slot, item);
@@ -91,6 +91,7 @@
         let executed = false;
         for (const { value: target, next } of roundRobin(targets, state.enhanceRoundRobinIndex)) {
           if (!active() || !state.lastCharacterSnapshot) return;
+          if (window.RiftDiagnostics?.blocked("ENHANCE_EXECUTE", { slot: target.slot })) continue;
           const donors = pickAvailableConsumedItems(
             state.lastCharacterSnapshot.items,
             target,
@@ -116,7 +117,7 @@
             ctx,
             epoch,
             () => payload.donorIds,
-            () => request(ctx, epoch, "ENHANCE_EXECUTE", { payload, cost, seq })
+            () => request(ctx, epoch, "ENHANCE_EXECUTE", { payload, cost, seq, slot: target.slot })
           );
           if (!result.ok || !ctx.isEpochCurrent(epoch)) return;
           ctx.markItemsConsumed(payload.donorIds);

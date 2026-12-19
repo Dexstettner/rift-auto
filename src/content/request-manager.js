@@ -70,7 +70,18 @@ window.createRequestManager = function createRequestManager({ state, session, in
   ) {
     const optionVersion = state.options,
       generation = queueGeneration;
+    const diagnostics = window.RiftDiagnostics;
+    const trace = diagnostics?.begin(requestType, extraPayload);
     return enqueueOperation(async () => {
+      if (diagnostics?.blocked(requestType, extraPayload)) {
+        trace.blocked = true;
+        return {
+          ok: false,
+          aborted: true,
+          status: 0,
+          error: "Bloqueio preventivo. Confira Debug e diagnóstico."
+        };
+      }
       const blocked = () =>
         generation !== queueGeneration ||
         (state.profilePending && /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|DUEL_FIGHT)$/.test(requestType)) ||
@@ -149,7 +160,9 @@ window.createRequestManager = function createRequestManager({ state, session, in
           return;
         }
         const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
+        if (trace) trace.started = Date.now();
         const pending = {
+          trace,
           requestId,
           requestType,
           expectedType: resultType,
@@ -200,7 +213,10 @@ window.createRequestManager = function createRequestManager({ state, session, in
           resolve({ status: 0, ok: false, aborted: true, error: String(error) });
         }
       });
-    }, epoch);
+    }, epoch).then((result) => {
+      if (trace && epoch === state.characterEpoch) diagnostics.finish(trace, extraPayload, result);
+      return result;
+    });
   }
 
   /**
@@ -279,6 +295,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
     cancelPendingWaits,
     queueStatus: () => ({
       queued,
+      correlation: active?.trace?.id,
       type: active?.requestType?.replace(/^RIFTSTREAM_/, ""),
       deadline: active?.deadline,
       started: active?.started
@@ -395,5 +412,5 @@ window.createPollManager = function createPollManager(state) {
     );
   }
 
-  return { request, accept, cancel, usesCharacter };
+  return { request, accept, cancel, usesCharacter, count: () => pending.size };
 };

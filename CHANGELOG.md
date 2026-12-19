@@ -1,3 +1,10 @@
+# Rift Auto 4.8.0
+
+- Debug mostra condições, valores atuais e exigidos, fila e até 200 eventos da aba selecionada.
+- O inspetor relaciona chamadas, falhas e alertas pelo número local da operação.
+- Equipamentos inconsistentes ficam isolados. Divergências de custo confirmado ou roleta suspendem o consumo afetado.
+- Relatório de suporte em JSON com metadados técnicos e categorias de log, sem mensagens livres ou corpos de rede.
+
 # Rift Auto 4.7.0
 
 - Duelos com desempenho por adversário e classe, risco comparativo e previsão de alvo e horário.

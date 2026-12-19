@@ -62,6 +62,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     const nextEpoch = detail.epoch ?? state.characterEpoch + 1;
     if (!Number.isSafeInteger(nextEpoch) || nextEpoch <= state.characterEpoch) return;
     state.characterEpoch = nextEpoch;
+    window.RiftDiagnostics?.reset();
     state.switching = true;
     state.snapshotSeq = -1;
     state.missionResetAt = 0;

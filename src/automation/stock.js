@@ -24,27 +24,29 @@
     for (const i of items) {
       if (!i?.id || !gear(i)) continue;
       const worn = equipped.get(i.slot);
-      const why = i.equipped
-        ? "Equipado"
-        : i.favorite
-          ? "Favorito"
-          : presets.has(i.id)
-            ? "Preset"
-            : i.gems?.length
-              ? "Gema engastada"
-              : i.passive
-                ? "Sigilo"
-                : !H.forgeable(i)
-                  ? "Incompatível"
-                  : o.keepLevel && (!Number.isFinite(i.itemLevel) || i.itemLevel >= o.keepLevel)
-                    ? "Nível reservado"
-                    : o.keepBetter &&
-                        worn &&
-                        (!Number.isFinite(i.itemLevel) ||
-                          !Number.isFinite(worn.itemLevel) ||
-                          i.itemLevel > worn.itemLevel)
-                      ? "Nível superior ou incerto"
-                      : null;
+      const why = window.RiftDiagnostics?.unsafe(i.id)
+        ? "Dados incompatíveis"
+        : i.equipped
+          ? "Equipado"
+          : i.favorite
+            ? "Favorito"
+            : presets.has(i.id)
+              ? "Preset"
+              : i.gems?.length
+                ? "Gema engastada"
+                : i.passive
+                  ? "Sigilo"
+                  : !H.forgeable(i)
+                    ? "Incompatível"
+                    : o.keepLevel && (!Number.isFinite(i.itemLevel) || i.itemLevel >= o.keepLevel)
+                      ? "Nível reservado"
+                      : o.keepBetter &&
+                          worn &&
+                          (!Number.isFinite(i.itemLevel) ||
+                            !Number.isFinite(worn.itemLevel) ||
+                            i.itemLevel > worn.itemLevel)
+                        ? "Nível superior ou incerto"
+                        : null;
       if (why) {
         reasons.set(i.id, why);
         continue;
@@ -80,6 +82,7 @@
       if (o.craftMode === 1) {
         if (
           !s.autoFuse ||
+          window.RiftDiagnostics?.blocked("TRIGGER_FUSE", { slot, rarity }) ||
           !s.fuseSlotsEnabled?.[slot] ||
           !H.withinForgeLimit(rarity, slot, window.RiftDecisions.limit(s, "maxFuseRarity", slot))
         )
@@ -122,6 +125,7 @@
         if (!reason) {
           if (
             s.autoFuse &&
+            !window.RiftDiagnostics?.blocked("TRIGGER_FUSE", { slot, rarity: bucket }) &&
             (slot === "cosmetic" ? s.options.auras : s.fuseSlotsEnabled?.[slot]) &&
             H.forgeBucket(i, D.limit(s, "maxFuseRarity", slot)) != null &&
             !D.reserved(s, i, "autoFuse")
@@ -129,6 +133,7 @@
             actions.push("autoFuse");
           if (
             s.autoEnhance &&
+            !window.RiftDiagnostics?.blocked("ENHANCE_EXECUTE", { slot }) &&
             s.enhanceSlotsEnabled?.[slot] &&
             rarity <= D.limit(s, "maxDonorRarity", slot) &&
             ch.items.some((t) => t.slot === slot && t.equipped) &&

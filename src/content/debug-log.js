@@ -73,7 +73,28 @@
       return;
     append("Hook", msg.level, [msg.text]);
   }
-  window.RiftDebugLog = { append, hook };
+  /** @returns {object[]} Resumo por categoria. Nunca transmite texto livre no relatório. */
+  function summary() {
+    return entries.slice(-100).map(({ at, source, level, text }) => ({
+      at,
+      source: source === "Hook" ? "Hook" : "Bot",
+      level,
+      category: /HTTP 401|Autenticação/i.test(text)
+        ? "Sessão"
+        : /forja|fuse/i.test(text)
+          ? "Forja"
+          : /gem/i.test(text)
+            ? "Gemas"
+            : /miss/i.test(text)
+              ? "Missões"
+              : /duel/i.test(text)
+                ? "Duelos"
+                : /recarga|sincroniza|inventário|snapshot/i.test(text)
+                  ? "Sincronização"
+                  : "Execução"
+    }));
+  }
+  window.RiftDebugLog = { append, hook, summary };
   api?.runtime?.onConnect?.addListener((port) => {
     if (port.name !== "rift-debug" || port.sender?.id !== api.runtime.id) return;
     ports.add(port);

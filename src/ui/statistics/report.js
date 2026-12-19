@@ -160,6 +160,7 @@
     const id = Number(el("gameTab").value),
       rev = ++revision;
     selected = null;
+    void window.RiftSupport?.refresh(id);
     if (!id) return render();
     showDiagnosis({ label: "Lendo a aba selecionada…" });
     const h = await window.RiftGameConnection.send(

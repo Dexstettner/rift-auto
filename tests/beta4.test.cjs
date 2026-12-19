@@ -736,3 +736,17 @@ test("simulador descarta leitura se o personagem mudar durante a consulta", asyn
   };
   assert.equal(await c.RiftPlan.loadOdds(ctx, 1, true), false);
 });
+
+test("condições de forja mostram o valor exigido e param no primeiro impedimento", () => {
+  const { c, state, ctx } = game();
+  state.masterEnabled = true;
+  state.forgeLosses = 2;
+  state.options.lossLimit = 2;
+  const checks = [];
+  const entries = c.RiftControl.diagnose(state, ctx, {}, checks);
+  const last = checks.filter((r) => r.group === "Forja").at(-1);
+  assert.match(entries.Forja, /perdas/);
+  assert.equal(last.current, 2);
+  assert.equal(last.required, "< 2");
+  assert.equal(last.ok, false);
+});

@@ -119,7 +119,12 @@
       row.free++;
       if (window.RiftDecisions?.reserved(s, i, "autoFuse")) continue;
       const r = H.forgeBucket(i, window.RiftDecisions?.limit(s, "maxFuseRarity", i.slot) ?? s.maxFuseRarity);
-      if (r == null || !(i.slot === "cosmetic" ? o.auras : s.fuseSlotsEnabled[i.slot])) continue;
+      if (
+        r == null ||
+        window.RiftDiagnostics?.blocked("TRIGGER_FUSE", { slot: i.slot, rarity: r }) ||
+        !(i.slot === "cosmetic" ? o.auras : s.fuseSlotsEnabled[i.slot])
+      )
+        continue;
       const key = i.slot + "-" + r,
         n = H.getRequiredCountByFusionBucket(r);
       groups.set(key, (groups.get(key) || 0) + 1);
@@ -127,117 +132,228 @@
     }
     return rows;
   }
-  /** @param {object} s Estado da extensão. @param {object} ctx Contexto. @param {object} rows Monitor de equipamentos. @returns {object} Motivos por automação. */
-  function diagnose(s, ctx, rows) {
+  /** @param {object} s Estado da extensão. @param {object} ctx Contexto da aba.
+   * @param {object} rows Contagens por equipamento. @param {object[]} [checks] Evidências locais, sem mensagens livres.
+   * @returns {object} Primeiro impedimento por automação, na mesma ordem dos testes exibidos. */
+  function diagnose(s, ctx, rows, checks) {
     const snap = s.lastCharacterSnapshot,
       o = s.options || {},
-      w = window.RiftWorkshop;
-    const entries = {},
-      any = (map) => Object.values(map || {}).some(Boolean);
+      w = window.RiftWorkshop,
+      entries = {};
+    const count = (map) => Object.values(map || {}).filter(Boolean).length;
+    const add = (group, condition, current, required, ok, message) => {
+      checks?.push({
+        group,
+        condition,
+        current: typeof current === "boolean" ? current : Number.isFinite(current) ? current : null,
+        required,
+        ok: !!ok
+      });
+      return ok ? null : message;
+    };
+    const common =
+      add("Sessão", "Sessão válida", !s.sessionExpired, true, !s.sessionExpired, "Sessão expirada") ||
+      add("Sessão", "Bot ligado", !!s.masterEnabled, true, s.masterEnabled, "Bot desligado") ||
+      add("Sessão", "Aba executora", !s.observer, true, !s.observer, "Aba em observação") ||
+      add("Sessão", "Troca concluída", !s.switching, true, !s.switching, "Trocando personagem");
     const check = (key, label, on, inspect) => {
       const recent = statuses.get(key);
-      entries[label] = s.sessionExpired
-        ? "Sessão expirada"
-        : !s.masterEnabled
-          ? "Bot desligado"
-          : !on
-            ? "Desativada"
-            : s.switching
-              ? "Trocando personagem"
-              : recent && Date.now() - recent.at < 30000
-                ? recent.message
-                : !snap && key !== "missions"
-                  ? "Aguardando personagem"
-                  : inspect() || "Pronta para o próximo ciclo";
+      const test = (...args) => add(label, ...args);
+      const active = recent && Date.now() - recent.at < 30000;
+      entries[label] =
+        common ||
+        test("Habilitada", !!on, true, on, "Desativada") ||
+        test("Impedimento recente", !!active, false, !active, recent?.message) ||
+        (!["missions", "duels"].includes(key) &&
+          test("Personagem disponível", !!snap, true, snap, "Aguardando personagem")) ||
+        inspect(test) ||
+        "Pronta para o próximo ciclo";
     };
-    check("forge", "Forja", s.autoFuse, () =>
-      o.lossLimit && s.forgeLosses >= o.lossLimit
-        ? "Pausada por perdas consecutivas"
-        : !H.forgeLimit(s.maxFuseRarity)
-          ? "Teto da forja bloqueado"
-          : !any(s.fuseSlotsEnabled) && !o.auras
-            ? "Nenhuma peça marcada"
-            : !w.ready()
-              ? "Aguardando presets"
-              : !Object.values(rows).some((r) => r.eligible)
-                ? "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity]
-                : null
+    const presets = (t) => {
+      const ready = w.ready();
+      return t("Presets carregados", ready, true, ready, "Aguardando presets");
+    };
+    const enough = (t, name, n, why) => t(name, n, "≥ 1", n > 0, why);
+    const money = (t, cost) =>
+      t(
+        "Ouro livre",
+        window.RiftPlan.available(s),
+        Number.isFinite(cost) ? "≥ " + cost : "Custo válido",
+        window.RiftPlan.canSpend(s, cost),
+        "Saldo ou reserva insuficiente"
+      );
+    check(
+      "forge",
+      "Forja",
+      s.autoFuse,
+      (t) =>
+        (o.lossLimit &&
+          t(
+            "Perdas seguidas",
+            s.forgeLosses || 0,
+            "< " + (Number.isFinite(o.lossLimit) ? o.lossLimit : "—"),
+            (s.forgeLosses || 0) < o.lossLimit,
+            "Pausada por perdas consecutivas"
+          )) ||
+        enough(t, "Teto de saída", H.forgeLimit(s.maxFuseRarity), "Teto da forja bloqueado") ||
+        enough(
+          t,
+          "Tipos selecionados",
+          count(s.fuseSlotsEnabled) + Number(!!o.auras),
+          "Nenhuma peça marcada"
+        ) ||
+        presets(t) ||
+        enough(
+          t,
+          "Peças em lotes completos",
+          Object.values(rows).reduce((n, r) => n + r.eligible, 0),
+          "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity]
+        )
     );
-    check("enhance", "Aprimoramento", s.autoEnhance, () => {
-      if (!w.ready()) return "Aguardando presets";
+    check("enhance", "Aprimoramento", s.autoEnhance, (t) => {
+      const reason = presets(t);
+      if (reason) return reason;
       const E = window.RiftStreamEnhance,
         targets = E.getEquippedTargets(snap.items, s.enhanceSlotsEnabled);
-      return !targets.length
-        ? "Sem alvo equipado selecionado"
-        : !targets.some(
-              (t) => E.pickAvailableConsumedItems(snap.items, t, new Set(), s.maxDonorRarity, ctx).length
-            )
-          ? "Sem doador compatível"
-          : null;
+      return (
+        enough(t, "Alvos equipados", targets.length, "Sem alvo equipado selecionado") ||
+        enough(
+          t,
+          "Alvos com doadores",
+          targets.filter(
+            (a) =>
+              !window.RiftDiagnostics?.blocked("ENHANCE_EXECUTE", { slot: a.slot }) &&
+              E.pickAvailableConsumedItems(snap.items, a, new Set(), s.maxDonorRarity, ctx).length
+          ).length,
+          "Sem doador compatível"
+        )
+      );
     });
-    check("stats", "Atributos", s.autoStatLevelUp, () =>
-      !any(s.statsEnabled)
-        ? "Nenhum atributo selecionado"
-        : !Object.entries(snap.statCosts || {}).some(
-              ([k, v]) => s.statsEnabled[k] && v > 0 && window.RiftPlan.canSpend(s, v)
-            )
-          ? "Saldo, reserva ou limite do atributo"
-          : null
-    );
-    check("low", "Gemas comuns", s.autoGemCombine, () =>
-      o.single
-        ? !window.RiftPlan.low(s) && "Verifique o tipo, tier, quantidade e saldo"
-        : !window.RiftStreamGemsLow.shouldPreviewLowGems(snap, ctx) && "Sem trio disponível"
-    );
+    check("stats", "Atributos", s.autoStatLevelUp, (t) => {
+      const costs = Object.entries(snap.statCosts || {})
+        .filter(([k, v]) => s.statsEnabled?.[k] && Number.isFinite(v) && v > 0)
+        .map(([, v]) => v);
+      return (
+        enough(t, "Atributos marcados", count(s.statsEnabled), "Nenhum atributo selecionado") ||
+        enough(t, "Custos disponíveis", costs.length, "Saldo, reserva ou limite do atributo") ||
+        money(t, Math.min(...costs))
+      );
+    });
+    check("low", "Gemas comuns", s.autoGemCombine, (t) => {
+      const ready = o.single
+        ? !!window.RiftPlan.low(s)
+        : !!window.RiftStreamGemsLow.shouldPreviewLowGems(snap, ctx);
+      return t(
+        o.single ? "Trio compatível e pagável" : "Trio para prévia",
+        ready,
+        true,
+        ready,
+        o.single ? "Verifique o tipo, tier, quantidade e saldo" : "Sem trio disponível"
+      );
+    });
     for (const tier of [0, 5]) {
       const stage = C.getHighGemStage(tier);
-      check(tier ? "prism" : "supreme", tier ? "Prismáticas" : "Supremas", s[stage.enabled], () => {
-        if (!any(s[stage.filter])) return "Nenhum tipo marcado";
+      check(tier ? "prism" : "supreme", tier ? "Prismáticas" : "Supremas", s[stage.enabled], (t) => {
+        const marked = C.GEM_ORDER.filter((k) => s[stage.filter]?.[k]);
+        if (!marked.length) return enough(t, "Tipos selecionados", 0, "Nenhum tipo marcado");
         const map = window.RiftStreamGemsHigh.collectGemInventoryMap(snap).entries;
-        const list = C.GEM_ORDER.filter((k) => s[stage.filter][k])
-          .map((k) => map.get(k + "::" + stage.inputTier))
-          .filter((g) => g?.count >= 4);
-        return !list.length
-          ? "Faltam quatro gemas iguais do tier " + stage.inputTier
-          : !list.some((g) => window.RiftPlan.canSpend(s, g.combineCost, true))
-            ? "Saldo ou reserva insuficiente"
-            : null;
+        const list = marked.map((k) => map.get(k + "::" + stage.inputTier)).filter(Boolean);
+        const max = Math.max(0, ...list.map((g) => g.count));
+        return (
+          enough(t, "Tipos selecionados", marked.length, "Nenhum tipo marcado") ||
+          t(
+            "Maior pilha de tier " + stage.inputTier,
+            max,
+            "≥ 4",
+            max >= 4,
+            "Faltam quatro gemas iguais do tier " + stage.inputTier
+          ) ||
+          enough(
+            t,
+            "Pilhas pagáveis",
+            list.filter((g) => g.count >= 4 && window.RiftPlan.canSpend(s, g.combineCost, true)).length,
+            "Saldo ou reserva insuficiente"
+          )
+        );
       });
     }
-    check("recycle", "Reciclagem", o.recycle, () =>
-      !lab?.enabled
-        ? "Aguardando alquimia"
-        : !w.allowRecycle(lab)
-          ? "XP completo ou nível máximo"
-          : !snap.items.some(w.recyclable)
-            ? "Sem item elegível"
-            : null
+    const enabled = (t) =>
+      t("Alquimia disponível", !!lab?.enabled, true, lab?.enabled, "Aguardando alquimia");
+    check(
+      "recycle",
+      "Reciclagem",
+      o.recycle,
+      (t) =>
+        enabled(t) ||
+        t(
+          "Reciclagem liberada",
+          !!w.allowRecycle(lab),
+          true,
+          w.allowRecycle(lab),
+          "XP completo ou nível máximo"
+        ) ||
+        enough(t, "Itens elegíveis", snap.items.filter(w.recyclable).length, "Sem item elegível")
     );
-    check("craft", "Criação automática", o.autoCraft, () =>
-      window.RiftStock?.occupancy(s).paused
-        ? "Criação pausada por ocupação ou capacidade desconhecida"
-        : !lab?.enabled
-          ? "Aguardando alquimia"
-          : !w.recipe(lab)
-            ? "Sem receita disponível. Confira os tipos, raridades, nível e reserva de fragmentos."
-            : null
+    check("craft", "Criação automática", o.autoCraft, (t) => {
+      const bag = window.RiftStock?.occupancy(s);
+      return (
+        t(
+          "Ocupação (%)",
+          bag?.capacity ? Math.round((10000 * bag.used) / bag.capacity) / 100 : null,
+          Number.isFinite(bag?.limit) && bag.limit ? "< " + bag.limit : "Espaço livre",
+          !bag?.paused,
+          "Criação pausada por ocupação ou capacidade desconhecida"
+        ) ||
+        enabled(t) ||
+        enough(
+          t,
+          "Receita disponível",
+          Number(!!w.recipe(lab)),
+          "Sem receita disponível. Confira os tipos, raridades, nível e reserva de fragmentos."
+        )
+      );
+    });
+    check(
+      "level",
+      "Nível de alquimia",
+      o.autoAlchemyLevel,
+      (t) =>
+        enabled(t) ||
+        t(
+          "Nível",
+          lab.level,
+          "< " + (Number.isFinite(lab.maxLevel) ? lab.maxLevel : "—"),
+          lab.level < lab.maxLevel,
+          "Nível máximo"
+        ) ||
+        t("XP completo", !!lab.xpReady, true, lab.xpReady, "XP insuficiente") ||
+        money(t, lab.levelCost)
     );
-    check("level", "Nível de alquimia", o.autoAlchemyLevel, () =>
-      !lab?.enabled
-        ? "Aguardando alquimia"
-        : lab.level >= lab.maxLevel
-          ? "Nível máximo"
-          : !lab.xpReady
-            ? "XP insuficiente"
-            : !window.RiftPlan.canSpend(s, lab.levelCost)
-              ? "Saldo ou reserva insuficiente"
-              : null
-    );
-    check("missions", "Missões", true, () =>
-      s.missionsResumeAt > Date.now()
-        ? "Resgates concluídos · próxima renovação em " + new Date(s.missionsResumeAt).toLocaleString("pt-BR")
-        : "Aguardando consulta ou recompensa disponível"
-    );
+    const duel = window.RiftDuels?.view?.();
+    if (duel)
+      check("duels", "Duelos", duel.active, (t) => {
+        const arena = duel.snapshot?.state;
+        if (!arena) return t("Arena consultada", false, true, false, "Aguardando arena");
+        const seconds = Math.max(0, Math.ceil(((duel.next || 0) - Date.now()) / 1000));
+        const need = arena.energyCost + (duel.reserve || 0);
+        return (
+          t("Energia", arena.energy, "≥ " + need, arena.energy >= need, "Aguardando energia") ||
+          t("Recarga (s)", seconds, 0, !seconds, "Aguardando recarga") ||
+          t("Operação em andamento", !!duel.busy, false, !duel.busy, "Duelo em andamento")
+        );
+      });
+    check("missions", "Missões", true, (t) => {
+      const seconds = Math.max(0, Math.ceil(((s.missionsResumeAt || 0) - Date.now()) / 1000));
+      return (
+        t(
+          "Espera para renovação (s)",
+          seconds,
+          0,
+          !seconds,
+          "Resgates concluídos · próxima renovação em " + new Date(s.missionsResumeAt).toLocaleString("pt-BR")
+        ) || "Aguardando consulta ou recompensa disponível"
+      );
+    });
     return entries;
   }
   /** Publica somente agregados da última aba ativa. */

@@ -6,7 +6,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 const manifest = require("../dist/extension/manifest.json");
 const tick = () => new Promise(setImmediate);
-const snapshot = { gold: 10, items: ["a", "b", "c"].map((id) => ({ id, slot: "armor", rarity: 0 })) };
+const snapshot = {
+  gold: 10,
+  items: ["a", "b", "c"].map((id) => ({ id, slot: "armor", rarity: 0, itemLevel: 1 }))
+};
 
 /** @returns {object} Contexto isolado carregado na ordem declarada pelo manifesto. */
 function fixture() {
@@ -398,4 +401,126 @@ test("Conflito de forja e timeout reconciliam por GET sem repetir o consumo", as
       ["RIFTSTREAM_TRIGGER_FUSE", "RIFTSTREAM_POLL_CHARACTER"]
     );
   }
+});
+
+test("diagnóstico vincula fila ao resultado sem guardar o identificador de rede", async () => {
+  const { window: w, s, sent, request, advance } = fixture();
+  const p = request();
+  await tick();
+  const id = s.queueStatus().correlation;
+  advance(107);
+  s.resolvePendingMessage({
+    ...sent[0],
+    status: 403,
+    ok: false,
+    type: "RIFTSTREAM_REFRESH_RESULT",
+    body: { message: "Bearer PRIVATE_EMAIL", token: "CONFIDENTIAL" }
+  });
+  await p;
+  const info = w.RiftDiagnostics.report();
+  assert.equal(info.calls[0].id, id);
+  assert.equal(info.calls[0].ms, 107);
+  assert.equal(info.calls[0].status, 403);
+  assert.ok(!JSON.stringify(info).includes(sent[0].requestId));
+  assert.doesNotMatch(JSON.stringify(info), /PRIVATE_EMAIL|CONFIDENTIAL/);
+});
+test("contrato inválido isola só os equipamentos afetados e uma nova leitura os libera", async () => {
+  const { window: w, s, fuse, sent } = fixture(),
+    d = w.RiftDiagnostics;
+  const broken = {
+    ...snapshot,
+    items: [
+      { ...snapshot.items[0], rarity: 99 },
+      { ...snapshot.items[1], slot: "novo" },
+      { id: "c", slot: "helmet", rarity: 4 },
+      { id: "ok", slot: "weapon", rarity: 1, itemLevel: 4 }
+    ]
+  };
+  assert.ok(s.acceptSnapshot(broken, 0, 2, 2));
+  assert.equal(d.report().issues.length, 3);
+  assert.ok((await fuse()).aborted);
+  assert.equal(sent.length, 0);
+  assert.ok(!d.blocked("RECYCLE_EXECUTE", { payload: { itemIds: ["ok"] } }));
+  assert.ok(s.acceptSnapshot(snapshot, 0, 3, 3));
+  assert.equal(d.report().issues.length, 0);
+  assert.equal(d.unsafe("a"), false);
+});
+test("roleta alterada bloqueia somente o mesmo tipo e tier, com liberação individual", () => {
+  const { window: w } = fixture(),
+    d = w.RiftDiagnostics;
+  const plan = { slot: "helmet", rarity: 7, estimatedChance: 0.25 };
+  const req = d.begin("RIFTSTREAM_TRIGGER_FUSE", plan);
+  d.finish(req, plan, { ok: true, status: 200, body: { success: false, chance: 0.3 } });
+  assert.equal(d.report().holds[0].id, req.id);
+  assert.equal(d.report().holds[0].wanted, 0.25);
+  assert.ok(d.blocked("TRIGGER_FUSE", plan));
+  for (const other of [
+    { ...plan, slot: "weapon" },
+    { ...plan, rarity: 6 }
+  ])
+    assert.ok(!d.blocked("TRIGGER_FUSE", other));
+  assert.ok(!d.blocked("ENHANCE_EXECUTE", plan));
+  d.release(req.id + 1);
+  assert.ok(d.blocked("TRIGGER_FUSE", plan));
+  d.release(req.id);
+  assert.ok(!d.blocked("TRIGGER_FUSE", plan));
+});
+test("perda normal não é incompatibilidade, campo ausente ou custo confirmado divergente é", () => {
+  const { window: w, s } = fixture(),
+    d = w.RiftDiagnostics;
+  const plan = { slot: "armor", rarity: 3, cost: 500, estimatedChance: 0.5 };
+  const result = (body) => d.finish(d.begin("TRIGGER_FUSE", plan), plan, { ok: true, status: 200, body });
+  result({ chance: 0.5, success: false, gold: 111 });
+  assert.equal(d.report().holds.length, 0);
+  result({ chance: 0.5, success: true, goldSpent: 501 });
+  assert.match(d.report().holds[0].reason, /Custo/);
+  result({ success: true });
+  assert.match(d.report().holds[0].reason, /Roleta/);
+  s.handleCharacterSwitchDetected({ epoch: 1 });
+  assert.equal(d.report().holds.length, 0);
+});
+test("inspetor limita histórico nativo e descarta conteúdo livre", () => {
+  const { window: w } = fixture(),
+    d = w.RiftDiagnostics;
+  for (let i = 0; i < 205; i++)
+    d.sample({ op: "POLL_CHARACTER", source: "game", ms: i, status: 200, raw: "secret", message: "secret" });
+  const info = d.report();
+  assert.equal(info.calls.length, 200);
+  assert.equal(info.calls[0].ms, 204);
+  assert.doesNotMatch(JSON.stringify(info), /secret/);
+});
+
+test("uma alteração de custo impede a próxima escrita antes de consumir a reserva", async () => {
+  const { window: w, s, fuse, sent } = fixture(),
+    d = w.RiftDiagnostics;
+  const plan = { slot: "armor", rarity: 0, cost: 15 };
+  const req = d.begin("TRIGGER_FUSE", plan);
+  d.finish(req, plan, { ok: true, status: 200, body: { success: true, goldSpent: 27 } });
+  assert.ok((await fuse()).aborted);
+  assert.equal(sent.length, 0);
+  assert.equal(d.report().calls[0].reason, "Bloqueio preventivo");
+  assert.ok(!d.blocked("ENHANCE_EXECUTE", { slot: "armor" }));
+  assert.equal(s.queueStatus().queued, 0);
+});
+test("bloqueio em gemas separa tipo e tier de origem", () => {
+  const { window: w } = fixture(),
+    d = w.RiftDiagnostics;
+  const op = "GEM_SUPREME_EXECUTE",
+    p = { payload: { type: "ruby", fromTier: 0 } };
+  d.finish(d.begin(op, p), p, { ok: true, status: 200, body: { success: true, chance: 12 } });
+  assert.ok(d.blocked(op, p));
+  assert.ok(!d.blocked(op, { payload: { type: "ruby", fromTier: 5 } }));
+  assert.ok(!d.blocked(op, { payload: { type: "topaz", fromTier: 0 } }));
+});
+test("relatório de logs usa apenas categorias, sem dados livres do console", () => {
+  const { context, window: w, s } = fixture();
+  context.chrome = { runtime: {} };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension/debug-log.js"), "utf8"), context);
+  s.state.debug = true;
+  w.RiftDebugLog.append("Bot", "error", [
+    "Forja recusada PRIVATE_USER https://example.test?token=PRIVATE_KEY"
+  ]);
+  const summary = w.RiftDebugLog.summary();
+  assert.equal(summary[0].category, "Forja");
+  assert.doesNotMatch(JSON.stringify(summary), /PRIVATE|https:|token|text/);
 });

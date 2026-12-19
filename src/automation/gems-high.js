@@ -127,7 +127,11 @@
           !ctx.isEpochCurrent(epoch)
         )
           break;
-        if (!state[stage.filter]?.[gemType]) continue;
+        if (
+          !state[stage.filter]?.[gemType] ||
+          window.RiftDiagnostics?.blocked("GEM_SUPREME_EXECUTE", { payload: { type: gemType, fromTier } })
+        )
+          continue;
 
         const latest = state.lastCharacterSnapshot;
         if (!latest) return;

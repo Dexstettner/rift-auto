@@ -73,7 +73,7 @@
   }
   /** @param {string} id ID candidato. @returns {boolean} Bloqueio por preset ou falta de dados. */
   function blocked(id) {
-    return !ready() || protection.has(id) || reserves().has(id);
+    return !ready() || protection.has(id) || reserves().has(id) || !!window.RiftDiagnostics?.unsafe(id);
   }
 
   /** @param {string} action Chave fixa. @param {object} payload Corpo validado.
@@ -194,7 +194,11 @@
       const index = (cursor + i) % count,
         slot = slots[index % slots.length],
         rarity = tiers[Math.floor(index / slots.length)];
-      if (selected(o, slot, rarity) && canCraft(a, rarity, o.fragmentReserve ?? 0))
+      if (
+        selected(o, slot, rarity) &&
+        !window.RiftDiagnostics?.blocked("CRAFT_EXECUTE", { payload: { slot, rarity } }) &&
+        canCraft(a, rarity, o.fragmentReserve ?? 0)
+      )
         plans.push({ index, slot, rarity });
     }
     if (!window.RiftStock) return plans[0] || null;

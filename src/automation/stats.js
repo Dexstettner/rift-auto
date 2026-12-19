@@ -21,7 +21,7 @@
 
     for (const { value: stat, next } of window.RiftAutomation.roundRobin(STAT_ORDER, roundRobinIndex)) {
       if (stat === "luk" && character.statLevels?.luk >= (character.lukCap ?? 100)) continue;
-      if (!statsEnabled[stat]) continue;
+      if (!statsEnabled[stat] || window.RiftDiagnostics?.blocked("TRIGGER_STAT_UPGRADE", { stat })) continue;
 
       const cost = costs[stat];
       if (typeof cost !== "number" || Number.isNaN(cost) || cost <= 0) continue;
