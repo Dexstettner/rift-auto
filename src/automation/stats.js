@@ -49,7 +49,8 @@
       for (let attempt = 0; attempt < 50 && ctx.isEpochCurrent(epoch); attempt++) {
         const state = ctx.getState();
         const current = state.lastCharacterSnapshot;
-        if (!state.autoStatLevelUp || !current) break;
+        if (window.RiftDecisions?.paused(state, "autoStatLevelUp") || !state.autoStatLevelUp || !current)
+          break;
         const candidate = pickNextAffordableStat(
           { ...current, gold: window.RiftPlan.available(state) },
           state.statsEnabled,

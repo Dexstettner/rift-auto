@@ -133,6 +133,7 @@
    * @returns {Object|null} Entrada do pergaminho selecionado ou `null`.
    */
   function pickScrollFromPool(pool, allowedScrollKey, reservedCounts, ctx) {
+    if (ctx.getState?.().options?.saveLuck) return null;
     if (!Array.isArray(pool) || pool.length === 0) return null;
     if (!allowedScrollKey || allowedScrollKey === "none") return null;
 

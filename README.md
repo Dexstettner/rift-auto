@@ -40,6 +40,14 @@ Use a busca acima do menu. A pesquisa ignora acentos. Use as setas para escolher
 
 Nas reservas de ouro e fragmentos e nos limites de recursos, digite um inteiro ou use K (mil), M (milhão) e B (bilhão). Exemplo: `1,5M` equivale a `1500000`. Clique para editar o número inteiro. Valores inválidos mantêm a preferência anterior. Nos totais do fluxo de ouro, passe o mouse para conferir o valor exato.
 
+## Decisões e simulação
+
+Em **Orçamento e estratégias**, use 1 para executar primeiro. Empates mantêm a ordem da lista. A reserva opcional protege materiais mesmo com lotes incompletos ou durante pausas. Exceções por equipamento só restringem os limites globais. A Biblioteca continua exigindo tipo e destino habilitados.
+
+As metas usam o estoque ou valor observado, inclusive itens que você já possui. O saldo de ouro interrompe apenas atributos ao atingir ou cruzar o limite. Use a reserva de ouro para impedir gastos antecipadamente. As conclusões ficam salvas por classe, perfil e valor. A sequência de falhas da forja vale na aba atual e inclui falhas protegidas.
+
+Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário**. A prévia usa o estoque atual e não executa ações. Os valores são estimativas. Não antecipa resultados de roletas, saldo acumulado, metas ou novos itens.
+
 ## Perfis e backup
 
 Salve as preferências atuais como um modelo manual ou vincule o modelo a uma classe. A aba principal aguarda a confirmação da classe pelo jogo. Personagens da mesma classe compartilham o perfil no mesmo navegador. Ao mudar para uma classe sem vínculo, o bot recupera as preferências gerais.

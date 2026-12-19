@@ -102,7 +102,10 @@
   async function runGemCombineAll(epoch, ctx, locks) {
     const { exclusive, request } = window.RiftAutomation;
     const state = ctx.getState();
-    const active = () => state.autoGemCombine && ctx.isEpochCurrent(epoch);
+    const active = () =>
+      state.autoGemCombine &&
+      !window.RiftDecisions?.paused(state, "autoGemCombine") &&
+      ctx.isEpochCurrent(epoch);
     if (!active() || !state.lastCharacterSnapshot) return;
     return exclusive(locks, "isCombiningGems", async () => {
       if (state.options?.single) {

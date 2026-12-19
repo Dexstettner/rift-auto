@@ -138,6 +138,7 @@
     try {
       const { state: s, opponents } = await read(run.epoch);
       if (session !== run) return;
+      if (window.RiftDecisions?.reached(state, "goalHonor", s.honor)) return stop("Meta de honra atingida.");
       const target = s.energyCost + run.reserve;
       const seconds = wait(s, target);
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
@@ -161,6 +162,8 @@
       if (r.body.drop) ctx.invalidateSnapshot(true);
       await read(run.epoch);
       if (session !== run) return;
+      if (window.RiftDecisions?.reached(state, "goalHonor", snapshot.state.honor))
+        return stop("Meta de honra atingida.");
       const recharge = wait(after, Math.min(after.energyMax, after.energy + after.energyCost));
       schedule(run, recharge, "Duelo concluído. Aguardando a reposição do custo.");
     } catch (e) {

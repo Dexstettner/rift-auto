@@ -121,7 +121,12 @@
       const startIndex = ctx.getState()[stage.index];
       for (const { value: gemType, next } of roundRobin(GEM_ORDER, startIndex)) {
         const state = ctx.getState();
-        if (!state[stage.enabled] || !ctx.isEpochCurrent(epoch)) break;
+        if (
+          window.RiftDecisions?.paused(state, stage.enabled) ||
+          !state[stage.enabled] ||
+          !ctx.isEpochCurrent(epoch)
+        )
+          break;
         if (!state[stage.filter]?.[gemType]) continue;
 
         const latest = state.lastCharacterSnapshot;

@@ -117,7 +117,8 @@
         continue;
       }
       row.free++;
-      const r = H.forgeBucket(i, s.maxFuseRarity);
+      if (window.RiftDecisions?.reserved(s, i, "autoFuse")) continue;
+      const r = H.forgeBucket(i, window.RiftDecisions?.limit(s, "maxFuseRarity", i.slot) ?? s.maxFuseRarity);
       if (r == null || !(i.slot === "cosmetic" ? o.auras : s.fuseSlotsEnabled[i.slot])) continue;
       const key = i.slot + "-" + r,
         n = H.getRequiredCountByFusionBucket(r);
@@ -150,15 +151,17 @@
                   : inspect() || "Pronta para o próximo ciclo";
     };
     check("forge", "Forja", s.autoFuse, () =>
-      !H.forgeLimit(s.maxFuseRarity)
-        ? "Teto da forja bloqueado"
-        : !any(s.fuseSlotsEnabled) && !o.auras
-          ? "Nenhuma peça marcada"
-          : !w.ready()
-            ? "Aguardando presets"
-            : !Object.values(rows).some((r) => r.eligible)
-              ? "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity]
-              : null
+      o.lossLimit && s.forgeLosses >= o.lossLimit
+        ? "Pausada por perdas consecutivas"
+        : !H.forgeLimit(s.maxFuseRarity)
+          ? "Teto da forja bloqueado"
+          : !any(s.fuseSlotsEnabled) && !o.auras
+            ? "Nenhuma peça marcada"
+            : !w.ready()
+              ? "Aguardando presets"
+              : !Object.values(rows).some((r) => r.eligible)
+                ? "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity]
+                : null
     );
     check("enhance", "Aprimoramento", s.autoEnhance, () => {
       if (!w.ready()) return "Aguardando presets";

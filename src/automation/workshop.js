@@ -107,9 +107,10 @@
     owner = cls;
     validUntil = Date.now() + 60000;
   }
-  /** @param {object} item Item do inventário. @returns {boolean} Elegibilidade para reciclagem. */
-  function recyclable(item) {
+  /** @param {object} item Item do inventário. @param {boolean} [ignoreReservation] Evita consultar reservas recursivamente. @returns {boolean} Elegibilidade para reciclagem. */
+  function recyclable(item, ignoreReservation = false) {
     return (
+      (ignoreReservation === true || !window.RiftDecisions?.reserved(s, item, "alchemy")) &&
       safeDonor(item) &&
       !blocked(item.id) &&
       !selected(s.options, item.slot, item.rarity) &&
@@ -221,7 +222,7 @@
       if (!active() || seq !== s.snapshotSeq) return;
       for (let i = 0; i < (continuous ? 10 : 1) && active(); i++) {
         window.RiftControl?.alchemy(a);
-        if (a?.enabled !== true) return;
+        if (a?.enabled !== true || window.RiftDecisions?.reached(s, "goalAlchemy", a.level)) return;
         const plan = recipe(a);
         const item =
           o.recycle &&
@@ -318,6 +319,7 @@
         window.RiftControl?.publish();
         return {
           cls: ch.cls,
+          simulation: window.RiftDecisions?.simulate(s, ctx, a),
           seq: s.snapshotSeq,
           epoch,
           metrics,

@@ -52,7 +52,13 @@
         continue;
 
       const rarity = Number(item.rarity);
-      if (Number.isNaN(rarity) || rarity > maxDonorRarity) continue;
+      if (
+        Number.isNaN(rarity) ||
+        rarity >
+          (window.RiftDecisions?.limit(ctx.getState(), "maxDonorRarity", item.slot) ?? maxDonorRarity) ||
+        window.RiftDecisions?.reserved(ctx.getState(), item, "autoEnhance")
+      )
+        continue;
       if (!supportsRarityForSlot(rarity, item.slot)) continue;
 
       consumedItems.push(item);
@@ -73,7 +79,8 @@
   async function runEquipmentEnhanceLoop(epoch, ctx, locks) {
     const { exclusive, roundRobin, request, withReservations } = window.RiftAutomation;
     const state = ctx.getState();
-    const active = () => state.autoEnhance && ctx.isEpochCurrent(epoch);
+    const active = () =>
+      state.autoEnhance && !window.RiftDecisions?.paused(state, "autoEnhance") && ctx.isEpochCurrent(epoch);
     if (!active() || !Number.isFinite(state.lastCharacterSnapshot?.gold)) return;
     return exclusive(locks, "isEnhancingItems", async () => {
       const used = new Set();

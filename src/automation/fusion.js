@@ -66,7 +66,11 @@
       if (resolveLuckScrollConfig(item)) continue;
       if (ctx.isItemUnavailable(item.id)) continue;
 
-      const fusionRarity = forgeBucket(item, maxFuseRarity);
+      if (window.RiftDecisions?.reserved(ctx.getState(), item, "autoFuse")) continue;
+      const fusionRarity = forgeBucket(
+        item,
+        window.RiftDecisions?.limit(ctx.getState(), "maxFuseRarity", item.slot) ?? maxFuseRarity
+      );
       if (fusionRarity == null) continue;
 
       if (retryAfter.get(item.slot + "::" + fusionRarity) > Date.now()) continue;
@@ -90,12 +94,21 @@
     const reservedScrollCounts = new Map();
     const batches = [];
 
-    for (const group of groupedBySlotAndRarity.values()) {
+    const groups = [...groupedBySlotAndRarity.values()];
+    const options = ctx.getState().options;
+    const price = (g) =>
+      window.RiftPlan.cost(
+        g.items.slice(0, g.requiredCount),
+        window.RiftStreamHelpersCore.forgeTarget(g.rarity, g.slot)
+      );
+    for (const g of groups) g.items.sort((a, b) => (options?.cheap ? 1 : -1) * (a.itemLevel - b.itemLevel));
+    if (options?.forgeOrder)
+      groups.sort(
+        (a, b) => window.RiftPlan.score(b, options, price) - window.RiftPlan.score(a, options, price)
+      );
+    for (const group of groups) {
       const availableGroupItems = group.items.filter((i) => !ctx.isItemUnavailable(i.id));
       if (availableGroupItems.length >= group.requiredCount) {
-        availableGroupItems.sort(
-          (a, b) => (ctx.getState().options?.cheap ? 1 : -1) * (a.itemLevel - b.itemLevel)
-        );
         const selected = availableGroupItems.slice(0, group.requiredCount);
         const selectedIds = selected.map((i) => i.id);
 
@@ -107,9 +120,11 @@
           group.rarity < 3 ? "none" : getAllowedScrollForItemFusion(group.rarity, group.slot, ctx);
         const S = window.RiftStreamHelpersScrolls,
           o = ctx.getState().options;
-        const cover = S.enabled(ctx.getState(), group.rarity, group.slot)
-          ? S.shield(characterOrItems, ctx)
-          : null;
+        const cover =
+          (!o?.shieldPrice || price(group) >= o.shieldPrice) &&
+          S.enabled(ctx.getState(), group.rarity, group.slot)
+            ? S.shield(characterOrItems, ctx)
+            : null;
         const pickedScroll =
           (o?.preferProtection && cover) ||
           pickScrollFromPool(scrollPool, allowedScrollKey, reservedScrollCounts, ctx) ||
@@ -147,7 +162,25 @@
     return exclusive(locks, "isForging", async () => {
       for (let i = 0; i < 20 && ctx.isEpochCurrent(epoch); i++) {
         const state = ctx.getState();
-        if (!state.autoFuse || !state.lastCharacterSnapshot) break;
+        if (
+          window.RiftDecisions?.paused(state, "autoFuse") ||
+          !state.autoFuse ||
+          !state.lastCharacterSnapshot
+        )
+          break;
+        if ([2, 3].includes(state.options?.forgeOrder)) {
+          const probe = buildFusionBatches(
+            state.lastCharacterSnapshot,
+            { ...ctx, markItemsInflight() {} },
+            Infinity
+          );
+          if (
+            probe.length > 1 &&
+            probe.some((b) => b.rarity >= 3) &&
+            !(await window.RiftPlan.loadOdds(ctx, epoch))
+          )
+            break;
+        }
         const batch = buildFusionBatches(state.lastCharacterSnapshot, ctx, 1)[0];
         if (!batch) break;
         const result = await withReservations(
@@ -179,6 +212,12 @@
         if (!result.ok) {
           noteRejection(batch, result.status);
           break;
+        }
+        if (batch.rarity >= 3) {
+          if (result.body?.success === false) state.forgeLosses = (state.forgeLosses || 0) + 1;
+          else if (window.RiftStreamHelpersCore.outcome(result.body) === "sucesso") state.forgeLosses = 0;
+          if (state.options?.lossLimit && state.forgeLosses >= state.options.lossLimit)
+            window.RiftControl?.reason("forge", "Limite de perdas atingido. Retome em Estratégias.");
         }
         if (result.body?.itemsKept === true) {
           ctx.logInfo("Falha protegida", batch.slot);

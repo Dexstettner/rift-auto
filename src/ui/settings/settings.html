@@ -562,6 +562,31 @@
             Nos limites de recursos e na reserva de ouro, use números inteiros ou abreviações como 500K, 1,5M
             e 2B. Clique no valor para ver o número completo.
           </p>
+          <div id="strategyPanel" class="card">
+            <h3>Ordem e materiais</h3>
+            <p>
+              1 executa primeiro. Empates seguem a ordem abaixo. Duelos e missões têm ciclos independentes.
+            </p>
+            <div id="ranks"></div>
+            <div id="policy"></div>
+            <details>
+              <summary>Limites por equipamento</summary>
+              <p>O menor teto e a maior chance mínima prevalecem. Zero na chance mantém o mínimo geral.</p>
+              <div id="gearRules"></div>
+            </details>
+            <details>
+              <summary>Metas e pausas</summary>
+              <p>
+                Zero desativa. A primeira peça elegível que alcançar o nível ou a raridade encerra sua
+                automação. O saldo pausa apenas atributos ao atingir ou cruzar o valor. As metas ficam
+                registradas por classe, perfil e valor até a redefinição.
+              </p>
+              <div id="targets"></div>
+              <div id="completedGoals" role="status"></div>
+              <button id="clearGoals">Redefinir todas as metas concluídas</button>
+              <button id="resumeForge">Zerar sequência de perdas</button>
+            </details>
+          </div>
           <div id="advanced">
             <div class="card">
               <h3>Modo conservador</h3>
@@ -1683,6 +1708,14 @@
           <div class="card" id="workshop">
             <h3>Inventário e ações manuais</h3>
             <div id="report"></div>
+            <details>
+              <summary>Simular consumo do inventário</summary>
+              <p>
+                Prévia local por prioridade, sem executar ações. Um lote por alvo de aprimoramento. Não
+                projeta novos itens, metas, pausas ou saldo acumulado. Atualize após mudar as opções.
+              </p>
+              <div id="simOutput"></div>
+            </details>
             <div id="tools" hidden>
               <span class="with-help"
                 ><label>Equipamento<select aria-describedby="tip-bag" id="bag"></select></label
@@ -2267,6 +2300,7 @@
     <script src="profiles.js"></script>
     <script src="settings.js"></script>
     <script src="amounts.js"></script>
+    <script src="strategy-panel.js"></script>
     <script src="options.js"></script>
     <script src="game-connection.js"></script>
     <script src="inventory-view.js"></script>

@@ -1,3 +1,9 @@
+# Rift Auto 4.4.0
+
+- Ordem configurável, reserva de materiais, metas e simulação local do inventário.
+- Limites por equipamento, critérios de ordenação da forja, economia de pergaminhos e pausa após falhas consecutivas.
+- Espaçamento uniforme no início e no fim dos cartões, inclusive na Arena.
+
 # Rift Auto 4.3.1
 
 - Botões de Perfis e backup seguem o padrão do Debug. O indicador no cabeçalho liga e desliga o bot em sincronia com o popup.

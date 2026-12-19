@@ -63,7 +63,9 @@
     ["autoSupremeGems", window.RiftStreamGemsHigh.runSupremeGemsLoop],
     ["autoPrismaticGems", window.RiftStreamGemsHigh.runPrismaticGemsLoop],
     ["autoEnhance", window.RiftStreamEnhance.runEquipmentEnhanceLoop],
-    ["autoStatLevelUp", window.RiftStreamStats.runStatUpgradeLoop]
+    ["autoStatLevelUp", window.RiftStreamStats.runStatUpgradeLoop],
+    ["alchemy", () => window.RiftWorkshop.automate()],
+    ["autoFuse", (...args) => window.RiftStreamFusion.runForgeLoop(...args)]
   ];
   let running = false;
   let rerun = false;
@@ -96,12 +98,14 @@
             logError("Consumo bloqueado por falta de presets", e.message);
           }
         }
-        for (const [flag, run] of steps) {
+        for (const [flag, run] of [...steps].sort(
+          ([a], [b]) =>
+            (window.RiftDecisions?.rank(state, a) || 0) - (window.RiftDecisions?.rank(state, b) || 0)
+        )) {
           if (!current()) break;
-          if (state[flag]) await run(epoch, botCtx, locks);
+          if ((flag === "alchemy" || state[flag]) && !window.RiftDecisions?.paused(state, flag))
+            await run(epoch, botCtx, locks);
         }
-        if (current()) await window.RiftWorkshop.automate();
-        if (current() && state.autoFuse) await window.RiftStreamFusion.runForgeLoop(epoch, botCtx, locks);
       } while (rerun && !state.switching);
     } catch (error) {
       logError("Erro no ciclo:", error);

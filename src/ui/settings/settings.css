@@ -1713,7 +1713,7 @@ header {
     min-width: 100%;
   }
 }
-#duelos p {
+:where(#duelos) p {
   margin: 12px 0;
   line-height: 1.55;
 }
@@ -2196,4 +2196,61 @@ nav a[data-warnings]::after {
 #perfis button:focus-visible {
   outline: 2px solid #83b3ff;
   outline-offset: 3px;
+}
+main section .card > :is(p, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+main section .card > :is(p, h2, h3, h4):last-child {
+  margin-bottom: 0;
+}
+#strategyPanel :is(#ranks, #policy, #targets),
+#gearRules > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+#strategyPanel label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  color: #cfdef4;
+}
+#strategyPanel :is(input:not([type="checkbox"]), select, button) {
+  background: #101721;
+  border: 1px solid #425a7c;
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px;
+  min-width: 0;
+  width: 100%;
+}
+#strategyPanel input[type="checkbox"] {
+  align-self: start;
+  width: 18px;
+  height: 18px;
+}
+#strategyPanel button {
+  cursor: pointer;
+  width: auto;
+  background: #21344f;
+  margin: 10px 6px 0 0;
+}
+#strategyPanel button:hover {
+  background: #315784;
+}
+:is(#strategyPanel, #workshop) summary {
+  cursor: pointer;
+  color: #94bfff;
+  font-weight: 600;
+  padding: 12px 0;
+}
+#simOutput,
+#completedGoals {
+  white-space: pre-line;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }

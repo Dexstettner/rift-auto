@@ -33,6 +33,38 @@
     ...[0, 1, 2, 3, 4, 6, 7, 8].map((v) => "craftTier_" + v),
     ...C.EQUIPMENT_SLOTS.flatMap((v) => ["craft_" + v, "recycle_" + v])
   ];
+  const actions = {
+    autoGemCombine: "Gemas básicas",
+    autoSupremeGems: "Supremas",
+    autoPrismaticGems: "Prismáticas",
+    autoEnhance: "Aprimoramento",
+    autoStatLevelUp: "Atributos",
+    alchemy: "Alquimia",
+    autoFuse: "Forja"
+  };
+  const goals = {
+    goalForge: "Forja · raridade obtida",
+    goalGold: "Atributos · saldo até (ouro)",
+    goalGem4: "Gemas básicas · estoque tier 4",
+    goalGem5: "Supremas em estoque",
+    goalGem6: "Prismáticas em estoque",
+    goalLevel: "Aprimoramento · nível da peça",
+    goalAlchemy: "Alquimia · nível",
+    goalHonor: "Duelos · honra"
+  };
+  const slots = { weapon: "Arma", armor: "Armadura", helmet: "Capacete", ring: "Anel", cosmetic: "Aura" };
+  for (const k of Object.keys(actions)) limits["rank_" + k] = [1, 7];
+  for (const k of Object.keys(goals)) limits[k] = [0, 1e12];
+  choices.goalForge = [0, 1, 2, 3, 4, 6, 7, 8];
+  for (const slot of Object.keys(slots)) {
+    choices["maxFuseRarity_" + slot] = [-1, ...choices.goalForge];
+    if (slot !== "cosmetic") limits["maxDonorRarity_" + slot] = [-1, 8];
+    limits["chance_" + slot] = [0, 100];
+  }
+  limits.shieldPrice = [0, 1e12];
+  limits.lossLimit = [0, 100];
+  limits.forgeOrder = [0, 4];
+  flags.push("reservePriority", "saveLuck");
   const advanced = Object.fromEntries(
     [...flags, ...Object.keys(limits), ...Object.keys(choices)].map((k) => [k, true])
   );
@@ -152,7 +184,7 @@
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.3.0",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.4.0",
       created: new Date().toISOString(),
       ...data
     };
@@ -173,6 +205,9 @@
     return { settings: raw.settings, book: raw.book };
   }
   window.RiftProfiles = {
+    actions,
+    goals,
+    slots,
     classes,
     defaults,
     keys,

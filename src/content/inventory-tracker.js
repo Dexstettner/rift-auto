@@ -134,6 +134,16 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     state.snapshotRevision = revision;
     syncConsumedIdsWithFreshItems(inventoryEntries());
     window.RiftClassProfile?.evaluate();
+    if (!state.profilePending && window.RiftDecisions)
+      for (const k of [
+        "autoFuse",
+        "autoEnhance",
+        "autoGemCombine",
+        "autoSupremeGems",
+        "autoPrismaticGems",
+        "autoStatLevelUp"
+      ])
+        if (state[k]) window.RiftDecisions.paused(state, k);
     window.RiftControl?.observe(snapshot, state);
     try {
       window.RiftPresenceTab?.update(snapshot, state.lastUpdate);
@@ -188,7 +198,9 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
       RIFTSTREAM_GEM_COMBINE_ALL_PREVIEW: "autoGemCombine",
       RIFTSTREAM_GEM_COMBINE_ALL_EXECUTE: "autoGemCombine"
     };
-    if (flags[type] && !state[flags[type]]) return false;
+    if (flags[type] && (!state[flags[type]] || window.RiftDecisions?.paused(state, flags[type])))
+      return false;
+    if (p?.scrollItemId && state.options?.saveLuck && !extra.protectedForge) return false;
     if (type === "RIFTSTREAM_MISSIONS_CLAIM" || type === "RIFTSTREAM_MISSIONS_FETCH")
       return !(state.missionsResumeAt > Date.now()) && !(extra.resetAt && extra.resetAt <= Date.now());
     if (["RIFTSTREAM_WIKI", "RIFTSTREAM_STREAKS"].includes(type)) return state.autoFuse;
@@ -211,17 +223,29 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     const selected = (map, slot) => Boolean(map?.[slot]);
     if (type === "RIFTSTREAM_TRIGGER_FUSE") {
       if (
+        (extra.protectedForge && state.options?.shieldPrice > extra.cost) ||
+        (extra.rarity >= 3 &&
+          window.RiftDecisions?.chance(state, extra.slot) > 0 &&
+          !(extra.estimatedChance * 100 + 1e-8 >= window.RiftDecisions.chance(state, extra.slot))) ||
         !Array.isArray(p.itemIds) ||
         new Set(p.itemIds).size !== p.itemIds.length ||
-        !H.withinForgeLimit(extra.rarity, extra.slot, state.maxFuseRarity) ||
+        !H.withinForgeLimit(
+          extra.rarity,
+          extra.slot,
+          window.RiftDecisions?.limit(state, "maxFuseRarity", extra.slot) ?? state.maxFuseRarity
+        ) ||
         !(extra.slot === "cosmetic" ? state.options?.auras : selected(state.fuseSlotsEnabled, extra.slot)) ||
         p.itemIds.length !== H.getRequiredCountByFusionBucket(extra.rarity) ||
         !p.itemIds.every(
           (id) =>
             donor(id) &&
             !window.RiftWorkshop?.blocked(id) &&
+            !window.RiftDecisions?.reserved(state, find(id), "autoFuse") &&
             find(id).slot === extra.slot &&
-            H.forgeBucket(find(id), state.maxFuseRarity) === extra.rarity &&
+            H.forgeBucket(
+              find(id),
+              window.RiftDecisions?.limit(state, "maxFuseRarity", extra.slot) ?? state.maxFuseRarity
+            ) === extra.rarity &&
             items.filter((i) => i.id === id).length === 1
         )
       )
@@ -242,7 +266,9 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
             !window.RiftWorkshop?.blocked(id) &&
             H.safeDonor(find(id)) &&
             find(id).slot === target.slot &&
-            Number(find(id).rarity) <= state.maxDonorRarity
+            !window.RiftDecisions?.reserved(state, find(id), "autoEnhance") &&
+            Number(find(id).rarity) <=
+              (window.RiftDecisions?.limit(state, "maxDonorRarity", target.slot) ?? state.maxDonorRarity)
         )
       )
         return false;

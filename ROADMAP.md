@@ -46,11 +46,11 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.4.0 — Decisões e simulação
 
-- [ ] Ordenar automações e reservar materiais para a de maior prioridade mesmo antes de completar um lote.
-- [ ] Simular o inventário atual sem consumir recursos. Mostrar lotes, custos, insumos, proteções e incertezas de roleta.
-- [ ] Usar limites globais com exceções por equipamento para destino da forja, doadores e chance mínima.
-- [ ] Ordenar tentativas por custo, chance, bônus acumulado ou meta. Preservar pergaminhos, permitir proteção por custo e pausa por sequência de perdas.
-- [ ] Metas por raridade, ouro, gemas, alquimia, aprimoramento e honra. Registrar conclusão e parar somente a automação associada.
+- [x] Ordenar automações e reservar materiais para a de maior prioridade mesmo antes de completar um lote.
+- [x] Simular o inventário atual sem consumir recursos. Mostrar lotes, custos, insumos, proteções e incertezas de roleta.
+- [x] Usar limites globais com exceções por equipamento para destino da forja, doadores e chance mínima.
+- [x] Ordenar tentativas por custo, chance, bônus acumulado ou meta. Preservar pergaminhos, permitir proteção por custo e pausa por sequência de perdas.
+- [x] Metas por raridade, ouro, gemas, alquimia, aprimoramento e honra. Registrar conclusão e parar somente a automação associada.
 
 ## 4.5.0 — Monitoramento
 

@@ -1,0 +1,113 @@
+/** @fileoverview Controles compartilhados com o contrato de preferências. */
+(() => {
+  const { actions, goals, slots } = window.RiftProfiles,
+    store = window.RiftStreamStorage;
+  const el = (id) => document.getElementById(id);
+  const tiers = Object.entries(window.RiftStreamConstants.RARITY_LABELS).filter(
+    ([k]) => +k > 0 && +k !== 5 && +k <= 8
+  );
+  /** @param {HTMLElement} root Grupo. @param {string} key Preferência. @param {string} name Rótulo. @param {Array|number} [choices] Opções ou teto. @param {string} [tip] Ajuda. */
+  function field(root, key, name, choices = 1e12, tip = name) {
+    const label = document.createElement("label"),
+      input = document.createElement(Array.isArray(choices) ? "select" : "input");
+    input.dataset.pref = key;
+    if (Array.isArray(choices)) for (const [v, t] of choices) input.add(new Option(t, v));
+    else if (!choices) input.type = "checkbox";
+    else {
+      input.type = "number";
+      input.min = key.startsWith("rank_") ? 1 : 0;
+      input.max = choices;
+      input.value = key.startsWith("rank_") ? Object.keys(actions).indexOf(key.slice(5)) + 1 : 0;
+    }
+    label.title = tip;
+    label.append(name, input);
+    root.append(label);
+  }
+  for (const [k, name] of Object.entries(actions))
+    field(el("ranks"), "rank_" + k, name, 7, "Prioridade de 1 a 7");
+  const policy = el("policy");
+  field(
+    policy,
+    "reservePriority",
+    "Reservar materiais por prioridade",
+    0,
+    "Guarda peças elegíveis mesmo sem lote completo, inclusive durante pausas."
+  );
+  field(
+    policy,
+    "saveLuck",
+    "Poupar pergaminhos de sorte",
+    0,
+    "Impede o uso na forja e nas gemas. A Biblioteca segue suas próprias regras."
+  );
+  field(
+    policy,
+    "forgeOrder",
+    "Ordenar forja",
+    ["Inventário", "Menor custo", "Maior chance base + bônus", "Maior bônus", "Mais perto da meta"].map(
+      (v, i) => [i, v]
+    ),
+    "Usa as regras e o histórico disponíveis na aba. Sem meta, prioriza a maior raridade."
+  );
+  field(
+    policy,
+    "shieldPrice",
+    "Biblioteca a partir de (ouro)",
+    1e12,
+    "Filtra as proteções habilitadas pelo custo estimado. Zero mantém as regras atuais."
+  );
+  field(
+    policy,
+    "lossLimit",
+    "Pausar após perdas seguidas",
+    100,
+    "Falhas de roleta da forja nesta aba, inclusive protegidas. Zero desativa."
+  );
+  for (const [k, name] of Object.entries(slots)) {
+    const row = document.createElement("div");
+    el("gearRules").append(row);
+    const common = [[-1, "Global"]];
+    field(row, "maxFuseRarity_" + k, name + " · forjar até", [...common, [0, "Pausar"], ...tiers]);
+    if (k !== "cosmetic")
+      field(row, "maxDonorRarity_" + k, "Doadores até", [
+        ...common,
+        ...Object.entries(window.RiftStreamConstants.RARITY_LABELS).filter(([v]) => +v <= 8)
+      ]);
+    field(row, "chance_" + k, "Chance mínima (%)", 100);
+  }
+  for (const [k, name] of Object.entries(goals))
+    field(el("targets"), k, name, k === "goalForge" ? [[0, "Desativada"], ...tiers] : 1e12);
+  const show = (records) => {
+    el("completedGoals").textContent =
+      Object.entries(records || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([key, time]) => {
+          const parts = key.split("/"),
+            v = parts.pop(),
+            goal = parts.pop();
+          return (
+            parts.filter(Boolean).join(" · ") +
+            " · " +
+            goals[goal] +
+            " · " +
+            v +
+            " · " +
+            new Date(time).toLocaleString("pt-BR")
+          );
+        })
+        .join("\n") || "Nenhuma meta concluída.";
+  };
+  store.onChanged((c) => {
+    if (c.riftGoals) show(c.riftGoals.newValue);
+  });
+  void store.get({ riftGoals: {} }).then((d) => show(d.riftGoals));
+  el("clearGoals").onclick = () => {
+    if (confirm("Reativar automações pausadas por metas em todos os perfis?"))
+      void store.set({ riftGoals: {} });
+  };
+  el("resumeForge").onclick = async () => {
+    await store.set({ riftResume: Date.now() });
+    el("resumeForge").textContent = "Sequência zerada · zerar novamente";
+  };
+})();

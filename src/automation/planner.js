@@ -84,7 +84,13 @@
       seq = s.snapshotSeq;
     batch.seq = seq;
     const target = window.RiftStreamHelpersCore.forgeTarget(batch.rarity, batch.slot);
-    if (!window.RiftStreamHelpersCore.withinForgeLimit(batch.rarity, batch.slot, s.maxFuseRarity))
+    if (
+      !window.RiftStreamHelpersCore.withinForgeLimit(
+        batch.rarity,
+        batch.slot,
+        window.RiftDecisions?.limit(s, "maxFuseRarity", batch.slot) ?? s.maxFuseRarity
+      )
+    )
       return false;
     batch.cost = cost(
       snap.items.filter((i) => batch.itemIds.includes(i.id)),
@@ -95,31 +101,10 @@
       return false;
     }
     if (target < 4) return true;
-    const rev = generation;
-    if (Date.now() >= expires) {
-      const res = await window.RiftAutomation.request(ctx, epoch, "WIKI");
-      if (res.aborted || rev !== generation || !ctx.isEpochCurrent(epoch)) return false;
-      if (res.ok) {
-        cached = res.body;
-        expires = Date.now() + 1800000;
-      } else cached = null;
-    } else window.RiftStreamContentMain?.avoided?.("WIKI");
-    let history;
-    if (streaks && Date.now() < until) {
-      history = { ok: true, body: streaks };
-      window.RiftStreamContentMain?.avoided?.("STREAKS");
-    } else {
-      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS");
-      if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
-        streaks = history.body;
-        until = Date.now() + 15000;
-      }
-    }
-    if (rev !== generation) return false;
-    if (history.aborted || !ctx.isEpochCurrent(epoch) || seq !== s.snapshotSeq || o !== s.options)
-      return false;
+    const history = await loadOdds(ctx, epoch);
+    if (!history || seq !== s.snapshotSeq || o !== s.options) return false;
     const base = chance(cached, history.ok ? history.body : null, target, batch.slot);
-    const min = (o?.minChance || 0) / 100;
+    const min = (window.RiftDecisions?.chance(s, batch.slot) ?? o?.minChance ?? 0) / 100;
     if (min && base == null) {
       window.RiftControl?.reason("forge", "Chance da forja indisponível");
       return false;
@@ -147,5 +132,45 @@
       window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
     return !min || total + 1e-10 >= min;
   }
-  window.RiftPlan = { available, canSpend, cost, chance, low, plan, invalidate };
+  /** @param {object} ctx Contexto. @param {number} epoch Sessão. @returns {Promise<object|false>} Histórico validado da sessão. */
+  async function loadOdds(ctx, epoch) {
+    const s = ctx.getState(),
+      seq = s.snapshotSeq,
+      o = s.options;
+    const rev = generation;
+    if (Date.now() >= expires) {
+      const res = await window.RiftAutomation.request(ctx, epoch, "WIKI");
+      if (res.aborted || rev !== generation || !ctx.isEpochCurrent(epoch)) return false;
+      if (res.ok) {
+        cached = res.body;
+        expires = Date.now() + 1800000;
+      } else cached = null;
+    } else window.RiftStreamContentMain?.avoided?.("WIKI");
+    let history;
+    if (streaks && Date.now() < until) {
+      history = { ok: true, body: streaks };
+      window.RiftStreamContentMain?.avoided?.("STREAKS");
+    } else {
+      history = await window.RiftAutomation.request(ctx, epoch, "STREAKS");
+      if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
+        streaks = history.body;
+        until = Date.now() + 15000;
+      }
+    }
+    if (rev !== generation) return false;
+    if (history.aborted || !ctx.isEpochCurrent(epoch) || seq !== s.snapshotSeq || o !== s.options)
+      return false;
+    return history;
+  }
+  /** @param {object} g Grupo elegível. @param {object} o Opções. @param {Function} price Custo de um grupo. @returns {number} Maior valor primeiro. */
+  function score(g, o, price) {
+    const t = window.RiftStreamHelpersCore.forgeTarget(g.rarity, g.slot);
+    if (o.forgeOrder === 1) return -price(g);
+    if (o.forgeOrder === 4) return o.goalForge ? -Math.abs(o.goalForge - t) : t;
+    const history = Date.now() < until ? streaks : null;
+    if (o.forgeOrder === 3)
+      return Math.min(5, history?.items?.find((r) => r.slot === g.slot && r.target === t)?.fails || 0);
+    return chance(Date.now() < expires ? cached : null, history, t, g.slot) ?? -1;
+  }
+  window.RiftPlan = { loadOdds, score, available, canSpend, cost, chance, low, plan, invalidate };
 })();

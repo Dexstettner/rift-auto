@@ -29,6 +29,9 @@
     if (changes.riftPresetChange) window.RiftWorkshop?.presetChange(changes.riftPresetChange.newValue);
     if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
     if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
+    if (changes.riftGoals) state.achievements = changes.riftGoals.newValue || {};
+    if (changes.riftResume || changes.advanced?.oldValue?.lossLimit !== changes.advanced?.newValue?.lossLimit)
+      state.forgeLosses = 0;
     if (changes.riftProfiles) state.profileBook = changes.riftProfiles.newValue;
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
     if (!changes.riftProfiles && !keys.length && !changes.advanced && !changes.masterEnabled) return;
@@ -67,6 +70,7 @@
       advanced: {},
       riftHandoff: null,
       riftProfiles: null,
+      riftGoals: {},
       riftRateUntil: 0
     };
     const pending = {};
@@ -88,6 +92,7 @@
         const current = { ...stored, ...pending };
         Object.assign(state, normalizeSettings(current));
         state.masterEnabled = current.masterEnabled === true;
+        state.achievements = current.riftGoals;
         state.profileBook = current.riftProfiles;
         state.options = { tier: 3, ...current.advanced };
         window.RiftRecovery?.restore(current.riftRateUntil);

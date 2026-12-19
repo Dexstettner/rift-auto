@@ -3,6 +3,8 @@
   const el = (id) => document.getElementById(id);
   /** @param {object} data Resumo da aba do jogo. */
   function render(data) {
+    if (el("simOutput"))
+      el("simOutput").textContent = data.simulation?.join("\n") || "Sem prévia disponível.";
     const a = data.alchemy,
       m = data.metrics;
     el("report").textContent = [
