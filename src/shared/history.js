@@ -82,6 +82,19 @@
       if (op === "HIGH_FORGE" && (input.shield === true || result === "kept")) row.shield = true;
       if (result === "kept" && [3, 4].includes(input.materials)) row.materials = input.materials;
     }
+    if (row.source === "bot" && result !== "error" && !row.sample && routes[op]?.[2] === "write") {
+      for (const k of ["confirmed", "estimate", "consumed", "created", "gems", "honor"]) {
+        if (Number.isSafeInteger(input[k]) && input[k] >= 0 && input[k] <= 1e12) row[k] = input[k];
+      }
+      if (op === "DUEL_FIGHT" && typeof input.won === "boolean") row.won = input.won;
+      if (["armor", "weapon", "helmet", "ring", "cosmetic"].includes(input.slot)) row.slot = input.slot;
+      if (Number.isInteger(input.tier) && input.tier >= 0 && input.tier <= 8) row.tier = input.tier;
+      if (
+        rolls(op) &&
+        ["none", "library", "luck", "normal_10", "great_20", "supreme_25"].includes(input.scroll)
+      )
+        row.scroll = input.scroll;
+    }
     if (op === "POLL_CHARACTER") {
       for (const key of ["gapMs", "delayMs"]) {
         const value = input[key];

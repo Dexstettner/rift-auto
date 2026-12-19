@@ -1,3 +1,9 @@
+# Rift Auto 4.5.0
+
+- Visão geral da aba selecionada com alertas e diagnóstico local. O popup permanece igual.
+- Comparação de sessões e relatórios de histórico, finanças, duelos e roletas. Exportação completa em CSV e JSON.
+- Custos informados e estimados em colunas separadas. Roletas agrupadas por equipamento, destino e pergaminho, com sequências e intervalo de confiança de 95%.
+
 # Rift Auto 4.4.0
 
 - Ordem configurável, reserva de materiais, metas e simulação local do inventário.

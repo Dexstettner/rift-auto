@@ -74,6 +74,8 @@
     };
   }
   restore();
+  if (!sections.some((s) => "#" + s.id === location.hash) && sections[0]?.id === "visao")
+    location.replace("#visao");
   navigate();
   window.addEventListener("hashchange", navigate);
   api.storage.onChanged.addListener((changes, area) => {

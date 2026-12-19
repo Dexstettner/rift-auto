@@ -184,7 +184,7 @@
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.4.0",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.5.0",
       created: new Date().toISOString(),
       ...data
     };

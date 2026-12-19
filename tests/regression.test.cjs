@@ -1595,3 +1595,25 @@ test("missões não reclamam slots expirados, não pausam com data inválida e r
   assert.equal(calls, 1);
   assert.ok(!state.missionsResumeAt);
 });
+
+test("telemetria de forja protegida registra preço sem transmitir IDs no histórico", async () => {
+  const h = setupHook(() => response({ success: false, itemsKept: true, chance: 0.25, goldSpent: 90 }));
+  await h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
+  h.send({
+    type: "RIFTSTREAM_TRIGGER_FUSE",
+    requestId: "mock",
+    epoch: 0,
+    slot: "helmet",
+    rarity: 4,
+    protectedForge: true,
+    cost: 95,
+    payload: { itemIds: ["id-a", "id-b", "id-c", "id-d"], scrollItemId: "id-e" }
+  });
+  await tick();
+  const event = h.sent.find((m) => m.type === "RIFTSTREAM_CALL_RECORDED").event;
+  assert.deepEqual(
+    [event.slot, event.tier, event.confirmed, event.estimate, event.scroll, event.consumed],
+    ["helmet", 6, 90, 95, "library", 0]
+  );
+  assert.doesNotMatch(JSON.stringify(event), /id-a|id-e|fake/);
+});

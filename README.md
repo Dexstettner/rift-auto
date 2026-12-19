@@ -13,6 +13,14 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 - **Chrome e Opera GX** — Extraia o ZIP em uma pasta fixa. Abra a página de extensões, ative o modo de desenvolvedor e carregue a pasta que contém `manifest.json`.
 - **Firefox** — Abra `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e selecione o ZIP. Repita após reiniciar o navegador.
 
+## Visão geral
+
+Acompanhe na aba selecionada a classe, a conexão, o saldo, a mochila, as missões e o próximo duelo. O diagnóstico detalhado depende da aba principal. O painel usa leituras locais e sinaliza inventário com mais de 90 segundos.
+
+Nos relatórios, escolha **Sessões**, **Histórico**, **Finanças**, **Roletas**, **Duelos** ou **Diagnóstico**. CSV e JSON incluem todas as páginas. O diagnóstico é atual. Os demais relatórios reúnem os últimos sete dias do navegador, com até 200 sessões. Uma sessão começa ao ligar o bot ou iniciar o navegador com ele ligado. A duração inclui períodos sem atividade. Se o navegador fechar sem desligar o bot, a última leitura de saldo aproxima o fim da sessão.
+
+O ouro por hora usa a variação líquida entre leituras próximas do mesmo personagem. Gastos confirmados exigem um valor explícito na resposta. Estimativas não são somadas ao gasto confirmado. O saldo sem origem é uma aproximação por hora. Dados antigos podem não ter o detalhamento da 4.5.0.
+
 ## Primeiros passos
 
 1. Recarregue o jogo e abra **Personagem**.

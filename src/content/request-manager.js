@@ -177,9 +177,16 @@ window.createRequestManager = function createRequestManager({ state, session, in
         };
         pending.timer = setTimeout(pending.expire, timeoutMs);
         try {
+          const scrollId = extraPayload.payload?.scrollItemId;
+          const snap = state.lastCharacterSnapshot;
+          const scroll =
+            scrollId && [...(snap?.items || []), ...(snap?.consumables || [])].find((i) => i.id === scrollId);
           window.postMessage(
             {
               ...extraPayload,
+              scrollKind: scroll
+                ? window.RiftStreamHelpersScrolls?.resolveLuckScrollConfig(scroll)?.key
+                : undefined,
               type: requestType,
               requestId,
               epoch,

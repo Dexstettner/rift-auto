@@ -569,11 +569,34 @@
         (reason !== "" ||
           ((forge || roll) && typeof body?.success !== "boolean" && !body?.result) ||
           (result.status !== 204 && body == null));
+      const written = method === "POST" && result.ok && !unknown;
+      const estimate = msg.cost ?? msg.price;
+      const details = written
+        ? {
+            confirmed: body?.goldSpent ?? body?.spentGold,
+            estimate: op === "TRIGGER_STAT_UPGRADE" && payload?.amount !== 1 ? undefined : estimate,
+            consumed: body?.itemsKept ? 0 : (payload?.itemIds?.length ?? payload?.donorIds?.length),
+            created: op === "CRAFT_EXECUTE" || (forge && body?.success !== false) ? 1 : undefined,
+            gems: operation === "GEM_SUPREME_EXECUTE" ? 4 : op === "LOW_EXECUTE" ? 3 : msg.units,
+            won: op === "DUEL_FIGHT" ? body?.won : undefined,
+            honor: op === "DUEL_FIGHT" ? body?.state?.honor : undefined,
+            slot: forge ? msg.slot : payload?.slot,
+            tier: forge ? [1, 2, 3, 4, 6, 4, 7, 8][msg.rarity] : payload?.rarity,
+            scroll: roll
+              ? msg.protectedForge
+                ? "library"
+                : payload?.scrollItemId
+                  ? msg.scrollKind || "luck"
+                  : "none"
+              : undefined
+          }
+        : {};
       window.postMessage(
         {
           type: "RIFTSTREAM_CALL_RECORDED",
           event: {
             op,
+            ...details,
             source: "bot",
             visibility: globalThis.document?.hidden
               ? "hidden"

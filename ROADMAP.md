@@ -54,11 +54,11 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.5.0 — Monitoramento
 
-- [ ] Visão geral com personagem, conexão, tempo ligado, saldo, mochila, automações, próxima luta, missões, histórico e alertas. Manter o popup simples.
-- [ ] Histórico comparável de sessões com duração, ouro por hora, itens consumidos e criados, gemas, roletas, missões, duelos e taxa de erro.
-- [ ] Separar gastos confirmados, estimativas por operação e variações sem origem conhecida.
-- [ ] Sorte por equipamento, raridade e pergaminho. Mostrar sequências, custo por sucesso, perdas, esperado versus realizado e intervalo de confiança.
-- [ ] Exportar históricos, finanças, roletas, duelos, diagnóstico e sessões em CSV e JSON.
+- [x] Visão geral com personagem, conexão, tempo ligado, saldo, mochila, automações, próxima luta, missões, histórico e alertas. Manter o popup simples.
+- [x] Histórico comparável de sessões com duração, ouro por hora, itens consumidos e criados, gemas, roletas, missões, duelos e taxa de erro.
+- [x] Separar gastos confirmados, estimativas por operação e variações sem origem conhecida.
+- [x] Sorte por equipamento, raridade e pergaminho. Mostrar sequências, custo por sucesso, perdas, esperado versus realizado e intervalo de confiança.
+- [x] Exportar históricos, finanças, roletas, duelos, diagnóstico e sessões em CSV e JSON.
 
 ## 4.6.0 — Inventário e alquimia
 

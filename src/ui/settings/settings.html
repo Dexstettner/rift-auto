@@ -37,8 +37,8 @@
           />
           <div id="settingResults" hidden></div>
         </div>
-        <a href="#geral">Geral</a><a href="#perfis">Perfis e backup</a><a href="#forja">Forja</a
-        ><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a
+        <a href="#visao">Visão geral</a><a href="#geral">Geral</a><a href="#perfis">Perfis e backup</a
+        ><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#estrategias">Orçamento e estratégias</a
         ><a href="#inventario">Inventário e alquimia</a><a href="#duelos">Duelos</a
         ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a
         ><a href="#debug">Debug</a
@@ -60,6 +60,42 @@
           <div id="presenceList"></div>
           <p>Estimativa com base na última resposta do jogo. Horários locais.</p>
         </aside>
+        <section id="visao" hidden>
+          <h2>Visão geral</h2>
+          <p id="liveInfo" role="status">Lendo a aba selecionada…</p>
+          <div id="liveGrid"></div>
+          <div class="card">
+            <h3>Atividade e alertas</h3>
+            <div id="liveAlerts"></div>
+            <details>
+              <summary id="liveSummary">Automações</summary>
+              <div id="liveRules"></div>
+            </details>
+          </div>
+          <div class="card">
+            <h3>Relatórios · últimos 7 dias</h3>
+            <p>
+              Dados locais de todas as abas. Escolha o relatório para consultar ou exportar todas as linhas.
+            </p>
+            <div class="reportActions">
+              <select id="reportKind" aria-label="Relatório">
+                <option value="sessions">Sessões</option>
+                <option value="calls">Histórico</option>
+                <option value="finance">Finanças</option>
+                <option value="luck">Roletas</option>
+                <option value="duels">Duelos</option>
+                <option value="diagnosis">Diagnóstico</option>
+              </select>
+              <button id="saveCsv">CSV</button><button id="saveJson">JSON</button>
+            </div>
+            <p id="reportHint"></p>
+            <div id="reportGrid" tabindex="0" role="region" aria-label="Resultados"></div>
+            <div class="reportActions">
+              <span id="reportCount" role="status"></span><button id="reportBack">Anterior</button
+              ><button id="reportNext">Próxima</button>
+            </div>
+          </div>
+        </section>
         <section id="perfis" hidden>
           <h2>Perfis e backup</h2>
           <p id="activeModel"></p>
@@ -2329,6 +2365,8 @@
     <script src="profile-panel.js"></script>
     <script src="setting-search.js"></script>
     <script src="mission-clock.js"></script>
+    <script src="monitoring.js"></script>
+    <script src="overview.js"></script>
     <script src="game-bar.js"></script>
   </body>
 </html>

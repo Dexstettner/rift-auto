@@ -371,3 +371,25 @@ test("cabeçalho alterna o bot e reflete alterações do popup", async () => {
   assert.equal(ui.power.textContent, "Bot ligado");
   assert.equal(ui.power.title, "Desligar bot");
 });
+
+test("sessão acumula apenas variações consecutivas do mesmo personagem", async () => {
+  const f = fixture();
+  f.local.masterEnabled = true;
+  run(f.env, "updates", "session");
+  await flush();
+  const a = { at: f.now, owner: "a", gold: 40 },
+    b = { at: f.now + 100, owner: "a", gold: 60 },
+    c = { at: f.now + 200, owner: "b", gold: 1 };
+  for (const [from, to] of [
+    [a, b],
+    [b, c]
+  ])
+    f.changed({ riftLedger: { oldValue: { last: from }, newValue: { last: to } } }, "local");
+  f.now += 500;
+  f.changed({ masterEnabled: { newValue: false } }, "local");
+  await flush();
+  const r = f.local.riftSessions[0];
+  assert.equal(r.net, 20);
+  assert.equal(r.samples, 1);
+  assert.equal(r.end, f.now);
+});

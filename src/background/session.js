@@ -12,11 +12,38 @@
    * Mantém o início durante suspensões do service worker. */
   async function setStart(enabled, at) {
     const session = api.storage.session;
+    const previous = (await session.get("riftStartedAt")).riftStartedAt;
     if (!enabled) await session.remove("riftStartedAt");
-    else if (!(await session.get("riftStartedAt")).riftStartedAt) await session.set({ riftStartedAt: at });
+    else if (!previous) await session.set({ riftStartedAt: at });
+    const start = enabled ? previous || at : null;
+    const { riftSessions = [] } = await api.storage.local.get("riftSessions");
+    const runs = riftSessions.filter((r) => (r.end || r.last) > at - 604800000).slice(-200);
+    const last = runs.at(-1);
+    if (last && !last.end && last.start !== start) {
+      last.end = previous === last.start ? at : last.last;
+      last.interrupted = previous !== last.start;
+    }
+    if (start && (!last || last.end || last.start !== start))
+      runs.push({ start, last: at, net: 0, samples: 0 });
+    await api.storage.local.set({ riftSessions: runs.slice(-200) });
   }
   api.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes.masterEnabled) return;
+    if (area !== "local") return;
+    const balance = changes.riftLedger?.newValue?.last,
+      old = changes.riftLedger?.oldValue?.last;
+    if (balance && (balance.at !== old?.at || balance.gold !== old?.gold || balance.owner !== old?.owner))
+      enqueue(async () => {
+        const { riftSessions = [] } = await api.storage.local.get("riftSessions");
+        const run = riftSessions.at(-1);
+        if (!run || run.end || balance.at < run.start) return;
+        if (old?.owner === balance.owner && old.at >= run.start && balance.at - old.at < 300000) {
+          run.net += balance.gold - old.gold;
+          run.samples++;
+        }
+        run.last = balance.at;
+        await api.storage.local.set({ riftSessions });
+      });
+    if (!changes.masterEnabled) return;
     const at = Date.now();
     enqueue(() => setStart(changes.masterEnabled.newValue === true, at));
   });

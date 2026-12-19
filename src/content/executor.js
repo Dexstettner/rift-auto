@@ -137,6 +137,34 @@
       );
       return true;
     }
+    if (msg.action === "overview") {
+      const ch = s.lastCharacterSnapshot;
+      const arena = window.RiftDuels?.view?.();
+      const h = health();
+      reply({
+        ...h,
+        cls: ch?.cls,
+        level: ch?.level,
+        gold: ch?.gold,
+        bag: ch?.items?.filter((i) => !i.equipped).length,
+        updated: s.lastUpdate,
+        reset: s.missionResetAt,
+        done: s.missionsResumeAt > Date.now(),
+        next: arena?.next,
+        dueling: !!arena?.active,
+        profile: s.profileBook?.active,
+        profilePending: !!s.profilePending,
+        entries:
+          h.role === "Principal"
+            ? window.RiftControl?.diagnose(
+                s,
+                window.RiftStreamContentState.botCtx,
+                window.RiftControl.inventory(s, window.RiftStreamContentState.botCtx)
+              )
+            : {}
+      });
+      return;
+    }
     reply(health());
   });
 

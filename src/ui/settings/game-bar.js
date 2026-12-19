@@ -86,7 +86,9 @@
         notice("Abra a aba suspensa do jogo para retomar a leitura.");
         return;
       }
-      if (section === "#debug") {
+      if (section === "#visao") {
+        await window.RiftOverview.refresh();
+      } else if (section === "#debug") {
         window.RiftConsole.connect();
         if (manual) await window.RiftHealth.refresh();
       } else if (section === "#estatisticas") {

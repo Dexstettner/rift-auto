@@ -232,7 +232,7 @@
         .catch(reject);
     });
   }
-  window.RiftDuels = { authorized, reset, wait, choose, history };
+  window.RiftDuels = { view, authorized, reset, wait, choose, history };
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== api.runtime.id || msg?.channel !== "duels") return;
     handle(msg).then(reply, (e) => reply({ error: e.message }));
