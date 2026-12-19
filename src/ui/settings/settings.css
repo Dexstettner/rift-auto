@@ -1954,3 +1954,19 @@ header {
   color: #99d4ff;
   font-variant-numeric: tabular-nums;
 }
+#healthTabs article {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+#healthTabs p {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0;
+}
+#healthTabs button {
+  margin-top: 10px;
+}
+#healthFeedback:empty {
+  display: none;
+}

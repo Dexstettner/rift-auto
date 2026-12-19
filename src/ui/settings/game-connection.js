@@ -46,6 +46,7 @@
       if (!reply?.ready) continue;
       if (reply.expired) throw Error("Sessão expirada. Entre novamente no jogo.");
       if (reply.enabled === false) throw Error("Ligue o bot pelo ícone da extensão.");
+      if (reply.observer) throw Error("Aba em observação. Escolha a aba principal em Debug.");
       return true;
     }
     return false;

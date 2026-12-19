@@ -24,11 +24,11 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 4.2.5 — Confiabilidade
 
-- [ ] Eleger uma aba executora, identificar abas observadoras, transferir o controle manualmente ou ao fechar a principal. Usar os duelos como referência de exclusão entre abas.
-- [ ] Suspender só a operação com 400 recorrente. Manter a suspensão por 401. Reconciliar inventário em 404 de item ou 409.
-- [ ] Respeitar Retry-After em 429, aplicar espera progressiva em falhas temporárias e pausar sem rede. Conferir o estado após timeout antes de repetir qualquer gasto.
-- [ ] Monitorar último ciclo, última resposta válida, último sucesso, fila, tempo de espera e comunicação. Detectar travamentos em sessões prolongadas.
-- [ ] Testar duas abas no mesmo personagem, troca durante consumo e recuperação após suspensão do navegador.
+- [x] Eleger uma aba executora, identificar abas observadoras, transferir o controle manualmente ou ao fechar a principal. Usar os duelos como referência de exclusão entre abas.
+- [x] Suspender só a operação com 400 recorrente. Manter a suspensão por 401. Reconciliar inventário em 404 de item ou 409.
+- [x] Respeitar Retry-After em 429, aplicar espera progressiva em falhas temporárias e pausar sem rede. Conferir o estado após timeout antes de repetir qualquer gasto.
+- [x] Monitorar último ciclo, última resposta válida, último sucesso, fila, tempo de espera e comunicação. Detectar travamentos em sessões prolongadas.
+- [x] Testar duas abas no mesmo personagem, troca durante consumo e recuperação após suspensão do navegador.
 
 ## 4.2.6 — Desempenho
 

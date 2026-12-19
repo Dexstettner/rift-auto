@@ -351,6 +351,13 @@ test("inicialização isolada usa somente os scripts declarados e um listener de
   };
   const sandbox = {
     chrome,
+    crypto: globalThis.crypto,
+    AbortController: globalThis.AbortController,
+    navigator: { onLine: true, locks: { request: async (_key, _opts, fn) => fn() } },
+    setInterval() {
+      return 1;
+    },
+    clearInterval() {},
     document: { hidden: false, hasFocus: () => true, addEventListener() {} },
     console: { error: (...args) => errors.push(args), log() {} },
     location: { origin: "https://riftstream.com.br" },
@@ -377,6 +384,9 @@ test("inicialização isolada usa somente os scripts declarados e um listener de
   assert.equal(pending.size, 0);
   const change = storageListeners[0];
   change({ masterEnabled: { newValue: true }, autoFuse: { newValue: true } }, "local");
+  assert.equal(pending.size, 0);
+  context.RiftExecutor.authenticated();
+  assert.equal(context.RiftExecutor.health().role, "Principal");
   assert.ok(pending.has(20000));
   change({ masterEnabled: { newValue: false } }, "local");
   assert.equal(pending.size, 0);

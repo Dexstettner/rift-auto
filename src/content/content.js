@@ -62,7 +62,7 @@
    * @returns {Promise<void>}
    */
   async function runCharacterCycle() {
-    if (!state.masterEnabled) return;
+    if (!state.masterEnabled || state.observer) return;
     if (running) {
       rerun = true;
       return;
@@ -93,6 +93,7 @@
     } catch (error) {
       logError("Erro no ciclo:", error);
     } finally {
+      state.lastCycle = Date.now();
       running = false;
       window.RiftControl?.publish();
     }
@@ -103,6 +104,10 @@
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
+    if (msg.type === "RIFTSTREAM_AUTH_READY") {
+      window.RiftExecutor?.authenticated();
+      return;
+    }
     if (msg.type === "RIFTSTREAM_DEBUG_LOG") {
       window.RiftDebugLog.hook(msg);
       return;
@@ -143,5 +148,5 @@
       void runCharacterCycle();
     }
   });
-  initStorageSync();
+  void Promise.resolve(initStorageSync()).then(() => window.RiftExecutor?.start());
 })();

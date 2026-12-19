@@ -102,6 +102,7 @@
         ? extractAuthFromHeaders(input.headers)
         : null);
     if (auth && auth.trim()) {
+      if (!capturedAuthHeader) window.postMessage({ type: "RIFTSTREAM_AUTH_READY" }, window.location.origin);
       capturedAuthHeader = "Bearer " + auth.replace(/^Bearer\s+/i, "").trim();
       logDebug("Autenticação capturada.");
     }
@@ -484,6 +485,8 @@
             epoch: msg.epoch,
             requestId: msg.requestId,
             error: result.error,
+            retryAfter: result.retryAfter,
+            aborted: result.aborted,
             status: result.status,
             ok: false
           },
@@ -556,8 +559,8 @@
         window.location.origin
       );
     }
-    // Cancela apenas a consulta automática. Uma escrita pode já ter sido processada.
-    const controller = poll && globalThis.AbortController ? new AbortController() : null;
+    // Encerra o transporte travado. Uma escrita pode ter sido processada e exige reconciliação.
+    const controller = globalThis.AbortController ? new AbortController() : null;
     const timer = setTimeout(() => {
       report({ status: 0, timeout: true });
       controller?.abort();
@@ -574,6 +577,7 @@
       });
       const body = parseJsonSafely(await response.text());
       result = { status: response.status, ok: response.ok, body, seq: req.seq, revision: req.revision };
+      if (response.status === 429) result.retryAfter = response.headers?.get?.("Retry-After");
       if (response.status === 401 && req.epoch === currentEpoch) suspendSession();
     } catch (err) {
       result = { status: 0, ok: false, outcomeUnknown: req.mutating, error: String(err) };
@@ -600,6 +604,7 @@
     const msg = event.data;
     if (msg.type === "RIFTSTREAM_SET_DEBUG") {
       debug = Boolean(msg.debug);
+      if (capturedAuthHeader) window.postMessage({ type: "RIFTSTREAM_AUTH_READY" }, window.location.origin);
       return;
     }
     void dispatch(msg);
@@ -680,12 +685,19 @@
     return result;
   };
   XMLHttpRequest.prototype.setRequestHeader = function (header, value) {
-    if (!sessionExpired && xhrRequests.has(this) && String(header).toLowerCase() === "authorization" && value)
+    if (
+      !sessionExpired &&
+      xhrRequests.has(this) &&
+      String(header).toLowerCase() === "authorization" &&
+      value
+    ) {
+      if (!capturedAuthHeader) window.postMessage({ type: "RIFTSTREAM_AUTH_READY" }, window.location.origin);
       capturedAuthHeader =
         "Bearer " +
         String(value)
           .replace(/^Bearer\s+/i, "")
           .trim();
+    }
     return originalXhrSetRequestHeader.call(this, header, value);
   };
   XMLHttpRequest.prototype.send = function (body) {

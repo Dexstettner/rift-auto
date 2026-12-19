@@ -1,0 +1,178 @@
+/** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
+(() => {
+  const api = globalThis.browser || chrome;
+  const { state: s, polls, queueStatus, resetExecution } = window.RiftStreamContentState;
+  const storage = window.RiftStreamStorage;
+  const id = crypto.randomUUID();
+  const locks = globalThis.navigator?.locks;
+  let authenticated = false,
+    frozen = false,
+    loaded = false,
+    waiting,
+    release,
+    hold,
+    watch,
+    preference,
+    failed = false;
+  s.observer = true;
+  const eligible = () =>
+    loaded &&
+    authenticated &&
+    !!locks &&
+    s.masterEnabled &&
+    !s.sessionExpired &&
+    !frozen &&
+    !!api.runtime?.id;
+  const preferred = () => preference?.until > Date.now() && preference.id !== id;
+  /** Confere prazos e pede somente leituras se a automação parou de receber o personagem. */
+  function inspect() {
+    if (!eligible()) {
+      sync();
+      return;
+    }
+    if (s.observer || s.switching) return;
+    const q = queueStatus();
+    if (q.type || !polls.usesCharacter()) return;
+    if (Date.now() - (s.lastUpdate || s.startedAt) > 90000 && polls.request("CHARACTER"))
+      s.lastRecovery = Date.now();
+  }
+  /** Interrompe a fila local e aguarda o prazo da solicitação já enviada antes de ceder a trava. */
+  function relinquish() {
+    s.observer = true;
+    clearInterval(watch);
+    window.RiftStreamContentPolling.applyBackgroundPollingState();
+    const done = release;
+    release = null;
+    const pending = queueStatus();
+    resetExecution("Aba em observação.");
+    if (pending.type && pending.deadline > Date.now() && !frozen) {
+      setTimeout(done, Math.min(30000, pending.deadline - Date.now()));
+    } else done();
+  }
+  /** Disputa uma única trava. O navegador remove o proprietário quando a aba é fechada. */
+  function sync() {
+    clearTimeout(hold);
+    if (!eligible() || preferred()) {
+      if (waiting && !release) waiting.abort();
+      if (release) relinquish();
+      if (eligible() && preferred())
+        hold = setTimeout(sync, Math.min(30000, preference.until - Date.now() + 10));
+      return;
+    }
+    if (waiting || failed) return;
+    const controller = new AbortController();
+    waiting = controller;
+    locks
+      .request("rift-auto-executor", { signal: controller.signal }, async () => {
+        if (controller.signal.aborted || !eligible() || preferred()) return;
+        const held = new Promise((resolve) => {
+          release = resolve;
+        });
+        s.observer = false;
+        if (preference?.id === id && preference.until > Date.now())
+          void storage.set({ riftHandoff: null }).catch(() => {});
+        s.startedAt = Date.now();
+        s.lastCycle = 0;
+        s.lastSuccess = 0;
+        s.lastResponse = 0;
+        s.lastRecovery = 0;
+        window.RiftStreamContentPolling.applyBackgroundPollingState({ masterEnabled: true });
+        if (!document.hidden) polls.request("MISSIONS");
+        window.RiftControl.publish();
+        watch = setInterval(inspect, 15000);
+        await held;
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") {
+          failed = true;
+          s.observer = true;
+          clearInterval(watch);
+        }
+      })
+      .finally(() => {
+        waiting = null;
+        if (!failed) sync();
+      });
+  }
+  /** @returns {object} Estado sem identificadores de conta, conteúdo de pedidos ou credenciais. */
+  function health() {
+    const queue = queueStatus();
+    const stalled =
+      !s.observer &&
+      polls.usesCharacter() &&
+      !s.switching &&
+      Date.now() - (s.lastUpdate || s.startedAt) > 90000;
+    const role = !s.masterEnabled
+      ? "Bot desligado"
+      : s.sessionExpired
+        ? "Sessão expirada"
+        : !locks || failed
+          ? "Trava indisponível"
+          : !authenticated
+            ? "Aguardando autenticação"
+            : frozen
+              ? "Suspensa"
+              : s.observer
+                ? "Observadora"
+                : "Principal";
+    return {
+      role,
+      canTake: eligible() && s.observer && !failed,
+      online: navigator.onLine !== false,
+      stalled,
+      queue,
+      lastCycle: s.lastCycle,
+      lastResponse: s.lastResponse,
+      lastSuccess: s.lastSuccess,
+      lastRecovery: s.lastRecovery,
+      pauses: window.RiftRecovery.list()
+    };
+  }
+  api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (sender.id !== api.runtime.id || msg?.channel !== "rift-health") return;
+    if (msg.action === "take" && health().canTake) {
+      storage.set({ riftHandoff: { id, until: Date.now() + 20000 } }).then(
+        () => reply({ requested: true }),
+        () => reply({ requested: false })
+      );
+      return true;
+    }
+    reply(health());
+  });
+
+  /** Impede nova atividade até o retorno do documento. */
+  function suspend() {
+    frozen = true;
+    sync();
+  }
+  /** Reinicia a eleição quando o documento volta a executar. */
+  function resume() {
+    frozen = false;
+    sync();
+  }
+  window.addEventListener("pagehide", suspend);
+  document.addEventListener("freeze", suspend);
+  window.addEventListener("pageshow", resume);
+  document.addEventListener("resume", resume);
+  window.addEventListener("online", () => {
+    if (s.observer) return;
+    if (polls.usesCharacter()) polls.request("CHARACTER");
+    polls.request("MISSIONS");
+  });
+  window.RiftExecutor = {
+    sync,
+    health,
+    handoff(value) {
+      preference = value;
+      sync();
+    },
+    authenticated() {
+      authenticated = true;
+      sync();
+    },
+    start() {
+      loaded = true;
+      sync();
+    }
+  };
+})();

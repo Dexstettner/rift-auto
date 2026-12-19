@@ -6,7 +6,8 @@
 window.createRequestManager = function createRequestManager({ state, session, inventory, logError }) {
   const { isEpochCurrent, handleUnauthorized401 } = session;
   const { validateOperation, acceptSnapshot, invalidateSnapshot } = inventory;
-  let active = null;
+  let active = null,
+    queued = 0;
   let queueGeneration = 0;
   let operationQueue = Promise.resolve();
   let sequence = 0;
@@ -24,7 +25,12 @@ window.createRequestManager = function createRequestManager({ state, session, in
         return Promise.resolve({ status: 0, ok: false, aborted: true, error: "Época obsoleta." });
       return task();
     };
-    const result = operationQueue.then(run, run);
+    queued++;
+    const execute = () => {
+      queued--;
+      return run();
+    };
+    const result = operationQueue.then(execute, execute);
     operationQueue = result.catch(() => undefined);
     return result;
   }
@@ -62,8 +68,12 @@ window.createRequestManager = function createRequestManager({ state, session, in
     timeoutMs = 10000,
     epoch = state.characterEpoch
   ) {
-    const optionVersion = state.options;
+    const optionVersion = state.options,
+      generation = queueGeneration;
     return enqueueOperation(async () => {
+      const blocked = () =>
+        generation !== queueGeneration || state.observer || window.RiftRecovery?.blocked(requestType);
+      if (blocked()) return { ok: false, aborted: true, error: "Operação em espera. Consulte Debug." };
       const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
       if (
         mutatingRequest &&
@@ -110,6 +120,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
           return { ok: false, aborted: true, error };
         }
       }
+      if (blocked() || !isEpochCurrent(epoch)) return { ok: false, aborted: true };
       return new Promise((resolve) => {
         if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
           resolve({
@@ -137,6 +148,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
         const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
         const pending = {
           requestId,
+          requestType,
           expectedType: resultType,
           epoch,
           resolve,
@@ -144,10 +156,12 @@ window.createRequestManager = function createRequestManager({ state, session, in
           extraPayload
         };
         active = pending;
+        pending.started = Date.now();
 
         pending.deadline = Date.now() + timeoutMs;
         pending.expire = () => {
           if (detach(pending)) {
+            window.RiftRecovery?.observe(requestType, { status: 0 });
             if (mutatingRequest) invalidateSnapshot();
             resolve({
               status: 0,
@@ -204,6 +218,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
       return true;
     }
     detach(pending);
+    state.lastResponse = Date.now();
     if (msg.status === 401) {
       pending.resolve(msg);
       handleUnauthorized401();
@@ -214,7 +229,10 @@ window.createRequestManager = function createRequestManager({ state, session, in
         const missing = /item não encontrado|item not found/i.test(
           String(msg.body?.message ?? msg.body ?? "")
         );
-        if (missing) {
+        if (
+          missing ||
+          (msg.status === 404 && pending.mutatingRequest && pending.extraPayload.payload?.itemIds)
+        ) {
           inventory.rejectItems(pending.extraPayload.payload);
           msg = { ...msg, ok: false };
         }
@@ -225,6 +243,7 @@ window.createRequestManager = function createRequestManager({ state, session, in
         }
         if (
           missing ||
+          msg.status === 409 ||
           (pending.mutatingRequest &&
             (!msg.ok || !acceptSnapshot(msg.body, msg.epoch, msg.seq, msg.revision)))
         ) {
@@ -235,13 +254,26 @@ window.createRequestManager = function createRequestManager({ state, session, in
       if (pending.mutatingRequest) invalidateSnapshot();
       msg = { status: 0, ok: false, outcomeUnknown: pending.mutatingRequest, error: String(error) };
     } finally {
+      window.RiftRecovery?.observe(pending.requestType, msg);
+      if (msg.ok && (pending.mutatingRequest || pending.requestType === "RIFTSTREAM_DUEL_FIGHT"))
+        state.lastSuccess = Date.now();
       pending.resolve(msg);
       window.RiftControl?.result(pending, msg);
     }
     return true;
   }
 
-  return { postAndWait, resolvePendingMessage, cancelPendingWaits };
+  return {
+    postAndWait,
+    resolvePendingMessage,
+    cancelPendingWaits,
+    queueStatus: () => ({
+      queued,
+      type: active?.requestType?.replace(/^RIFTSTREAM_/, ""),
+      deadline: active?.deadline,
+      started: active?.started
+    })
+  };
 };
 
 /**
@@ -285,6 +317,8 @@ window.createPollManager = function createPollManager(state) {
    */
   function request(kind, delayMs) {
     if (
+      state.observer ||
+      window.RiftRecovery?.blocked("POLL_" + kind) ||
       !state.masterEnabled ||
       state.switching ||
       state.sessionExpired ||
@@ -320,7 +354,13 @@ window.createPollManager = function createPollManager(state) {
       entry.epoch !== state.characterEpoch
     )
       return false;
-    if (Date.now() >= entry.deadline || !msg.type.endsWith("_FETCHED")) {
+    const expired = Date.now() >= entry.deadline;
+    if (!expired) state.lastResponse = Date.now();
+    window.RiftRecovery?.observe(
+      "POLL_" + kind,
+      expired ? { status: 0 } : msg.type.endsWith("_FETCHED") ? { ok: true } : msg
+    );
+    if (expired || !msg.type.endsWith("_FETCHED")) {
       fail(kind);
       return false;
     }

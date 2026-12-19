@@ -128,6 +128,7 @@ window.createInventoryTracker = function createInventoryTracker({ state, polls, 
     clearTimeout(recoveryTimer);
     recoveryTimer = null;
     state.lastUpdate = Date.now();
+    state.lastResponse = state.lastUpdate;
     state.lastCharacterSnapshot = snapshot;
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;

@@ -178,6 +178,7 @@
       return view();
     }
     const epoch = state.characterEpoch;
+    if (state.observer) throw Error("Aba em observação. Escolha a aba principal em Debug.");
     if (!ctx.isEpochCurrent(epoch) || busy)
       throw Error("Confira se o bot está ligado e aguarde a operação atual.");
     if (msg.action === "refresh") {

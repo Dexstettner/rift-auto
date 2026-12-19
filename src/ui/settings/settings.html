@@ -2014,6 +2014,18 @@
           </div>
           <div class="card">
             <div class="log-top">
+              <h3>Integridade das automações</h3>
+              <button type="button" id="checkHealth">Atualizar</button>
+            </div>
+            <p>
+              Uma aba por vez executa o bot. Transferir o controle encerra os duelos da aba anterior. Uma
+              operação já enviada pode terminar antes da troca.
+            </p>
+            <div id="healthTabs"></div>
+            <p id="healthFeedback" role="status"></p>
+          </div>
+          <div class="card">
+            <div class="log-top">
               <h3>Console do bot</h3>
               <span id="logState" role="status">Aguardando conexão</span>
             </div>
@@ -2189,6 +2201,7 @@
     <script src="installer.js"></script>
     <script src="install-panel.js"></script>
     <script src="update-panel.js"></script>
+    <script src="health-panel.js"></script>
     <script src="debug-panel.js"></script>
     <script src="local-summary.js"></script>
     <script src="navigation.js"></script>

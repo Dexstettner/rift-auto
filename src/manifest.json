@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "4.2.4",
+  "version": "4.2.5",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",
@@ -56,6 +56,7 @@
         "storage.js",
         "content-storage.js",
         "duels.js",
+"recovery.js","executor.js",
         "content.js"
       ],
       "run_at": "document_start"

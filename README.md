@@ -24,6 +24,14 @@ Baixe o ZIP da extensão em [Releases](https://github.com/Dexstettner/rift-auto/
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Execução em várias abas
+
+Com o bot ligado, uma aba autenticada por perfil e origem do jogo assume as automações. As demais ficam em observação. Em **Debug → Integridade das automações**, confira a aba principal ou clique em **Assumir controle**. A transferência interrompe a sessão de duelos anterior. Se a aba fechar, outra elegível pode assumir. Sem suporte a Web Locks o bot mantém a execução bloqueada.
+
+O painel mostra a fila, o último ciclo, a última resposta, a última ação bem-sucedida e as pausas. Após 90 segundos sem atualizar o personagem, se uma automação precisar dele, o bot tenta uma leitura de recuperação. O navegador pode atrasar a verificação em abas suspensas.
+
+O bot aguarda a volta da rede e aplica intervalos crescentes em falhas temporárias. Três respostas 400 seguidas pausam a operação por cinco minutos. Em 429, a espera vale para todas as chamadas do bot no perfil e respeita Retry-After quando disponível. Em 401, entre novamente e recarregue a aba afetada. Depois de um consumo incerto, aguarde a atualização dos dados antes de agir manualmente.
+
 ## Atalhos nas configurações
 
 Use a busca acima do menu. A pesquisa ignora acentos. Use as setas para escolher e Enter para abrir o resultado. A busca não ativa a opção.

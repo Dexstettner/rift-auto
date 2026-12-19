@@ -27,6 +27,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
   function handleUnauthorized401() {
     if (state.sessionExpired) return;
     state.sessionExpired = true;
+    window.RiftExecutor?.sync();
     state.missionResetAt = 0;
     state.characterEpoch++;
     state.switching = false;
@@ -63,6 +64,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     state.missionResetAt = 0;
     state.missionsResumeAt = 0;
     state.missionReceipts = null;
+    window.RiftRecovery?.reset();
     window.RiftStreamContentPolling?.applyBackgroundPollingState();
     state.statRoundRobinIndex = 0;
     state.enhanceRoundRobinIndex = 0;
@@ -90,7 +92,13 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
    * @returns {boolean} Verdadeiro se a época estiver ativa.
    */
   function isEpochCurrent(epoch) {
-    return state.masterEnabled && !state.sessionExpired && !state.switching && epoch === state.characterEpoch;
+    return (
+      !state.observer &&
+      state.masterEnabled &&
+      !state.sessionExpired &&
+      !state.switching &&
+      epoch === state.characterEpoch
+    );
   }
 
   /** Suspende a fila sem apagar preferências. @param {boolean} enabled Estado geral. */
@@ -101,6 +109,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
   }
 
   return {
+    resetExecution: reset,
     setMaster,
     handleUnauthorized401,
     checkUnauthorizedResult,

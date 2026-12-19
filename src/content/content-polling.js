@@ -36,7 +36,7 @@
 
   /** @param {object} [changes] Preferências alteradas pelo usuário. */
   function applyBackgroundPollingState(changes = {}) {
-    const active = state.masterEnabled && !state.sessionExpired;
+    const active = !state.observer && state.masterEnabled && !state.sessionExpired;
     const enabled = active && !frozen;
     const background = enabled && document.hidden;
     const need = polls.usesCharacter();

@@ -355,3 +355,47 @@ test("troca de personagem não herda pausa ou resgates", () => {
   assert.equal(s.state.missionsResumeAt, 0);
   assert.equal(s.state.missionReceipts, null);
 });
+
+test("Aba observadora não envia consultas, comandos ou resgates", async () => {
+  const { s, sent, request, fuse } = fixture();
+  s.state.observer = true;
+  assert.equal(s.polls.request("CHARACTER"), false);
+  assert.equal(s.polls.request("MISSIONS"), false);
+  assert.ok((await request()).aborted);
+  assert.ok((await fuse()).aborted);
+  assert.ok(
+    (await s.botCtx.postAndWait("RIFTSTREAM_MISSIONS_CLAIM", "RIFTSTREAM_MISSIONS_CLAIM_RESULT")).aborted
+  );
+  assert.equal(sent.length, 0);
+});
+
+test("Conflito de forja e timeout reconciliam por GET sem repetir o consumo", async () => {
+  for (const status of [404, 409, 0]) {
+    const { s, sent, fuse, fire, advance, context } = fixture();
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension/recovery.js"), "utf8"), context);
+    const pending = fuse();
+    await new Promise(setImmediate);
+    assert.equal(s.queueStatus().type, "TRIGGER_FUSE");
+    if (status)
+      s.resolvePendingMessage({
+        requestId: sent[0].requestId,
+        epoch: 0,
+        status,
+        ok: false,
+        type: "RIFTSTREAM_FUSE_RESULT"
+      });
+    else {
+      advance(500);
+      fire(500);
+    }
+    assert.equal((await pending).ok, false);
+    assert.equal(s.state.lastCharacterSnapshot, null);
+    assert.equal((await fuse()).aborted, true);
+    advance(1000);
+    fire(1000);
+    assert.deepEqual(
+      sent.map((m) => m.type),
+      ["RIFTSTREAM_TRIGGER_FUSE", "RIFTSTREAM_POLL_CHARACTER"]
+    );
+  }
+});

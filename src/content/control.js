@@ -237,6 +237,8 @@
   }
   /** Publica somente agregados da última aba ativa. */
   function publish() {
+    if (window.RiftStreamContentState.state.observer && window.RiftStreamContentState.state.masterEnabled)
+      return;
     try {
       const { state: s, botCtx: ctx } = window.RiftStreamContentState;
       const rows = inventory(s, ctx);

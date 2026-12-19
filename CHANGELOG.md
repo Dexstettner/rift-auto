@@ -1,3 +1,10 @@
+# Rift Auto 4.2.5
+
+- Uma aba principal executa as automações. As demais aguardam o controle, com transferência manual pelo Debug.
+- O painel de integridade identifica a aba executora, a fila, os horários das últimas operações e as pausas por falha.
+- Falhas temporárias aplicam espera progressiva. A extensão pausa sem rede e compartilha o prazo de HTTP 429 entre abas.
+- O bot verifica leituras atrasadas e reconcilia o inventário após conflito ou consumo incerto sem reenviar automaticamente o pedido.
+
 # Rift Auto 4.2.4
 
 - Busque pelo nome da configuração, mesmo sem acentos, e abra a seção com o resultado destacado.

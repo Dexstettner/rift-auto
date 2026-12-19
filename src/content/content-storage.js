@@ -26,6 +26,8 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
+    if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
+    if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
     if (!keys.length && !changes.advanced && !changes.masterEnabled) return;
     const patch = Object.fromEntries(keys.map((key) => [key, changes[key].newValue]));
@@ -34,6 +36,7 @@
     if (changes.advanced) state.options = { tier: 3, ...changes.advanced.newValue };
     if (changes.masterEnabled)
       window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
+    if (changes.masterEnabled) window.RiftExecutor?.sync();
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
     applyBackgroundPollingState(changes);
@@ -47,7 +50,13 @@
    * @returns {Promise<void>} Conclui após sincronizar a configuração inicial.
    */
   function initStorageSync() {
-    const defaults = { ...DEFAULT_SETTINGS, masterEnabled: false, advanced: {} };
+    const defaults = {
+      ...DEFAULT_SETTINGS,
+      masterEnabled: false,
+      advanced: {},
+      riftHandoff: null,
+      riftRateUntil: 0
+    };
     const pending = {};
     let loading = true;
     storage.onChanged((changes) => {
@@ -68,6 +77,8 @@
         Object.assign(state, normalizeSettings(current));
         state.masterEnabled = current.masterEnabled === true;
         state.options = { tier: 3, ...current.advanced };
+        window.RiftRecovery?.restore(current.riftRateUntil);
+        window.RiftExecutor?.handoff(current.riftHandoff);
         loading = false;
         syncDebugToPage(state.debug);
         applyBackgroundPollingState();

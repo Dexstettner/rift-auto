@@ -106,6 +106,7 @@
     ...session,
     acceptSnapshot,
     invalidateSnapshot,
+    queueStatus: requests.queueStatus,
     resolvePendingMessage: requests.resolvePendingMessage
   };
 })();
