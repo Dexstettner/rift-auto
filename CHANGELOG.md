@@ -1,3 +1,7 @@
+# Rift Auto 4.3.1
+
+- Botões de Perfis e backup seguem o padrão do Debug. O indicador no cabeçalho liga e desliga o bot em sincronia com o popup.
+
 # Rift Auto 4.3.0
 
 - Perfis manuais ou por classe e avisos de conflitos por seção.

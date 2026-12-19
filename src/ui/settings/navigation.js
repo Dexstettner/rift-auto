@@ -31,9 +31,28 @@
       } catch {}
     window.scrollTo(0, 0);
   }
+  const power = el("power");
+  let revision = 0;
+  power.onclick = async () => {
+    if (power.disabled) return;
+    power.disabled = true;
+    const enabled = power.ariaPressed !== "true";
+    const start = revision;
+    try {
+      await api.storage.local.set({ masterEnabled: enabled });
+      if (start === revision) showStatus(enabled);
+    } catch {
+      window.alert("Não foi possível alterar o estado do bot.");
+    } finally {
+      power.disabled = false;
+    }
+  };
   /** @param {boolean} enabled Estado compartilhado com o popup. */
   function showStatus(enabled) {
-    const badge = el("power");
+    revision++;
+    const badge = power;
+    badge.ariaPressed = String(!!enabled);
+    badge.title = enabled ? "Desligar bot" : "Ligar bot";
     badge.textContent = enabled ? "Bot ligado" : "Bot desligado";
     badge.classList.toggle("on", !!enabled);
   }
@@ -63,7 +82,8 @@
     if (changes.riftVersion) showNotice(changes.riftVersion.newValue);
   });
   api.storage.local.get(["masterEnabled", "riftVersion"]).then((data) => {
-    showStatus(data.masterEnabled);
+    if (!revision) showStatus(data.masterEnabled);
+    power.disabled = false;
     showNotice(data.riftVersion);
   });
 })();

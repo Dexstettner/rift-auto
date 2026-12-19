@@ -359,3 +359,15 @@ test("popup contabiliza uma sessão de duelos uma vez e remove ao parar", async 
   await flush();
   assert.equal(ui.automationCount.textContent, "2");
 });
+
+test("cabeçalho alterna o bot e reflete alterações do popup", async () => {
+  const { f, ui } = await page("");
+  await ui.power.onclick();
+  assert.equal(f.local.masterEnabled, true);
+  assert.equal(ui.power.ariaPressed, "true");
+  await ui.power.onclick();
+  assert.equal(f.local.masterEnabled, false);
+  f.changed({ masterEnabled: { newValue: true } }, "local");
+  assert.equal(ui.power.textContent, "Bot ligado");
+  assert.equal(ui.power.title, "Desligar bot");
+});

@@ -350,6 +350,8 @@ header {
   padding: 22px 0;
 }
 #power {
+  cursor: pointer;
+  white-space: nowrap;
   margin-left: auto;
   font-size: 11px;
 }
@@ -1015,6 +1017,7 @@ main {
   align-items: center;
   font-size: 14px;
 }
+#perfis button,
 #debug button,
 #atualizacoes button,
 #atualizacoes #downloadUpdate {
@@ -1838,10 +1841,12 @@ header {
   font-size: 13px;
   color: var(--muted);
 }
+#perfis button:disabled,
 #debug button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+#perfis button:not(:disabled):hover,
 #debug button:not(:disabled):hover {
   background: #315784;
 }
@@ -2179,4 +2184,16 @@ nav a[data-warnings]::after {
 }
 #reviewRows strong {
   color: #9cd5ff;
+}
+#power:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+#power:enabled:hover {
+  filter: brightness(1.3);
+}
+#power:focus-visible,
+#perfis button:focus-visible {
+  outline: 2px solid #83b3ff;
+  outline-offset: 3px;
 }
