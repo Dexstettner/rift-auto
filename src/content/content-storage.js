@@ -38,7 +38,10 @@
     const patch = Object.fromEntries(keys.map((key) => [key, changes[key].newValue]));
     const normalized = normalizeSettings(patch);
     for (const key of keys) state[key] = normalized[key];
-    if (changes.advanced) state.options = { tier: 3, ...changes.advanced.newValue };
+    if (changes.advanced) {
+      state.options = { tier: 3, ...changes.advanced.newValue };
+      window.RiftDiagnostics?.reconcile();
+    }
     if (changes.masterEnabled)
       window.RiftStreamContentState.setMaster(changes.masterEnabled.newValue === true);
     if (changes.masterEnabled) window.RiftExecutor?.sync();

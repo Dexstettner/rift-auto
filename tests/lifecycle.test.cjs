@@ -524,3 +524,67 @@ test("relatório de logs usa apenas categorias, sem dados livres do console", ()
   assert.equal(summary[0].category, "Forja");
   assert.doesNotMatch(JSON.stringify(summary), /PRIVATE|https:|token|text/);
 });
+
+test("chance e custo simultâneos obedecem às quatro combinações de aviso", () => {
+  for (const warnOnlyChance of [false, true])
+    for (const warnOnlyCost of [false, true]) {
+      const { window: w, s } = fixture(),
+        d = w.RiftDiagnostics;
+      s.state.options = { warnOnlyChance, warnOnlyCost };
+      const plan = { slot: "helmet", rarity: 7, cost: 500, estimatedChance: 0.25 };
+      const req = d.begin("TRIGGER_FUSE", plan);
+      d.finish(req, plan, { ok: true, status: 200, body: { success: false, chance: 0.3, goldSpent: 510 } });
+      const { holds, alerts, calls } = d.report();
+      assert.equal(
+        holds.some((a) => a.rule === "chance"),
+        !warnOnlyChance
+      );
+      assert.equal(
+        holds.some((a) => a.rule === "cost"),
+        !warnOnlyCost
+      );
+      assert.equal(alerts.length, Number(warnOnlyChance) + Number(warnOnlyCost));
+      assert.match(calls[0].reason, /Chance.*Custo/);
+      assert.equal(d.blocked("TRIGGER_FUSE", plan), !warnOnlyChance || !warnOnlyCost);
+      d.release(req.id, "chance");
+      assert.equal(d.blocked("TRIGGER_FUSE", plan), !warnOnlyCost);
+    }
+});
+test("ativar avisos converte bloqueios anteriores e desmarcar só afeta novas operações", () => {
+  const { window: w, s } = fixture(),
+    d = w.RiftDiagnostics;
+  const plan = { slot: "weapon", rarity: 3, cost: 250, estimatedChance: 0.45 };
+  const run = () =>
+    d.finish(d.begin("TRIGGER_FUSE", plan), plan, {
+      ok: true,
+      status: 200,
+      body: { success: true, chance: 0.4, goldSpent: 255 }
+    });
+  run();
+  assert.equal(d.report().holds.length, 2);
+  s.state.options = { warnOnlyChance: true };
+  d.reconcile();
+  assert.equal(d.report().holds[0].rule, "cost");
+  s.state.options = { warnOnlyChance: true, warnOnlyCost: true };
+  d.reconcile();
+  assert.equal(d.report().alerts.length, 2);
+  s.state.options = {};
+  assert.equal(d.blocked("TRIGGER_FUSE", plan), false);
+  run();
+  assert.equal(d.report().holds.length, 2);
+});
+test("avisos não liberam roleta inesperada, chance inválida, resultado ausente ou custo inválido", () => {
+  for (const [rarity, body] of [
+    [0, { success: false, chance: 0.8 }],
+    [3, { success: true, chance: 4 }],
+    [3, { chance: 0.5 }],
+    [3, { success: true, chance: 0.5, goldSpent: "inválido" }]
+  ]) {
+    const { window: w, s } = fixture(),
+      d = w.RiftDiagnostics;
+    s.state.options = { warnOnlyChance: true, warnOnlyCost: true };
+    const plan = { slot: "armor", rarity, cost: 200, estimatedChance: 0.4 };
+    d.finish(d.begin("TRIGGER_FUSE", plan), plan, { ok: true, status: 200, body });
+    assert.ok(d.blocked("TRIGGER_FUSE", plan));
+  }
+});

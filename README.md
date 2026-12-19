@@ -76,6 +76,8 @@ Escolha a aba do jogo e use **Atualizar**. Expanda **Condições avaliadas** par
 
 Peças sem dados obrigatórios, com tipo desconhecido ou raridade inválida ficam isoladas até uma leitura válida. Se o servidor informar custo diferente do previsto, alterar a chance ou omitir dados obrigatórios de uma roleta, o bot suspende as próximas tentativas correspondentes. O gasto anterior já ocorreu. Confira o inventário antes de usar **Liberar bloqueio**. A troca de personagem ou recarga do jogo limpa os bloqueios locais.
 
+Em **Integridade e suporte → Apenas avisar, sem bloquear**, você pode marcar a divergência de chance, a de custo ou ambas. As duas opções começam desmarcadas. Marcar uma delas converte os bloqueios correspondentes em avisos e permite retomar o consumo. Desmarcar volta a bloquear novas divergências. Uma roleta inesperada, um resultado incompleto ou um custo inválido continuam bloqueando o consumo afetado.
+
 **Baixar relatório de suporte** gera um JSON local da última leitura, com versão, família e versão principal do navegador, preferências técnicas, verificações, filas, chamadas e falhas. Os últimos 100 logs do modo DEBUG aparecem por categoria, horário, origem e severidade. O relatório omite nomes, credenciais, URLs, mensagens livres e corpos de rede. Nada é enviado automaticamente.
 
 ## Desempenho da API

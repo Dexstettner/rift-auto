@@ -59,7 +59,10 @@
   function blocked(type, x) {
     const op = code(type),
       p = x.payload || {};
-    if (holds.has(scope(op, x))) return true;
+    if (holds.size) {
+      const key = scope(op, x);
+      for (const row of holds.values()) if (row.scope === key && !warnOnly(row)) return true;
+    }
     if (!/(?:TRIGGER_FUSE|ENHANCE_EXECUTE|RECYCLE_EXECUTE)$/.test(op)) return false;
     return [
       ...(Array.isArray(p.itemIds) ? p.itemIds : []),
@@ -72,52 +75,70 @@
     const op = code(type);
     return { id: ++serial, op, origin: x.manual ? "Painel" : "Bot", at: Date.now() };
   }
-  /** @param {object} request Registro local. @param {object} x Plano. @param {object} reply Resposta. @returns {string} Alerta de contrato, se houver. */
+  /** @param {object} alert Alerta técnico. @returns {boolean} Apenas discrepâncias numéricas admitem aviso sem bloqueio. */
+  function warnOnly(alert) {
+    const options = window.RiftStreamContentState?.state?.options;
+    return (
+      (alert.rule === "chance" && options?.warnOnlyChance === true) ||
+      (alert.rule === "cost" && options?.warnOnlyCost === true)
+    );
+  }
+  /** @param {object} alert Mantém o histórico mesmo quando o bloqueio é dispensado. */
+  function remember(alert) {
+    alerts.unshift(alert);
+    alerts.length = Math.min(20, alerts.length);
+  }
+  /** Converte bloqueios existentes em avisos ao mudar a preferência ou o perfil. */
+  function reconcile() {
+    for (const [key, row] of holds) {
+      if (!warnOnly(row)) continue;
+      holds.delete(key);
+      remember(row);
+    }
+  }
+  /** @param {object} request Registro local. @param {object} x Plano. @param {object} reply Resposta.
+   * @returns {string} Todas as divergências da chamada, inclusive as simultâneas. */
   function inspect(request, x, reply) {
+    if (!reply.ok) return "";
     const { op, id } = request,
       b = reply.body;
-    if (!reply.ok) return "";
     const forge = op === "TRIGGER_FUSE",
       roll = op === "GEM_SUPREME_EXECUTE" || (forge && H.forgeTarget(x.rarity, x.slot) >= 4);
     const expected = x.cost ?? x.price,
       paid = b?.goldSpent ?? b?.spentGold;
-    let reason = "",
-      actual = null,
-      wanted = null;
-    if (forge && !roll && H.outcome(b) === "indeterminado") reason = "Resultado da forja ausente";
+    const key = scope(op, x),
+      reasons = [];
+    const add = (reason, rule = "contract", actual = null, wanted = null) => {
+      const alert = { id, reason, scope: key, actual, wanted, rule };
+      reasons.push(reason);
+      if (rule === "notice" || warnOnly(alert)) remember(alert);
+      else holds.set(key + "|" + rule, alert);
+    };
+    if (forge && !roll && H.outcome(b) === "indeterminado") add("Resultado da forja ausente");
     else if (roll && (!unit(b?.chance) || typeof b?.success !== "boolean"))
-      reason = "Roleta sem chance ou resultado válido";
-    else if (roll && unit(x.estimatedChance) && Math.abs(x.estimatedChance - b.chance) > 0.0001) {
-      reason = "Chance diferente da prevista";
-      actual = b.chance;
-      wanted = x.estimatedChance;
-    } else if (forge && !roll && (b?.success === false || (unit(b?.chance) && b.chance < 1)))
-      reason = "Roleta inesperada";
-    else if (
+      add("Roleta sem chance ou resultado válido");
+    else if (roll && unit(x.estimatedChance) && Math.abs(x.estimatedChance - b.chance) > 0.0001)
+      add("Chance diferente da prevista", "chance", b.chance, x.estimatedChance);
+    else if (forge && !roll && (b?.success === false || (unit(b?.chance) && b.chance < 1)))
+      add("Roleta inesperada");
+
+    if (
       Number.isFinite(expected) &&
       paid != null &&
       paid !== expected &&
       !(op === "TRIGGER_STAT_UPGRADE" && x.payload?.amount !== 1)
     ) {
-      reason = "Custo diferente do previsto";
-      actual = amount(paid);
-      wanted = expected;
-    } else if (
+      if (Number.isFinite(paid) && paid >= 0) add("Custo diferente do previsto", "cost", paid, expected);
+      else add("Custo informado inválido", "invalidCost");
+    }
+    if (
       (op === "ENHANCE_PREVIEW" && !Number.isFinite(b?.gold)) ||
       (op === "GEM_COMBINE_ALL_PREVIEW" &&
         (!Number.isFinite(b?.merges) || (b.merges > 0 && !Number.isFinite(b.cost)))) ||
       (op === "REFRESH" && !H.extractInventorySnapshot(b))
     )
-      reason = "Campos obrigatórios ausentes";
-    if (!reason) return "";
-    const key = scope(op, x),
-      alert = { id, reason, scope: key, actual, wanted };
-    if (roll || forge || reason === "Custo diferente do previsto") holds.set(key, alert);
-    else {
-      alerts.unshift(alert);
-      alerts.length = Math.min(20, alerts.length);
-    }
-    return reason;
+      add("Campos obrigatórios ausentes", "notice");
+    return reasons.join(" · ");
   }
   /** @param {object} row Linha de inspeção já reduzida a metadados. */
   function push(row) {
@@ -192,9 +213,13 @@
     sample,
     reset,
     unsafe: (id) => unsafe.has(id),
-    release: (id) => {
-      for (const [key, row] of holds) if (row.id === id) holds.delete(key);
+    reconcile,
+    release: (id, rule) => {
+      for (const [key, row] of holds) if (row.id === id && (!rule || row.rule === rule)) holds.delete(key);
     },
-    report: () => ({ calls: calls.slice(), issues, alerts: alerts.slice(), holds: [...holds.values()] })
+    report: () => {
+      reconcile();
+      return { calls: calls.slice(), issues, alerts: alerts.slice(), holds: [...holds.values()].reverse() };
+    }
   };
 })();

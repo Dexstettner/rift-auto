@@ -22,6 +22,8 @@
   };
   const choices = { craftMode: [0, 1, 2, 3], recycleMax: [0, 1, 2, 3, 4, 6], period: [1, 6, 24] };
   const flags = [
+    "warnOnlyChance",
+    "warnOnlyCost",
     "keepBetter",
     "bagPriority",
     "conservative",
@@ -191,7 +193,7 @@
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.8.0",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.8.1",
       created: new Date().toISOString(),
       ...data
     };

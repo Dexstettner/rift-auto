@@ -89,7 +89,7 @@ test("cada opção possui ajuda vinculada e todos os arquivos da interface estã
       /<(?:input|button|select)\s+[^>]*(?:data-pref=|data-work=|id="(?:bag|sortBy|gameTab|craftSlot|craftTier)")[^>]*>/g
     )
   ];
-  assert.equal(controls.length, 70);
+  assert.equal(controls.length, 72);
   for (const [control] of controls) {
     const id = control.match(/aria-describedby="([^"]+)"/)[1];
     assert.ok(html.includes('role="tooltip" id="' + id + '"'));

@@ -167,6 +167,7 @@
       const line = create(
         "p",
         [
+          data.holds.includes(a) ? "Bloqueio" : "Aviso",
           "#" + a.id,
           describe({ op }).operation,
           ...parts,
@@ -184,7 +185,7 @@
             id === Number(document.getElementById("gameTab").value) &&
             confirm("Liberar este bloqueio? A automação poderá voltar a consumir recursos no próximo ciclo.")
           )
-            void refresh(id, { documentKey: data.documentKey, epoch: data.epoch, id: a.id });
+            void refresh(id, { documentKey: data.documentKey, epoch: data.epoch, id: a.id, rule: a.rule });
         };
         line.append(button);
       }
@@ -198,5 +199,13 @@
     if (report && selection === Number(document.getElementById("gameTab").value))
       window.RiftMonitoring.save("json", "suporte", report);
   };
+  window.RiftStreamStorage.onChanged(({ advanced }) => {
+    if (!advanced || location.hash !== "#debug") return;
+    if (
+      ["warnOnlyChance", "warnOnlyCost"].some((key) => advanced.oldValue?.[key] !== advanced.newValue?.[key])
+    ) {
+      void refresh(Number(document.getElementById("gameTab").value));
+    }
+  });
   window.RiftSupport = { refresh };
 })();

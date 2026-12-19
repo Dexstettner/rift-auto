@@ -155,3 +155,12 @@ test("Troca de personagem descarta uma leitura pendente do perfil anterior", asy
   assert.equal(writes, 0);
   assert.equal(state.profilePending, false);
 });
+
+test("preferências de divergência são opcionais, booleanas e preservadas no backup", () => {
+  const advanced = { warnOnlyChance: true, warnOnlyCost: false };
+  const result = P.unpack(JSON.parse(JSON.stringify(P.pack(P.snapshot({ advanced })))));
+  assert.equal(result.settings.advanced.warnOnlyChance, true);
+  assert.equal(result.settings.advanced.warnOnlyCost, false);
+  assert.throws(() => P.snapshot({ advanced: { warnOnlyChance: 1 } }));
+  assert.equal(P.snapshot({}).settings.advanced.warnOnlyCost, undefined);
+});

@@ -549,6 +549,7 @@ hr {
   flex-shrink: 0;
 }
 .explain .hint,
+#debug .explain .hint,
 #workshop .explain .hint {
   width: 20px;
   height: 20px;
@@ -2633,4 +2634,34 @@ details.supportView {
 #supportAlerts p {
   color: #ffc379;
   overflow-wrap: anywhere;
+}
+
+.guardOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.guardOptions legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.guardOptions label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.guardOptions input {
+  flex: none;
+  margin: 0;
+}
+.guardOptions p {
+  grid-column: 1/-1;
+  margin: 0;
 }

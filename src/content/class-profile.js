@@ -31,6 +31,7 @@
         s.profileBook = fresh.riftProfiles;
         Object.assign(s, window.RiftStreamHelpersCore.normalizeSettings(fresh));
         s.options = { tier: 3, ...fresh.advanced };
+        window.RiftDiagnostics?.reconcile();
         s.profilePending = false;
         window.RiftWorkshop?.reset();
         window.RiftStreamContentPolling.applyBackgroundPollingState();

@@ -2530,6 +2530,52 @@
 
           <div class="card supportView">
             <h3>Integridade e suporte</h3>
+            <fieldset class="guardOptions">
+              <legend>Apenas avisar, sem bloquear</legend>
+              <div class="with-help">
+                <label
+                  ><input
+                    type="checkbox"
+                    data-pref="warnOnlyChance"
+                    aria-describedby="tip-warnOnlyChance"
+                  />Chance de roleta divergente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Chance de roleta divergente"
+                    aria-describedby="tip-warnOnlyChance"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-warnOnlyChance"
+                    >Permite continuar se a chance válida retornada pelo jogo diferir da previsão. A chance
+                    mínima configurada continua valendo no planejamento.</span
+                  ></span
+                >
+              </div>
+              <div class="with-help">
+                <label
+                  ><input type="checkbox" data-pref="warnOnlyCost" aria-describedby="tip-warnOnlyCost" />Custo
+                  confirmado divergente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Custo confirmado divergente"
+                    aria-describedby="tip-warnOnlyCost"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-warnOnlyCost"
+                    >Permite continuar se o ouro gasto diferir do valor previsto. O gasto pode ser maior que o
+                    estimado. Reservas e limites continuam ativos.</span
+                  ></span
+                >
+              </div>
+              <p>
+                Marcar uma opção libera os bloqueios existentes dessa categoria e permite novas tentativas. Os
+                avisos continuam no inspetor e no relatório.
+              </p>
+            </fieldset>
             <p id="supportState" role="status">Selecione uma aba do jogo.</p>
             <div id="supportAlerts" aria-live="polite"></div>
             <div class="updateActions">

@@ -1,3 +1,8 @@
+# Rift Auto 4.8.1
+
+- Duas opções independentes permitem apenas avisar quando a chance da roleta ou o custo confirmado divergem da previsão.
+- O inspetor registra as duas divergências quando ocorrem na mesma resposta. Os demais bloqueios continuam ativos.
+
 # Rift Auto 4.8.0
 
 - Debug mostra condições, valores atuais e exigidos, fila e até 200 eventos da aba selecionada.

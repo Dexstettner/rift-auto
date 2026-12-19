@@ -144,7 +144,7 @@
         msg.epoch === s.characterEpoch &&
         !s.switching
       )
-        window.RiftDiagnostics.release(msg.id);
+        window.RiftDiagnostics.release(msg.id, msg.rule);
       const { botCtx } = window.RiftStreamContentState,
         checks = [];
       window.RiftControl.diagnose(s, botCtx, window.RiftControl.inventory(s, botCtx), checks);
@@ -178,6 +178,8 @@
         const value = s[name] ?? o[name];
         if (typeof value === "boolean" || Number.isFinite(value)) preferences[name] = value;
       }
+      preferences.warnOnlyChance = o.warnOnlyChance === true;
+      preferences.warnOnlyCost = o.warnOnlyCost === true;
       reply({
         documentKey: id,
         epoch: s.characterEpoch,
