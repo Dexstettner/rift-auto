@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
 (() => {
   const api = globalThis.browser || chrome;
@@ -33,7 +34,7 @@
     if (s.observer || s.switching) return;
     const q = queueStatus();
     if (q.type || !polls.usesCharacter()) return;
-    if (Date.now() - (s.lastUpdate || s.startedAt) > 90000 && polls.request("CHARACTER"))
+    if (Date.now() - (s.lastUpdate || s.startedAt) > timing.stale && polls.request("CHARACTER"))
       s.lastRecovery = Date.now();
   }
   /** Interrompe a fila local e aguarda o prazo da solicitação já enviada antes de ceder a trava. */
@@ -46,7 +47,7 @@
     const pending = queueStatus();
     resetExecution("Aba em observação.");
     if (pending.type && pending.deadline > Date.now() && !frozen) {
-      setTimeout(done, Math.min(30000, pending.deadline - Date.now()));
+      setTimeout(done, Math.min(timing.maxWait, pending.deadline - Date.now()));
     } else done();
   }
   /** Disputa uma única trava. O navegador remove o proprietário quando a aba é fechada. */
@@ -56,7 +57,7 @@
       if (waiting && !release) waiting.abort();
       if (release) relinquish();
       if (eligible() && preferred())
-        hold = setTimeout(sync, Math.min(30000, preference.until - Date.now() + 10));
+        hold = setTimeout(sync, Math.min(timing.maxWait, preference.until - Date.now() + 10));
       return;
     }
     if (waiting || failed) return;
@@ -79,7 +80,7 @@
         window.RiftStreamContentPolling.applyBackgroundPollingState({ masterEnabled: true });
         if (!document.hidden) polls.request("MISSIONS");
         window.RiftControl.publish();
-        watch = setInterval(inspect, 15000);
+        watch = setInterval(inspect, timing.watch);
         await held;
       })
       .catch((e) => {
@@ -101,7 +102,7 @@
       !s.observer &&
       polls.usesCharacter() &&
       !s.switching &&
-      Date.now() - (s.lastUpdate || s.startedAt) > 90000;
+      Date.now() - (s.lastUpdate || s.startedAt) > timing.stale;
     const role = !s.masterEnabled
       ? "Bot desligado"
       : s.sessionExpired
@@ -131,7 +132,7 @@
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== api.runtime.id || msg?.channel !== "rift-health") return;
     if (msg.action === "take" && health().canTake) {
-      storage.set({ riftHandoff: { id, until: Date.now() + 20000 } }).then(
+      storage.set({ riftHandoff: { id, until: Date.now() + timing.handoff } }).then(
         () => reply({ requested: true }),
         () => reply({ requested: false })
       );

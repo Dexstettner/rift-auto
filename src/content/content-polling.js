@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Agenda leituras conforme visibilidade, foco e ciclo de vida da aba. */
 (() => {
   const { BACKGROUND_POLL_INTERVAL_MS, MISSIONS_BACKGROUND_POLL_INTERVAL_MS, FOCUS_DEBOUNCE_MS } =
@@ -44,7 +45,7 @@
             state.options.autoCraft,
             state.options.autoAlchemyLevel
           ].some(Boolean);
-        job.next = now + (quiet ? 60000 : job.period);
+        job.next = now + (quiet ? timing.quiet : job.period);
       }
     }
     if (enabled)

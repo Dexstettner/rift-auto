@@ -104,6 +104,22 @@
     return { hasInspectableGems, entries };
   }
 
+  /** @param {object} state Preferências e saldo atuais. @param {number} fromTier Código do estágio.
+   * @param {string} type Família da gema. @param {Map} entries Pilhas da fotografia atual.
+   * @returns {object|null} Pilha permitida na simulação e na execução. */
+  function eligibleStack(state, fromTier, type, entries) {
+    const stage = getHighGemStage(fromTier);
+    if (
+      !stage ||
+      !state[stage.filter]?.[type] ||
+      window.RiftDiagnostics?.blocked("GEM_SUPREME_EXECUTE", { payload: { type, fromTier } })
+    )
+      return null;
+    const g = entries.get(type + "::" + stage.inputTier);
+    return g?.count >= REQUIRED_HIGH_GEM_COUNT && window.RiftPlan.canSpend(state, g.combineCost, true)
+      ? g
+      : null;
+  }
   /**
    * Executa somente um estágio de fusão em rotação, relendo inventário, filtro e
    * pergaminhos antes de cada tentativa. Ambos os estágios compartilham a mesma trava.
@@ -127,20 +143,10 @@
           !ctx.isEpochCurrent(epoch)
         )
           break;
-        if (
-          !state[stage.filter]?.[gemType] ||
-          window.RiftDiagnostics?.blocked("GEM_SUPREME_EXECUTE", { payload: { type: gemType, fromTier } })
-        )
-          continue;
-
         const latest = state.lastCharacterSnapshot;
         if (!latest) return;
-        const { hasInspectableGems, entries } = collectGemInventoryMap(latest);
-        if (!hasInspectableGems) return;
-        const gemEntry = entries.get(`${gemType}::${stage.inputTier}`);
-        if (!gemEntry || gemEntry.count < REQUIRED_HIGH_GEM_COUNT) continue;
-        if (!window.RiftPlan.canSpend(state, gemEntry.combineCost, true)) continue;
-
+        const gemEntry = eligibleStack(state, fromTier, gemType, collectGemInventoryMap(latest).entries);
+        if (!gemEntry) continue;
         const stageLabel = `${REQUIRED_HIGH_GEM_COUNT}x ${gemEntry.name || formatGemTierLabel(gemType, stage.inputTier)} -> ${formatGemTierLabel(gemType, stage.outputTier)}`;
 
         const pickedScroll = pickScrollFromPool(
@@ -198,6 +204,7 @@
   }
 
   window.RiftStreamGemsHigh = {
+    eligibleStack,
     collectGemInventoryMap,
     runSupremeGemsLoop,
     runPrismaticGemsLoop

@@ -1,3 +1,10 @@
+# Rift Auto 5.0.0
+
+- Simulação, diagnóstico e ciclo do personagem usam o mesmo planejador. A prévia indica metas atingidas e mostra o próximo atributo que cabe no saldo livre.
+- O catálogo de automações, os tempos de espera e os códigos de bloqueio ficam em um módulo comum.
+- O build reúne os módulos internos nos mesmos arquivos da extensão. Os backups das séries 4.x e 5.x continuam legíveis.
+- A validação inclui verificação gradual de tipos com JSDoc e testes de concorrência e respostas atrasadas.
+
 # Rift Auto 4.8.1
 
 - Duas opções independentes permitem apenas avisar quando a chance da roleta ou o custo confirmado divergem da previsão.

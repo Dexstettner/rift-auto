@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Execução compartilhada das automações de uma aba. */
 (() => {
   /**
@@ -41,7 +42,7 @@
    * @param {number} [timeout] Limite em milissegundos.
    * @returns {Promise<object>} Resultado com ok falso em cancelamento ou falha.
    */
-  async function request(ctx, epoch, op, extra = {}, timeout = 10000) {
+  async function request(ctx, epoch, op, extra = {}, timeout = timing.request) {
     if (typeof op !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(op) || op.startsWith("POLL_")) {
       throw Error("Comando de automação inválido");
     }

@@ -1,3 +1,4 @@
+import { actions } from "./modules/policy.js";
 /** @fileoverview Esquema portátil de preferências e modelos. Nunca inclui sessão, credenciais ou inventário. */
 (() => {
   const C = window.RiftStreamConstants,
@@ -42,15 +43,6 @@
     ...[0, 1, 2, 3, 4, 6, 7, 8].map((v) => "craftTier_" + v),
     ...C.EQUIPMENT_SLOTS.flatMap((v) => ["craft_" + v, "recycle_" + v])
   ];
-  const actions = {
-    autoGemCombine: "Gemas básicas",
-    autoSupremeGems: "Supremas",
-    autoPrismaticGems: "Prismáticas",
-    autoEnhance: "Aprimoramento",
-    autoStatLevelUp: "Atributos",
-    alchemy: "Alquimia",
-    autoFuse: "Forja"
-  };
   const goals = {
     goalForge: "Forja · raridade obtida",
     goalGold: "Atributos · saldo até (ouro)",
@@ -62,7 +54,7 @@
     goalHonor: "Duelos · honra"
   };
   const slots = { weapon: "Arma", armor: "Armadura", helmet: "Capacete", ring: "Anel", cosmetic: "Aura" };
-  for (const k of Object.keys(actions)) limits["rank_" + k] = [1, 7];
+  for (const k of Object.keys(actions)) limits["rank_" + k] = [1, Object.keys(actions).length];
   for (const k of Object.keys(goals)) limits[k] = [0, 1e12];
   choices.goalForge = [0, 1, 2, 3, 4, 6, 7, 8];
   for (const slot of Object.keys(slots)) {
@@ -193,7 +185,7 @@
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "4.8.1",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "5.0.0",
       created: new Date().toISOString(),
       ...data
     };
@@ -205,7 +197,7 @@
       raw.format === "rift-auto-preferences" &&
         raw.schema === 1 &&
         typeof raw.version === "string" &&
-        /^4\.\d+\.\d+$/.test(raw.version) &&
+        /^[45]\.\d+\.\d+$/.test(raw.version) &&
         Number.isFinite(Date.parse(raw.created)),
       "versão"
     );

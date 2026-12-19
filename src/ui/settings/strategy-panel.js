@@ -24,7 +24,13 @@
     root.append(label);
   }
   for (const [k, name] of Object.entries(actions))
-    field(el("ranks"), "rank_" + k, name, 7, "Prioridade de 1 a 7");
+    field(
+      el("ranks"),
+      "rank_" + k,
+      name,
+      Object.keys(actions).length,
+      "Prioridade de 1 a " + Object.keys(actions).length
+    );
   const policy = el("policy");
   field(
     policy,

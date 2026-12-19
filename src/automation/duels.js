@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Sessão de duelos da aba. Uma luta por recarga, sem compra de adversários. */
 (() => {
   const { state, botCtx: ctx } = window.RiftStreamContentState;
@@ -131,7 +132,13 @@
   }
   /** @param {number} epoch Sessão atual. @returns {Promise<object>} Consulta agregada oficial, incluindo histórico. */
   async function read(epoch) {
-    const r = await ctx.postAndWait("RIFTSTREAM_DUELS", "RIFTSTREAM_DUELS_RESULT", {}, 15000, epoch);
+    const r = await ctx.postAndWait(
+      "RIFTSTREAM_DUELS",
+      "RIFTSTREAM_DUELS_RESULT",
+      {},
+      timing.transport,
+      epoch
+    );
     if (!ctx.isEpochCurrent(epoch) || !r.ok)
       throw Error("Consulta indisponível. Abra o jogo e verifique a sessão.");
     const body = r.body;
@@ -188,13 +195,13 @@
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
       const opp = choose(opponents, run.order, run.classes, run.excluded);
       if (!opp) return stop("Sem adversário válido. Nenhum cristal foi gasto.");
-      permit = { payload: { opponentId: opp.userId }, until: Date.now() + 15000 };
+      permit = { payload: { opponentId: opp.userId }, until: Date.now() + timing.permit };
       status = "Duelo em andamento.";
       const r = await ctx.postAndWait(
         "RIFTSTREAM_DUEL_FIGHT",
         "RIFTSTREAM_DUEL_FIGHT_RESULT",
         permit,
-        15000,
+        timing.transport,
         run.epoch
       );
       permit = null;

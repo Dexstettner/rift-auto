@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Orçamento, seleção de gemas e previsão da forja. */
 (() => {
   /** @param {object} state Estado local. @returns {number} Ouro disponível depois da reserva. */
@@ -81,7 +82,7 @@
     until = 0;
     if (Array.isArray(body?.fuseStreaks?.items)) {
       streaks = body.fuseStreaks;
-      until = Date.now() + 15000;
+      until = Date.now() + timing.permit;
     }
   }
   let cached,
@@ -177,7 +178,7 @@
       history = await read("STREAKS");
       if (history.ok && rev === generation && Array.isArray(history.body?.items)) {
         streaks = history.body;
-        until = Date.now() + 15000;
+        until = Date.now() + timing.permit;
       }
     }
     if (rev !== generation) return false;

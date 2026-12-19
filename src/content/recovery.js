@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Proteção por operação. Nenhuma rotina de recuperação repete um POST. */
 (() => {
   const pauses = new Map();
@@ -25,8 +26,8 @@
     }
     const previous = pauses.get(type);
     const count = previous?.status === status ? Math.min(9, previous.count + 1) : 1;
-    let delay = Math.min(300000, 2000 * 2 ** (count - 1));
-    if (status === 400 && count >= 3) delay = 300000;
+    let delay = Math.min(timing.retryCap, 2000 * 2 ** (count - 1));
+    if (status === 400 && count >= 3) delay = timing.retryCap;
     if (status === 429) {
       const header = String(msg.retryAfter ?? "").trim();
       const ms = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - now;

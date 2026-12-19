@@ -15,6 +15,9 @@ function fixture() {
     "constants",
     "helpers-core",
     "helpers-scrolls",
+    "automation",
+    "stats",
+    "control",
     "planner",
     "fusion",
     "enhance",
@@ -113,7 +116,7 @@ test("prévia de gemas informa lotes e custo sem concluir a meta", () => {
   const { d, s } = fixture();
   s.autoSupremeGems = true;
   s.supremeGemsEnabled = { ruby: true };
-  s.options.goalGem5 = 1;
+  s.options.goalGem5 = 2;
   s.lastCharacterSnapshot.gems = [
     { type: "ruby", tier: 4, count: 8, combineCost: 25 },
     { type: "ruby", tier: 5, count: 1 }
@@ -121,5 +124,57 @@ test("prévia de gemas informa lotes e custo sem concluir a meta", () => {
   const ctx = { getState: () => s, isItemUnavailable: () => false };
   assert.match(d.simulate(s, ctx).join(" "), /2 × 4 gemas · 50 ouro · roleta/);
   assert.equal(s.achievements, undefined);
+  s.options.goalGem5 = 1;
+  assert.match(d.simulate(s, ctx).join(" "), /Supremas · meta atingida/);
+  assert.doesNotMatch(d.simulate(s, ctx).join(" "), /2 × 4 gemas/);
+  assert.equal(s.achievements, undefined);
   assert.equal(d.paused(s, "autoSupremeGems"), true);
+});
+
+test("Ciclo, diagnóstico e simulação concordam sem reservas ou gravações na prévia", async () => {
+  const { c, d, s, ctx } = fixture();
+  s.masterEnabled = true;
+  s.options.goalForge = 1;
+  c.RiftWorkshop.ready = () => true;
+  c.RiftWorkshop.prepare = async () => {};
+  const rows = { weapon: { eligible: 3 } };
+  assert.match(c.RiftControl.diagnose(s, ctx, rows).Forja, /Meta atingida/);
+  assert.match(d.simulate(s, ctx).join(" "), /meta atingida/);
+  assert.equal(s.achievements, undefined);
+  let calls = 0;
+  c.RiftStreamFusion.runForgeLoop = async () => {
+    calls++;
+  };
+  c.RiftStreamContentStorage = { initStorageSync() {} };
+  c.RiftStreamContentState = {
+    state: s,
+    botCtx: ctx,
+    locks: {},
+    isEpochCurrent: () => true,
+    logError: assert.fail
+  };
+  c.RiftStreamGemsLow = {};
+  c.addEventListener = () => {};
+  c.RiftControl.publish = () => {};
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../dist/extension/content.js"), "utf8"), c);
+  await c.RiftStreamContentMain.runCharacterCycle();
+  assert.equal(calls, 0);
+  assert.ok(s.achievements);
+  s.options.goalForge = 0;
+  assert.match(c.RiftControl.diagnose(s, ctx, rows).Forja, /Pronta/);
+  assert.match(d.simulate(s, ctx).join(" "), /Raro/);
+  await c.RiftStreamContentMain.runCharacterCycle();
+  assert.equal(calls, 1);
+});
+test("Plano respeita o limite de sorte, a reserva de ouro e a ordem de atributos", () => {
+  const { d, s, ctx } = fixture();
+  s.autoStatLevelUp = true;
+  s.statsEnabled = { str: true, luk: true };
+  Object.assign(s.lastCharacterSnapshot, { statCosts: { str: 20, luk: 1 }, statLevels: { luk: 100 } });
+  s.options.reserve = 9990;
+  assert.equal(d.plan(s, ctx, "autoStatLevelUp").code, "NO_CANDIDATE");
+  s.options.reserve = 9980;
+  assert.match(d.simulate(s, ctx).join(" "), /str · 20 ouro/);
+  s.observer = true;
+  assert.equal(d.plan(s, ctx, "autoStatLevelUp", true).code, "OBSERVER");
 });

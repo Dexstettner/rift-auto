@@ -15,7 +15,9 @@ const documentedFunctions = {
   create(context) {
     return {
       FunctionDeclaration(node) {
-        const comment = context.sourceCode.getCommentsBefore(node).at(-1);
+        const comment = context.sourceCode
+          .getCommentsBefore(node.parent.type === "ExportNamedDeclaration" ? node.parent : node)
+          .at(-1);
         if (comment?.type !== "Block" || !comment.value.startsWith("*") || !comment.value.slice(1).trim()) {
           context.report({ node, messageId: "missing", data: { name: node.id.name } });
           return;
@@ -86,5 +88,6 @@ module.exports = [
       "prefer-const": "error",
       eqeqeq: ["error", "always", { null: "ignore" }]
     }
-  }
+  },
+  { files: ["src/**/*.js"], languageOptions: { sourceType: "module" } }
 ];

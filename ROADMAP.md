@@ -81,9 +81,9 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 
 ## 5.0.0 — Arquitetura
 
-- [ ] Usar o mesmo planejador em simulação, diagnóstico e execução. Centralizar políticas de intervalo, timeout, catálogo de automações e códigos de bloqueio.
-- [ ] Separar page-hook (interceptação, comunicação, sincronização), workshop (presets, reciclagem, criação), request-manager (fila, transporte, consultas), inventory-tracker (reservas, validação, reconciliação), history (normalização, retenção, agregação) e installer (validação, recuperação).
-- [ ] Manter JSDoc, introduzir checkJs gradualmente e testar integrações com relógio simulado, concorrência e respostas anonimizadas do jogo.
+- [x] Usar o mesmo planejador em simulação, diagnóstico e execução. Centralizar políticas de intervalo, timeout, catálogo de automações e códigos de bloqueio.
+- [x] Separar page-hook (interceptação, comunicação, sincronização), workshop (presets, reciclagem, criação), request-manager (fila, transporte, consultas), inventory-tracker (reservas, validação, reconciliação), history (normalização, retenção, agregação) e installer (validação, recuperação).
+- [x] Manter JSDoc, introduzir checkJs gradualmente e testar integrações com relógio simulado, concorrência e respostas anonimizadas do jogo.
 
 ## Melhorias de interface sem versão definida
 

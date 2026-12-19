@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
-const { collect } = require("../scripts/build.cjs");
+const { collect, emit } = require("../scripts/build.cjs");
 
 /** @param {object} t Contexto do teste. @returns {string} Raiz temporária para os módulos. */
 function fixture(t) {
@@ -32,10 +32,19 @@ test("build bloqueia nomes reservados e extensões incompatíveis", (t) => {
   }
 });
 
-test("instalador recebe todos os arquivos originais sem subpastas ou resíduos", () => {
+test("build reproduz os arquivos públicos sem subpastas, módulos soltos ou resíduos", (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "rift-emit-"));
+  t.after(() => fs.rmSync(out, { force: true, recursive: true }));
   const files = collect(path.resolve(__dirname, "../src"));
   const dir = path.resolve(__dirname, "../dist/extension");
   assert.deepEqual(fs.readdirSync(dir).sort(), [...files.keys()].sort());
-  for (const [name, source] of files)
-    assert.deepEqual(fs.readFileSync(path.join(dir, name)), fs.readFileSync(source), name);
+  emit(files, out);
+  for (const [name, source] of files) {
+    const original = fs.readFileSync(source),
+      built = fs.readFileSync(path.join(dir, name));
+    if (name.endsWith(".js") && /^import\s/m.test(original.toString())) {
+      assert.doesNotMatch(built.toString(), /^\s*(?:import|export)\s/m);
+      assert.deepEqual(built, fs.readFileSync(path.join(out, name)), name);
+    } else assert.deepEqual(built, original, name);
+  }
 });

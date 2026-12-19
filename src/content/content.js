@@ -1,3 +1,4 @@
+import { order } from "../shared/modules/policy.js";
 /**
  * @fileoverview Ponto de entrada do Content Script: orquestra os eventos recebidos da página.
  * @module RiftStreamContentMain
@@ -58,15 +59,15 @@
     }).catch(() => {});
   }
   const pageId = globalThis.crypto?.randomUUID?.() ?? "local";
-  const steps = [
-    ["autoGemCombine", window.RiftStreamGemsLow.runGemCombineAll],
-    ["autoSupremeGems", window.RiftStreamGemsHigh.runSupremeGemsLoop],
-    ["autoPrismaticGems", window.RiftStreamGemsHigh.runPrismaticGemsLoop],
-    ["autoEnhance", window.RiftStreamEnhance.runEquipmentEnhanceLoop],
-    ["autoStatLevelUp", window.RiftStreamStats.runStatUpgradeLoop],
-    ["alchemy", () => window.RiftWorkshop.automate()],
-    ["autoFuse", (...args) => window.RiftStreamFusion.runForgeLoop(...args)]
-  ];
+  const steps = {
+    autoGemCombine: window.RiftStreamGemsLow.runGemCombineAll,
+    autoSupremeGems: window.RiftStreamGemsHigh.runSupremeGemsLoop,
+    autoPrismaticGems: window.RiftStreamGemsHigh.runPrismaticGemsLoop,
+    autoEnhance: window.RiftStreamEnhance.runEquipmentEnhanceLoop,
+    autoStatLevelUp: window.RiftStreamStats.runStatUpgradeLoop,
+    alchemy: () => window.RiftWorkshop.automate(),
+    autoFuse: (...args) => window.RiftStreamFusion.runForgeLoop(...args)
+  };
   let running = false;
   let rerun = false;
 
@@ -98,13 +99,10 @@
             logError("Consumo bloqueado por falta de presets", e.message);
           }
         }
-        for (const [flag, run] of [...steps].sort(
-          ([a], [b]) =>
-            (window.RiftDecisions?.rank(state, a) || 0) - (window.RiftDecisions?.rank(state, b) || 0)
-        )) {
+        const decisions = window.RiftDecisions;
+        for (const flag of [...order].sort((a, b) => decisions.rank(state, a) - decisions.rank(state, b))) {
           if (!current()) break;
-          if ((flag === "alchemy" || state[flag]) && !window.RiftDecisions?.paused(state, flag))
-            await run(epoch, botCtx, locks);
+          if (!decisions.plan(state, botCtx, flag, true).code) await steps[flag](epoch, botCtx, locks);
         }
       } while (rerun && !state.switching);
     } catch (error) {

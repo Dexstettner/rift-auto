@@ -1,4 +1,8 @@
+import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Alquimia, presets e inventário. Usa a mesma fila das automações. */
+import { createPresets } from "./modules/presets.js";
+import { createCrafting } from "./modules/crafting.js";
+import { createRecycling } from "./modules/recycling.js";
 (() => {
   const { state: s, botCtx: ctx } = window.RiftStreamContentState;
   const { safeDonor } = window.RiftStreamHelpersCore;
@@ -7,75 +11,33 @@
     !blocked(i.id) && !ctx.isItemUnavailable(i.id) && !window.RiftDecisions.reserved(s, i, "autoFuse");
   const stalled = new Map();
   const metrics = { goldSpent: 0, goldReceived: 0 };
+
   let pendingCraft,
-    preparing,
     idleKey,
-    reevaluateAt = 0;
-  let protection = null,
-    validUntil = 0,
-    owner,
-    generation = 0,
+    reevaluateAt = 0,
     busy = false,
-    nextAlchemy = 0;
-  /** @param {object} data Lista de presets. @returns {Set<string>} IDs a preservar. */
-  function protectedIds(data) {
-    if (!Array.isArray(data?.slots)) throw Error("Resposta de presets incompleta.");
-    const result = new Set();
-    for (const row of data.slots) {
-      if (!Array.isArray(row.items) && row.saved !== false) throw Error("Preset incompleto.");
-      for (const entry of row.items || []) {
-        if (entry.item && !entry.item.id) throw Error("Item de preset sem ID.");
-        if (entry.item) result.add(entry.item.id);
-      }
-    }
-    return result;
-  }
+    nextAlchemy = 0,
+    nextRecycle = 0,
+    creating = true,
+    running = false;
+  const presets = createPresets({ s, request, reset });
+  const { ready, reserves, blocked, prepare, presetChange, protectedIds } = presets;
+  const crafting = createCrafting({ s, slots, ready, availableForForge, stalled });
+  const { tiers, selected, canCraft, recipe, fragments } = crafting;
+  const { recyclable, allowRecycle } = createRecycling({ s, ctx, safeDonor, blocked, selected });
   /** Invalida dados ao alterar um preset ou trocar de personagem. */
   function reset() {
-    generation++;
+    presets.invalidate();
     stalled.clear();
     pendingCraft = null;
-    preparing = null;
+
     idleKey = null;
     reevaluateAt = 0;
-    protection = null;
-    cursor = 0;
+
+    crafting.advance(0);
     creating = true;
     nextAlchemy = 0;
   }
-  const editing = new Map();
-  /** @param {object} change Escrita observada em qualquer aba do jogo. */
-  function presetChange(change) {
-    if (!change?.id) return;
-    reset();
-    if (change.pending) editing.set(change.id, change.at + 30000);
-    else editing.delete(change.id);
-  }
-  /** @returns {boolean} Presets atuais disponíveis. */
-  function ready() {
-    return !!protection && owner === s.lastCharacterSnapshot?.cls && Date.now() < validUntil;
-  }
-  let previousSnapshot, previousOptions, previousPresets, held;
-  /** @returns {Map} Reservas válidas somente para a fotografia, preferências e presets atuais. */
-  function reserves() {
-    if (
-      previousSnapshot !== s.lastCharacterSnapshot ||
-      previousOptions !== s.options ||
-      previousPresets !== protection ||
-      !held
-    ) {
-      held = window.RiftStock?.protections(s, protection || new Set()) ?? new Map();
-      previousSnapshot = s.lastCharacterSnapshot;
-      previousOptions = s.options;
-      previousPresets = protection;
-    }
-    return held;
-  }
-  /** @param {string} id ID candidato. @returns {boolean} Bloqueio por preset ou falta de dados. */
-  function blocked(id) {
-    return !ready() || protection.has(id) || reserves().has(id) || !!window.RiftDiagnostics?.unsafe(id);
-  }
-
   /** @param {string} action Chave fixa. @param {object} payload Corpo validado.
    * @param {boolean} [manual] Ação confirmada no painel.
    * @param {number} [price] Custo previsto do nível.
@@ -87,7 +49,7 @@
       type,
       type + "_RESULT",
       { payload, id, seq: s.snapshotSeq, price, manual },
-      12000,
+      timing.workshop,
       epoch
     );
     if (
@@ -101,122 +63,15 @@
       throw Error(res.body?.message || res.error || "Ação indisponível. Atualize os dados.");
     return res.body;
   }
-  /** Carrega a proteção antes de qualquer consumo. @returns {Promise<void>} */
-  async function prepare() {
-    for (const [key, until] of editing) if (until <= Date.now()) editing.delete(key);
-    if (editing.size) throw Error("Presets alterados. Aguardando confirmação.");
-    if (ready() || preparing) {
-      window.RiftStreamContentMain?.avoided?.("PRESETS");
-      return preparing;
-    }
-    const task = loadPresets();
-    preparing = task;
-    try {
-      await task;
-    } finally {
-      if (task === preparing) preparing = null;
-    }
-  }
-  /** Confirma classe e geração antes de conceder autorização de consumo. */
-  async function loadPresets() {
-    protection = null;
-    const before = generation,
-      cls = s.lastCharacterSnapshot?.cls;
-    const ids = protectedIds(await request("PRESETS"));
-    if (before !== generation || cls !== s.lastCharacterSnapshot?.cls)
-      throw Error("Personagem ou presets alterados.");
-    protection = ids;
-    owner = cls;
-    validUntil = Date.now() + 60000;
-  }
-  /** @param {object} item Item do inventário. @param {boolean} [ignoreReservation] Evita consultar reservas recursivamente. @returns {boolean} Elegibilidade para reciclagem. */
-  function recyclable(item, ignoreReservation = false) {
-    return (
-      (ignoreReservation === true || !window.RiftDecisions?.reserved(s, item, "alchemy")) &&
-      safeDonor(item) &&
-      !blocked(item.id) &&
-      !selected(s.options, item.slot, item.rarity) &&
-      (!s.options?.recycleLevel ||
-        (Number.isFinite(item.itemLevel) && item.itemLevel <= s.options.recycleLevel)) &&
-      [0, 1, 2, 3, 4, 5, 6].includes(item.rarity) &&
-      (item.rarity === 5 ? 3 : item.rarity) <= Math.min(6, s.options?.recycleMax || 0) &&
-      s.options?.["recycle_" + item.slot] === true &&
-      !ctx.isItemUnavailable(item.id)
-    );
-  }
-  const tiers = [0, 1, 2, 3, 4, 6, 7, 8];
-  let cursor = 0,
-    nextRecycle = 0,
-    creating = true,
-    running = false;
-  /** @param {object} o Opções atuais. @param {string} slot Tipo. @param {number} rarity Raridade de saída.
-   * @returns {boolean} Combinação marcada para criação automática. */
-  function selected(o, slot, rarity) {
-    return (
-      o?.autoCraft === true &&
-      slots.includes(slot) &&
-      tiers.includes(rarity) &&
-      o["craft_" + slot] === true &&
-      o["craftTier_" + rarity] === true
-    );
-  }
-  /** @param {object} a Estado da alquimia. @param {number} rarity Raridade comum a todos os tipos.
-   * @returns {number} Saldo confirmado para a receita. */
-  function fragments(a, rarity) {
-    if (!Array.isArray(a?.fragments)) return 0;
-    return a.fragments.reduce(
-      (n, f) => (f?.rarity === rarity && Number.isSafeInteger(f.count) && f.count > 0 ? n + f.count : n),
-      0
-    );
-  }
-  /** @param {object} a Estado da alquimia. @param {number} rarity Raridade.
-   * @param {number} [reserve] Saldo mínimo por raridade. @returns {boolean} Receita liberada e pagável. */
-  function canCraft(a, rarity, reserve = 0) {
-    return (
-      a?.enabled === true &&
-      tiers.includes(rarity) &&
-      Number.isInteger(a.maxRarity) &&
-      rarity <= a.maxRarity &&
-      Number.isSafeInteger(a.fragNeed) &&
-      a.fragNeed > 0 &&
-      Number.isSafeInteger(reserve) &&
-      reserve >= 0 &&
-      fragments(a, rarity) >= a.fragNeed + reserve
-    );
-  }
-  /** @param {object} a Dados confirmados. @returns {object|null} Próxima combinação em rodízio. */
-  function recipe(a) {
-    const o = s.options;
-    const plans = [];
-    if (o?.craftMode === 1 && (!ready() || window.RiftDecisions?.forgePaused(s))) return null;
-    const count = tiers.length * slots.length;
-    for (let i = 0; i < count; i++) {
-      const index = (cursor + i) % count,
-        slot = slots[index % slots.length],
-        rarity = tiers[Math.floor(index / slots.length)];
-      if (
-        selected(o, slot, rarity) &&
-        !window.RiftDiagnostics?.blocked("CRAFT_EXECUTE", { payload: { slot, rarity } }) &&
-        canCraft(a, rarity, o.fragmentReserve ?? 0)
-      )
-        plans.push({ index, slot, rarity });
-    }
-    if (!window.RiftStock) return plans[0] || null;
-    return window.RiftStock.choose(s, plans, availableForForge, stalled);
-  }
   /** @param {object} a Estado de alquimia. @returns {boolean} Respeita nível, XP e reserva. */
   function canUpgrade(a) {
     return a?.enabled && a.level < a.maxLevel && a.xpReady && window.RiftPlan.canSpend(s, a.levelCost);
-  }
-  /** @param {object} a Estado atual. @returns {boolean} Evita ampliar permissões de versões anteriores. */
-  function allowRecycle(a) {
-    return s.options?.continuousRecycle === true || (!a.xpReady && a.level < a.maxLevel);
   }
   /** @returns {Promise<void>} Alterna operações em lotes curtos e revalida cada retorno antes de continuar. */
   async function automate() {
     const o = s.options,
       epoch = s.characterEpoch,
-      gen = generation;
+      gen = presets.generation;
     if (
       busy ||
       running ||
@@ -227,9 +82,9 @@
       return;
     running = true;
     const active = () =>
-      ctx.isEpochCurrent(epoch) && gen === generation && o === s.options && s.lastCharacterSnapshot;
+      ctx.isEpochCurrent(epoch) && gen === presets.generation && o === s.options && s.lastCharacterSnapshot;
     const continuous = o.autoCraft || o.continuousRecycle;
-    nextAlchemy = Date.now() + 30000;
+    nextAlchemy = Date.now() + timing.labInterval;
     try {
       if (o.recycle || o.craftMode === 1) await prepare();
       if (!active()) return;
@@ -303,17 +158,17 @@
             }
             stalled.delete(plan.slot + plan.rarity);
           }
-          cursor = plan.index + 1;
+          crafting.advance(plan.index + 1);
           creating = false;
         } else if (item) {
-          nextRecycle = Date.now() + 30000;
+          nextRecycle = Date.now() + timing.labInterval;
           res = await request("RECYCLE_EXECUTE", { itemIds: [item.id] });
           if (!res?.state || !active() || s.lastCharacterSnapshot.items.some((x) => x.id === item.id)) return;
           creating = true;
         } else {
           if (i === 0) {
             idleKey = key;
-            reevaluateAt = Date.now() + 90000;
+            reevaluateAt = Date.now() + timing.recycle;
           }
           return;
         }
@@ -376,7 +231,7 @@
           "RIFTSTREAM_REFRESH",
           "RIFTSTREAM_REFRESH_RESULT",
           {},
-          12000,
+          timing.workshop,
           epoch
         );
         if (!res.ok || !ctx.acceptSnapshot(res.body, epoch, res.seq, res.revision))
@@ -401,7 +256,7 @@
           epoch,
           metrics,
           gold: ch.gold,
-          protected: protection.size,
+          protected: presets.size,
           items: ch.items
             .filter((i) => slots.includes(i.slot) && !i.equipped)
             .map((i) => ({

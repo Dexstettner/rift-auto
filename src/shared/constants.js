@@ -1,3 +1,4 @@
+import { timing } from "./modules/policy.js";
 /**
  * @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos.
  * @module RiftStreamConstants
@@ -133,11 +134,11 @@
   const MAX_LOW_GEM_TIER = 3;
   const DEFAULT_MAX_FUSE_RARITY = 3;
   const REQUIRED_HIGH_GEM_COUNT = 4;
-  const BACKGROUND_POLL_INTERVAL_MS = 20000;
-  const MISSIONS_BACKGROUND_POLL_INTERVAL_MS = 10 * 60 * 1000;
-  const FOCUS_DEBOUNCE_MS = 300;
+  const BACKGROUND_POLL_INTERVAL_MS = timing.character;
+  const MISSIONS_BACKGROUND_POLL_INTERVAL_MS = timing.missions;
+  const FOCUS_DEBOUNCE_MS = timing.focus;
   // Safety-net TTL: normal release occurs on definitive response or inventory refresh.
-  const INFLIGHT_TTL_MS = 30000;
+  const INFLIGHT_TTL_MS = timing.reservation;
 
   /** Valores persistidos em comum entre a interface e o jogo. Mapas são copiados ao carregar. */
   const DEFAULT_SETTINGS = Object.freeze({

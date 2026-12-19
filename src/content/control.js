@@ -1,3 +1,4 @@
+import { timing, block } from "../shared/modules/policy.js";
 /** @fileoverview Limites de tentativas, observação de saldo e diagnóstico local sem dados de autenticação. */
 (() => {
   const api = globalThis.browser || globalThis.chrome;
@@ -21,7 +22,7 @@
       lab = null;
       statuses.clear();
     }
-    if (snapshot.gold === lastGold && now - at < 60000) return;
+    if (snapshot.gold === lastGold && now - at < timing.balance) return;
     at = now;
     lastGold = snapshot.gold;
     try {
@@ -156,17 +157,37 @@
       add("Sessão", "Bot ligado", !!s.masterEnabled, true, s.masterEnabled, "Bot desligado") ||
       add("Sessão", "Aba executora", !s.observer, true, !s.observer, "Aba em observação") ||
       add("Sessão", "Troca concluída", !s.switching, true, !s.switching, "Trocando personagem");
+    const actionByKey = {
+      forge: "autoFuse",
+      enhance: "autoEnhance",
+      stats: "autoStatLevelUp",
+      low: "autoGemCombine",
+      prism: "autoPrismaticGems",
+      supreme: "autoSupremeGems",
+      craft: "alchemy",
+      level: "alchemy",
+      recycle: "alchemy"
+    };
     const check = (key, label, on, inspect) => {
       const recent = statuses.get(key);
       const test = (...args) => add(label, ...args);
-      const active = recent && Date.now() - recent.at < 30000;
+      const active = recent && Date.now() - recent.at < timing.recent;
+      const evaluate = () => {
+        const action = actionByKey[key];
+        const code = action && window.RiftDecisions?.plan?.(s, ctx, action).code;
+        if (code === block.goal) return test("Meta atingida", true, false, false, "Meta atingida");
+        if (code === block.switching)
+          return test("Perfil carregado", false, true, false, "Aguardando perfil");
+        const detail = inspect(test);
+        return detail || (code && test("Plano · " + code, false, true, false, "Sem candidato elegível"));
+      };
       entries[label] =
         common ||
         test("Habilitada", !!on, true, on, "Desativada") ||
         test("Impedimento recente", !!active, false, !active, recent?.message) ||
         (!["missions", "duels"].includes(key) &&
           test("Personagem disponível", !!snap, true, snap, "Aguardando personagem")) ||
-        inspect(test) ||
+        evaluate() ||
         "Pronta para o próximo ciclo";
     };
     const presets = (t) => {

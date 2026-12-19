@@ -14,6 +14,12 @@ function collect(dir) {
   for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (entry.isDirectory()) continue;
     const name = entry.name;
+    if (
+      path.relative(dir, entry.parentPath).split(path.sep).includes("modules") &&
+      entry.isFile() &&
+      name.endsWith(".js")
+    )
+      continue;
     const file = path.join(entry.parentPath, name);
     if (
       !entry.isFile() ||
@@ -29,6 +35,29 @@ function collect(dir) {
   return files;
 }
 
+/** Compila as entradas ES em scripts clássicos independentes, sem carregamento remoto.
+ * @param {Map<string,string>} files Entradas públicas. @param {string} dest Pasta plana vazia. */
+function emit(files, dest) {
+  const entries = [];
+  for (const [name, file] of files) {
+    if (name.endsWith(".js") && /^import\s/m.test(fs.readFileSync(file, "utf8"))) entries.push(file);
+    else fs.copyFileSync(file, path.join(dest, name));
+  }
+  if (entries.length)
+    require("esbuild").buildSync({
+      absWorkingDir: path.dirname(source),
+      entryPoints: entries,
+      outdir: dest,
+      entryNames: "[name]",
+      bundle: true,
+      platform: "browser",
+      format: "iife",
+      target: "es2022",
+      charset: "utf8",
+      legalComments: "inline",
+      treeShaking: true
+    });
+}
 /** Monta uma cópia limpa em dist/extension e valida os arquivos que o navegador carregará.
  * @returns {{dir:string,files:string[],manifest:object}} Dados do pacote instalável. */
 function buildExtension() {
@@ -38,7 +67,7 @@ function buildExtension() {
   if (versions.length) throw Error(versions.join("\n"));
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(output, { recursive: true });
-  for (const [name, file] of files) fs.copyFileSync(file, path.join(output, name));
+  emit(files, output);
   const { errors, warnings } = validateManifest(output, manifest);
   for (const warning of warnings) console.warn(warning);
   if (errors.length) throw Error(errors.join("\n"));
@@ -48,4 +77,4 @@ if (require.main === module) {
   const { dir, files } = buildExtension();
   console.log("Manifesto universal válido. Extensão gerada em " + dir + " (" + files.length + " arquivos).");
 }
-module.exports = { collect, buildExtension };
+module.exports = { collect, emit, buildExtension };

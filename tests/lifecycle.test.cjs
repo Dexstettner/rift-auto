@@ -588,3 +588,29 @@ test("avisos não liberam roleta inesperada, chance inválida, resultado ausente
     assert.ok(d.blocked("TRIGGER_FUSE", plan));
   }
 });
+
+test("Chamadas concorrentes isolam respostas tardias após timeout com relógio simulado", async () => {
+  const { s, sent, request, advance, fire, timers } = fixture();
+  const first = request(),
+    second = request();
+  await tick();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].timeoutMs, 10000);
+  advance(10000);
+  fire(10000);
+  assert.equal((await first).outcomeUnknown, true);
+  await tick();
+  assert.equal(sent.length, 2);
+  const response = (index, gold) => ({
+    ...sent[index],
+    type: "RIFTSTREAM_REFRESH_RESULT",
+    ok: true,
+    status: 200,
+    body: { items: [], gold, cls: "archer" }
+  });
+  assert.equal(s.resolvePendingMessage(response(0, 99)), false);
+  advance(125);
+  assert.equal(s.resolvePendingMessage(response(1, 41)), true);
+  assert.equal((await second).body.gold, 41);
+  assert.equal(timers.size, 0);
+});

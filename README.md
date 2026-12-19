@@ -56,7 +56,7 @@ Em **Orçamento e estratégias**, use 1 para executar primeiro. Empates mantêm 
 
 As metas usam o estoque ou valor observado, inclusive itens que você já possui. O saldo de ouro interrompe apenas atributos ao atingir ou cruzar o limite. Use a reserva de ouro para impedir gastos antecipadamente. As conclusões ficam salvas por classe, perfil e valor. A sequência de falhas da forja vale na aba atual e inclui falhas protegidas.
 
-Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário**. A prévia usa o estoque atual e não executa ações. Os valores são estimativas. Não antecipa resultados de roletas, saldo acumulado, metas ou novos itens.
+Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário**. A prévia usa o estoque atual e não executa ações. Os valores são estimativas. A prévia sinaliza metas já atingidas sem gravá-las e considera o próximo atributo pagável. Não antecipa resultados de roletas, saldo acumulado ou novos itens.
 
 ## Perfis e backup
 
@@ -139,6 +139,8 @@ Use Node.js 24. Execute `npm ci --ignore-scripts` e `npm run build`. Carregue **
 | `src/assets` e `src/vendor` | Imagens e bibliotecas externas |
 | `scripts` e `tests` | Build, validação, publicação e testes |
 
-O build reúne os arquivos de `src/` em uma única pasta para manter a compatibilidade com o atualizador. Use nomes únicos e referencie os arquivos pelo nome final no manifesto e no HTML. A pasta `dist/extension` é recriada a cada build.
+O build usa esbuild para agrupar os módulos internos de cada pasta `modules/` nas entradas que os importam. O navegador recebe scripts clássicos em uma única pasta, compatível com o atualizador. Use nomes únicos e referencie os arquivos pelo nome final no manifesto e no HTML. A pasta `dist/extension` é recriada a cada build.
+
+O arquivo `src/shared/modules/policy.js` reúne o catálogo, os intervalos em milissegundos e os códigos de bloqueio. O comando `npm run check` valida a sintaxe e aplica `checkJs` aos módulos listados em `tsconfig.check.json`.
 
 Antes de publicar, rode `npm run lint`, `npm run check` e `npm test`.

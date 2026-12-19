@@ -1,3 +1,4 @@
+import { rules } from "../shared/modules/policy.js";
 /** @fileoverview Diagnóstico transitório da aba. Nunca guarda corpos, nomes, URLs ou IDs do jogo. */
 (() => {
   const C = window.RiftStreamConstants,
@@ -79,8 +80,8 @@
   function warnOnly(alert) {
     const options = window.RiftStreamContentState?.state?.options;
     return (
-      (alert.rule === "chance" && options?.warnOnlyChance === true) ||
-      (alert.rule === "cost" && options?.warnOnlyCost === true)
+      (alert.rule === rules.chance && options?.warnOnlyChance === true) ||
+      (alert.rule === rules.cost && options?.warnOnlyCost === true)
     );
   }
   /** @param {object} alert Mantém o histórico mesmo quando o bloqueio é dispensado. */
@@ -108,17 +109,17 @@
       paid = b?.goldSpent ?? b?.spentGold;
     const key = scope(op, x),
       reasons = [];
-    const add = (reason, rule = "contract", actual = null, wanted = null) => {
+    const add = (reason, rule = rules.contract, actual = null, wanted = null) => {
       const alert = { id, reason, scope: key, actual, wanted, rule };
       reasons.push(reason);
-      if (rule === "notice" || warnOnly(alert)) remember(alert);
+      if (rule === rules.notice || warnOnly(alert)) remember(alert);
       else holds.set(key + "|" + rule, alert);
     };
     if (forge && !roll && H.outcome(b) === "indeterminado") add("Resultado da forja ausente");
     else if (roll && (!unit(b?.chance) || typeof b?.success !== "boolean"))
       add("Roleta sem chance ou resultado válido");
     else if (roll && unit(x.estimatedChance) && Math.abs(x.estimatedChance - b.chance) > 0.0001)
-      add("Chance diferente da prevista", "chance", b.chance, x.estimatedChance);
+      add("Chance diferente da prevista", rules.chance, b.chance, x.estimatedChance);
     else if (forge && !roll && (b?.success === false || (unit(b?.chance) && b.chance < 1)))
       add("Roleta inesperada");
 
@@ -128,8 +129,8 @@
       paid !== expected &&
       !(op === "TRIGGER_STAT_UPGRADE" && x.payload?.amount !== 1)
     ) {
-      if (Number.isFinite(paid) && paid >= 0) add("Custo diferente do previsto", "cost", paid, expected);
-      else add("Custo informado inválido", "invalidCost");
+      if (Number.isFinite(paid) && paid >= 0) add("Custo diferente do previsto", rules.cost, paid, expected);
+      else add("Custo informado inválido", rules.invalidCost);
     }
     if (
       (op === "ENHANCE_PREVIEW" && !Number.isFinite(b?.gold)) ||
@@ -137,7 +138,7 @@
         (!Number.isFinite(b?.merges) || (b.merges > 0 && !Number.isFinite(b.cost)))) ||
       (op === "REFRESH" && !H.extractInventorySnapshot(b))
     )
-      add("Campos obrigatórios ausentes", "notice");
+      add("Campos obrigatórios ausentes", rules.notice);
     return reasons.join(" · ");
   }
   /** @param {object} row Linha de inspeção já reduzida a metadados. */

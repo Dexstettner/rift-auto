@@ -27,7 +27,7 @@ test("Backup portátil separa configurações de sessão e estatísticas", () =>
   assert.equal(JSON.stringify(P.unpack(JSON.parse(json))), JSON.stringify(d));
   for (const edit of [
     (x) => (x.schema = 2),
-    (x) => (x.version = "5.0.0"),
+    (x) => (x.version = "6.0.0"),
     (x) => (x.settings.masterEnabled = true),
     (x) => (x.settings.advanced.reserve = -1),
     (x) => (x.settings.duelClasses = ["unknown"]),
@@ -163,4 +163,13 @@ test("preferências de divergência são opcionais, booleanas e preservadas no b
   assert.equal(result.settings.advanced.warnOnlyCost, false);
   assert.throws(() => P.snapshot({ advanced: { warnOnlyChance: 1 } }));
   assert.equal(P.snapshot({}).settings.advanced.warnOnlyCost, undefined);
+});
+
+test("Importa backups 4.x e 5.x com escala e exceções de diagnóstico", () => {
+  const data = P.snapshot({ advanced: { warnOnlyCost: true, warnOnlyChance: true }, settingsScale: 110 });
+  for (const version of ["4.8.1", "5.0.0"]) {
+    const raw = JSON.parse(JSON.stringify(P.pack(data)));
+    raw.version = version;
+    assert.equal(JSON.stringify(P.unpack(raw)), JSON.stringify(data));
+  }
 });

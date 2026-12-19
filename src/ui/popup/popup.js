@@ -1,3 +1,4 @@
+import { actions, flags as switches } from "../../shared/modules/policy.js";
 /** @fileoverview Resumo local da sessão, interruptor geral e acesso às configurações. */
 (async () => {
   const api = globalThis.browser || chrome;
@@ -5,14 +6,7 @@
   const master = el("master"),
     error = el("error");
   const current = globalThis.RiftUpdates.installed(api.runtime.getManifest());
-  const flags = {
-    autoFuse: "Forja",
-    autoEnhance: "Aprimoramento",
-    autoGemCombine: "Gemas baixas",
-    autoSupremeGems: "Supremas",
-    autoPrismaticGems: "Prismáticas",
-    autoStatLevelUp: "Atributos"
-  };
+  const flags = Object.fromEntries(switches.map((k) => [k, actions[k]]));
   const keys = [...Object.keys(flags), "advanced", "masterEnabled", "riftUpdates"];
   let state = {},
     started = 0;

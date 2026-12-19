@@ -1,3 +1,4 @@
+import { timing } from "../shared/modules/policy.js";
 /**
  * @fileoverview Agrupamento de equipamentos elegíveis e montagem de lotes para fusão automática.
  * @module RiftStreamFusion
@@ -10,7 +11,8 @@
    * @param {number} status Código HTTP da resposta.
    */
   function noteRejection(batch, status) {
-    if ([400, 422].includes(status)) retryAfter.set(batch.slot + "::" + batch.rarity, Date.now() + 300000);
+    if ([400, 422].includes(status))
+      retryAfter.set(batch.slot + "::" + batch.rarity, Date.now() + timing.retryCap);
   }
 
   const { EQUIPMENT_SLOTS } = window.RiftStreamConstants;
@@ -207,7 +209,7 @@
                 protectedForge: batch.protectedForge,
                 payload: { itemIds, scrollItemId }
               },
-              15000
+              timing.transport
             );
           }
         );
