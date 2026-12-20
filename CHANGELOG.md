@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.17
+
+Onda 3 · Integração entre contextos
+
+- Nove testes de integração com scripts compilados, duas janelas de configurações, background, conteúdo e página simulada.
+- Verificação de conflitos de edição, recuperação após erro de gravação, restrições de origem, desligamento, DEBUG, expiração da sessão e reenvio de métricas.
+- Novo comando `npm run test:integration`. A suíte completa já inclui esses testes.
+- Sem mudanças na lógica de automação, nas preferências armazenadas ou nas permissões.
+
 # Rift Auto 5.2.0-beta.16
 
 Onda 3 · Contratos e cobertura

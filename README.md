@@ -236,6 +236,12 @@ O arquivo `src/shared/modules/policy.js` reúne o catálogo, os intervalos em mi
 
 Antes de publicar, rode `npm run lint`, `npm run validate:manifest`, `npm run check` e `npm run test:coverage`.
 
+### Integração entre contextos
+
+Use `npm run test:integration` para compilar e executar apenas os testes de comunicação. Os comandos `npm test` e `npm run test:coverage` também os executam.
+
+A suíte carrega os scripts distribuídos em contextos Node separados. Dois painéis compartilham armazenamento com o background e a aba simulada. A página recebe cópias das mensagens do conteúdo. Os testes usam IndexedDB em memória e respostas HTTP locais, sem login ou chamadas ao jogo. A simulação cobre callbacks do Chrome na leitura de preferências e Promises. O ciclo de vida do navegador e a interface ainda exigem validação em navegador real.
+
 ### Cobertura dos contratos
 
 Use a versão atual do Node 24 com suporte a `--test-coverage-include-all`. O comando `npm run test:coverage` compila a extensão e roda a suíte completa. A cobertura é agregada apenas para os arquivos explícitos de `include` em `tsconfig.check.json`, inclusive fontes nunca carregadas. O mínimo é 95% para linhas e funções e 85% para ramificações. A pipeline falha ao ficar abaixo de qualquer limite.

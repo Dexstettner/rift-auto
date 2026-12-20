@@ -1151,7 +1151,14 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Exercitar os contratos diretamente, inclusive com dados de sessão ausentes ou inválidos.
 - [ ] Expandir gradualmente o conjunto verificado e acompanhar a cobertura dos demais contextos.
 
-**Próxima etapa** · Beta.17 com testes de integração entre contextos da extensão.
+#### 5.2.0-beta.17 · Integração entre contextos
+
+- [x] Conectar os scripts compilados do painel, background, conteúdo e página em ambientes isolados.
+- [x] Verificar edições concorrentes, falha de persistência, mensagens restritas e sincronização de estado.
+- [x] Validar a suspensão por HTTP 401 e a entrega de métricas sem duplicação após perda da confirmação.
+- [ ] Conferir em navegadores reais a reinicialização do serviço e o descarte de abas.
+
+**Próxima etapa** · Beta.18 com testes visuais automatizados em Playwright.
 
 #### Experiência do usuário
 
@@ -1167,7 +1174,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 #### Engenharia e manutenção
 
 - [x] Ampliar contratos tipados e cobertura mensurável.
-- [ ] Testar integração entre contextos.
+- [x] Testar integração entre contextos.
 - [ ] Automatizar testes visuais com Playwright.
 - [ ] Incorporar testes de acessibilidade.
 - [ ] Validar migrações de perfis na pipeline.
