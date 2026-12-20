@@ -236,6 +236,20 @@ O arquivo `src/shared/modules/policy.js` reúne o catálogo, os intervalos em mi
 
 Antes de publicar, rode `npm run lint`, `npm run validate:manifest`, `npm run check` e `npm run test:coverage`.
 
+### Testes visuais
+
+Com Node 24 e as dependências instaladas, execute no CMD:
+
+```cmd
+npx playwright install --only-shell chromium && npm run test:visual
+```
+
+O Playwright abre os arquivos compilados no Chromium com APIs da extensão simuladas e bloqueia tráfego HTTP. Use a variável opcional `RIFT_CHROMIUM_PATH` para apontar para um executável Chromium local compatível. Os testes funcionais continuam independentes da instalação do navegador.
+
+A matriz cobre 14 seções em dez configurações e o popup. Verifica escalas internas de 90%, 100%, 110%, 125% e 130%, janelas estreitas e duas simulações de DPI. A tolerância de alinhamento é de um pixel CSS. Em 110%, compara a imagem da marca e do estado de salvamento entre abas na mesma execução. Também verifica a restauração da escala após falha de gravação.
+
+Consulte `dist/visual/resultados.json` e os PNGs. Os workflows de CI e publicação retêm essas evidências por sete dias. O teste não substitui comparação visual com versões anteriores, DPI nativo do Windows ou validação com a extensão instalada.
+
 ### Integração entre contextos
 
 Use `npm run test:integration` para compilar e executar apenas os testes de comunicação. Os comandos `npm test` e `npm run test:coverage` também os executam.

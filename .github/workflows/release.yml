@@ -27,6 +27,18 @@ jobs:
           npm run validate:manifest
           npm run check
           npm run test:coverage
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Conferir painel e popup
+        run: npm run test:visual
+      - name: Guardar evidências visuais
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/visual/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Conferir versão e preparar ZIP
         run: node scripts/release.cjs "$GITHUB_REF_NAME"
       - name: Publicar release com notas e SHA-256

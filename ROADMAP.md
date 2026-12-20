@@ -909,7 +909,15 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Estado inicial:** todas as entregas abaixo estão propostas. Registrar a versão efetivamente publicada, a evidência dos testes e eventuais pendências no fechamento de cada onda.
+**Progresso na beta.18** · 58 de 85 itens consolidados concluídos (68,2%). Faltam 13 objetivos e 14 critérios de aceite.
+
+| Onda | Objetivos | Aceite | Total |
+|---|---:|---:|---:|
+| 1 · Estabilidade e compatibilidade | 20/25 | 3/6 | 23/31 |
+| 2 · Perfis e resiliência | 24/24 | 0/7 | 24/31 |
+| 3 · Interface, desempenho e entrega | 11/19 | 0/4 | 11/23 |
+
+Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
 
 ### Política de publicação
 
@@ -987,7 +995,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [x] Cancelar reservas financeiras comprovadamente não enviadas.
 - [x] Tratar operações incertas e exigir nova leitura.
 - [x] Rever o fallback de 30 minutos de AFK.
-- [ ] Mostrar falhas de persistência e restaurar o valor confirmado.
+- [x] Mostrar falhas de persistência e restaurar o valor confirmado. Verificado no controle de escala da beta.18.
 
 #### Arquitetura e segurança
 
@@ -1017,7 +1025,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Nenhum POST incerto repetido automaticamente.
 - [ ] Backups atuais continuam legíveis e divergências são explicadas.
 - [ ] Atualização validada a partir da 5.1.0.
-- [ ] Todos os testes existentes e as novas regressões passam.
+- [x] Todos os testes existentes e as novas regressões passam na suíte local da beta.18.
 
 ### Onda 2 · Perfis V2 e resiliência
 
@@ -1158,7 +1166,13 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Validar a suspensão por HTTP 401 e a entrega de métricas sem duplicação após perda da confirmação.
 - [ ] Conferir em navegadores reais a reinicialização do serviço e o descarte de abas.
 
-**Próxima etapa** · Beta.18 com testes visuais automatizados em Playwright.
+#### 5.2.0-beta.18 · Regressões visuais
+
+- [x] Verificar as 14 abas, o popup, o alinhamento dos títulos e cartões, o foco ao acessar a seção e a restauração da escala após erro.
+- [x] Integrar Playwright à CI e à publicação com evidências em PNG e JSON.
+- [ ] Repetir a matriz com a extensão instalada, incluindo Firefox, Opera GX e DPI nativo do Windows.
+
+**Próxima etapa** · Beta.19 com testes automatizados de acessibilidade.
 
 #### Experiência do usuário
 
@@ -1175,7 +1189,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 
 - [x] Ampliar contratos tipados e cobertura mensurável.
 - [x] Testar integração entre contextos.
-- [ ] Automatizar testes visuais com Playwright.
+- [x] Automatizar testes visuais com Playwright.
 - [ ] Incorporar testes de acessibilidade.
 - [ ] Validar migrações de perfis na pipeline.
 - [ ] Testar atualização entre versões e manifesto universal.

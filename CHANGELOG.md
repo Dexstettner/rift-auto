@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.18
+
+Onda 3 · Testes visuais
+
+- Playwright verifica 140 combinações de aba e tela, além do popup.
+- Testes de alinhamento, escala, navegação por teclado e recuperação após falha de gravação.
+- A CI e a publicação executam a suíte visual e guardam evidências por sete dias.
+- Playwright é uma dependência de desenvolvimento. As permissões e as automações permanecem iguais às da beta.17.
+
 # Rift Auto 5.2.0-beta.17
 
 Onda 3 · Integração entre contextos
