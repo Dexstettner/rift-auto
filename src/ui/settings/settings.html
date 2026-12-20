@@ -166,7 +166,23 @@
               A troca automática usa a classe confirmada na aba principal. As alterações feitas em um perfil
               de classe ativo são mantidas. Classes sem vínculo usam as preferências gerais.
             </p>
+            <p>
+              Favoritos aparecem primeiro. A proteção bloqueia alterações, substituição e exclusão, inclusive
+              pelo salvamento automático. O perfil continua disponível para uso e duplicação.
+            </p>
             <div id="modelList"></div>
+          </div>
+          <div class="card">
+            <h3>Histórico de perfis</h3>
+            <p id="journalStatus" role="status"></p>
+            <div class="profileButtons">
+              <label>Revisão anterior<select id="profileVersions"></select></label>
+              <button type="button" id="restoreVersion" disabled>Revisar restauração</button>
+            </div>
+            <p>
+              A restauração mantém o vínculo atual. Perfis excluídos voltam como modelos manuais. Confira a
+              prévia antes de confirmar.
+            </p>
           </div>
           <div class="card">
             <h3>Importar e exportar</h3>

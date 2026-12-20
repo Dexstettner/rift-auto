@@ -66,6 +66,12 @@ Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário*
 
 ## Perfis e backup
 
+Em **Perfis e backup**, use **Favoritar** para colocar um perfil no início da lista. **Proteger** bloqueia edição, renomeação, desvinculação, exclusão e substituição por importação. Enquanto o modelo protegido estiver ativo, desproteja-o antes de mudar suas opções. Escala e DEBUG continuam globais. A proteção evita alterações acidentais e não exige senha.
+
+**Renomear** mantém a classe, as metas e a sequência de perdas da sessão. Para desfazer uma edição, escolha uma versão em **Histórico de perfis**, clique em **Revisar restauração** e confirme as diferenças. A confirmação desliga o bot. Um perfil excluído retorna como manual, com o mesmo identificador. Se o nome já estiver ocupado, renomeie o outro modelo primeiro.
+
+O histórico fica neste navegador, fora do JSON. O limite é de 30 revisões por perfil em 30 dias, com até 1.200 registros no total. Edições rápidas em cinco segundos compartilham uma revisão. Exclusões ficam disponíveis por até sete dias. Sem a API IndexedDB, o histórico local guarda até 30 revisões no total. Se o banco estiver presente e a transação falhar, a gravação é interrompida.
+
 Ao abrir as configurações na beta.5, os modelos antigos recebem identificadores únicos. Em **Revisar cópia anterior à migração**, é possível recuperar as preferências anteriores. A restauração mantém o formato atual.
 
 Use **Duplicar** para criar uma cópia manual independente. **Exportar** na linha do perfil gera um JSON sem vínculo de classe, escala ou DEBUG. Em **Importar JSON**, nomes repetidos ganham um sufixo, sem substituir o modelo existente.

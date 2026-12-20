@@ -1,4 +1,5 @@
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
+import { prepareProfiles } from "./modules/profile-write.js";
 import { transactIntent } from "./modules/intents.js";
 import { createPreferenceWriter } from "./modules/preference-writer.js";
 (() => {
@@ -14,7 +15,9 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
   api.alarms.onAlarm.addListener((a) => {
     if (a.name === "rift-expire") cleanup();
   });
-  const writePreferences = createPreferenceWriter(api.storage?.local);
+  const writePreferences = createPreferenceWriter(api.storage?.local, (patch, revision) =>
+    prepareProfiles(api.storage.local, patch, revision)
+  );
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg?.channel === "rift-preferences" && sender.id === api.runtime.id) {
       const settings = sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html");
@@ -23,11 +26,11 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
         !settings &&
         msg.patch &&
         typeof msg.patch === "object" &&
-        ("riftMigrationBackup" in msg.patch || "riftImportBackup" in msg.patch)
+        ("riftUnlockId" in msg.patch || "riftMigrationBackup" in msg.patch || "riftImportBackup" in msg.patch)
       )
         return;
       if (!settings && !(game && msg.patch?.riftProfiles && !("masterEnabled" in msg.patch))) return;
-      writePreferences(msg).then(reply, () => reply({ ok: false }));
+      writePreferences(msg).then(reply, (e) => reply({ ok: false, locked: e?.message === "PROFILE_LOCKED" }));
       return true;
     }
     if (

@@ -11,6 +11,8 @@ export function newId() {
 export function profileFormat({ check, shape, validate, validateBook, consistent, defaults }) {
   const { debug, settingsScale, ...fields } = defaults;
   const globalFields = { debug, settingsScale };
+  const markers = (i) =>
+    Object.fromEntries(["locked", "favorite"].filter((k) => Object.hasOwn(i, k)).map((k) => [k, i[k]]));
   const strip = (settings) => Object.fromEntries(Object.keys(fields).map((k) => [k, settings[k]]));
   /** @param {object} state Preferências efetivas. @returns {object} Cópia isolada e identificada. */
   function identify(state) {
@@ -32,7 +34,12 @@ export function profileFormat({ check, shape, validate, validateBook, consistent
       exportedAt: new Date().toISOString(),
       global: { debug: settings.debug, settingsScale: settings.settingsScale },
       baseSettings: strip(book.base ?? settings),
-      profiles: book.items.map((i) => ({ id: i.id, name: i.name, settings: strip(i.settings) })),
+      profiles: book.items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        settings: strip(i.settings),
+        ...markers(i)
+      })),
       bindings: book.items
         .filter((i) => i.cls)
         .map((i) => ({ profileId: i.id, value: i.cls, scope: "class" })),
@@ -75,9 +82,9 @@ export function profileFormat({ check, shape, validate, validateBook, consistent
     };
     const base = expand(raw.baseSettings);
     const items = raw.profiles.map((p) => {
-      shape(p, { id: 1, name: 1, settings: 1 });
+      shape(p, { id: 1, name: 1, settings: 1, ...markers(p) });
       check(validUUID(p.id), "UUID do perfil");
-      return { id: p.id, name: p.name, cls: "", settings: expand(p.settings) };
+      return { id: p.id, name: p.name, cls: "", settings: expand(p.settings), ...markers(p) };
     });
     for (const b of raw.bindings) {
       shape(b, { profileId: 1, value: 1, scope: 1 });
@@ -122,5 +129,31 @@ export function profileFormat({ check, shape, validate, validateBook, consistent
     validateBook(next.book);
     return next;
   }
-  return { identify, exportV2, decodeV2, single, appendModel };
+  /** @param {object} state Leitura anterior. @param {object} saved Revisão confirmada.
+   * @returns {object} Prévia de recuperação, com vínculo atual ou manual para excluídos. */
+  function restoreVersion(state, saved) {
+    const next = identify(state);
+    const item = globalThis.structuredClone(saved);
+    const index = next.book.items.findIndex((i) => i.id === item.id);
+    const current = next.book.items[index];
+    if (current?.locked) throw Error("Desproteja o perfil antes de restaurar.");
+    if (next.book.items.some((i) => i.id !== item.id && i.name.toLowerCase() === item.name.toLowerCase()))
+      throw Error("Já existe outro perfil com o nome anterior. Renomeie-o antes de recuperar.");
+    item.settings.debug = state.settings.debug;
+    item.settings.settingsScale = state.settings.settingsScale;
+    item.cls = current?.cls ?? "";
+    if (current) {
+      if (current.name === next.book.active) {
+        next.book.active = item.name;
+        next.settings = item.settings;
+      }
+      next.book.items[index] = item;
+    } else {
+      item.scope ??= item.name;
+      next.book.items.push(item);
+    }
+    validateBook(next.book);
+    return next;
+  }
+  return { identify, exportV2, decodeV2, single, appendModel, restoreVersion };
 }

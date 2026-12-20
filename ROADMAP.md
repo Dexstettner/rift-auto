@@ -1029,24 +1029,32 @@ Ao abrir as configurações, a extensão valida os modelos existentes e grava os
 
 A suíte de perfis cobre concorrência, falha de gravação, importação e restauração simuladas. Ainda é preciso validar o fluxo em navegadores reais, com uma instalação da beta.4 e seus backups. As pendências da Onda 1 continuam válidas.
 
-**Próxima etapa** · Repositório transacional em IndexedDB, histórico e recuperação de revisões. Migrar referências de metas e sequências antes de liberar renomeação.
+#### 5.2.0-beta.6 · Histórico e proteção dos perfis
+
+O escritor serial prepara as revisões e o conjunto de modelos em uma transação IndexedDB. A gravação local publica a chave confirmada, o índice e a projeção de execução juntos. Uma falha local deixa a revisão preparada invisível. A próxima gravação remove registros órfãos. Entradas vencidas deixam de ser restauráveis no prazo e a limpeza física ocorre nas gravações seguintes.
+
+Modelos anteriores preservam a chave histórica de metas e perdas após renomeação. Novos modelos usam uma referência derivada do UUID. A proteção também cobre o salvamento automático. A recuperação de exclusão não toma o vínculo de classe de outro modelo.
+
+Testes em Node 24 usam IndexedDB simulado. Validar atualização e reinício nos navegadores reais, troca de classe com perfil protegido e uso prolongado. O histórico é local e não integra o backup portátil.
+
+**Próxima etapa** · Editor independente da execução e comparação de perfis por identificador.
 
 #### Perfis V2
 
 - [x] Definir schema 2 e identificadores UUID.
 - [x] Migrar automaticamente o legado, com cópia recuperável.
-- [ ] Implementar repositório transacional IndexedDB.
-- [ ] Manter histórico de revisões e desfazer.
+- [x] Implementar repositório transacional IndexedDB.
+- [x] Manter histórico de revisões e desfazer.
 - [x] Duplicar como cópia manual independente.
-- [ ] Renomear sem perder referências.
-- [ ] Favoritar e proteger perfis contra edição.
+- [x] Renomear sem perder referências.
+- [x] Favoritar e proteger perfis contra edição.
 - [ ] Criar editor independente da execução e comparação entre modelos.
 - [x] Exportar perfis individuais.
 - [ ] Importar com mesclagem e resolução de conflitos.
 - [ ] Implementar perfis temporários.
 - [ ] Separar preferências globais e ativação local.
 - [x] Salvar backup antes da importação.
-- [ ] Preservar referências de metas e permitir recuperar exclusões.
+- [x] Preservar referências de metas e permitir recuperar exclusões.
 
 #### Execução prolongada
 

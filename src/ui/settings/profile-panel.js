@@ -1,3 +1,4 @@
+import { previous, retained, available } from "../../shared/modules/profile-journal.js";
 /** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
 (() => {
   const P = window.RiftProfiles,
@@ -120,7 +121,7 @@
   function review(before, next, title, backup = false) {
     P.validate(next.settings);
     P.validateBook(next.book);
-    const lines = diff(before, next);
+    const lines = diff(before, next).filter(([path]) => !/^book · items · [0-9]+ · scope$/.test(path));
     if (!lines.length) {
       cancel();
       text("As configurações já são iguais.");
@@ -151,6 +152,8 @@
                 settingsScale: "Escala da página",
                 autoStatLevelUp: "Evolução de atributos",
                 name: "Nome",
+                favorite: "Favorito",
+                locked: "Protegido",
                 cls: "Classe",
                 settings: "Configuração",
                 book: "Perfis",
@@ -202,6 +205,7 @@
     const item = data.book.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
     if (data.book.items.some((i) => cls && i.cls === cls && i !== item))
       throw Error("Já existe um perfil vinculado a essa classe. Remova o vínculo antes de continuar.");
+    if (item?.locked) throw Error("Desproteja o perfil antes de substituí-lo.");
     if (item && data.book.active === item.name && item.cls !== cls)
       throw Error("Desvincule o perfil ativo antes de mudar a classe.");
     if (item && !confirm("Substituir o perfil " + item.name + " pelas preferências atuais?")) return;
@@ -227,7 +231,10 @@
     const box = node("div", "");
     box.className = "modelLine";
     const label = node("div", "");
-    label.append(node("strong", item.name), node("small", P.classes[item.cls] || "Manual"));
+    label.append(
+      node("strong", (item.favorite ? "★ " : "") + item.name),
+      node("small", (P.classes[item.cls] || "Manual") + (item.locked ? " · Protegido" : ""))
+    );
     box.append(
       label,
       button("Aplicar", async () => {
@@ -268,6 +275,36 @@
         download("perfil", P.single(selected));
       })
     );
+    const toggle = async (key) => {
+      const { live, selected } = await selectedModel();
+      selected[key] = !selected[key];
+      await store.commit(
+        {
+          riftProfiles: live.book,
+          ...(key === "locked" && !selected.locked ? { riftUnlockId: item.id } : {})
+        },
+        live.revision
+      );
+      text("Perfil atualizado · " + item.name);
+    };
+    box.append(
+      button(item.favorite ? "Desfavoritar" : "Favoritar", () => toggle("favorite")),
+      button(item.locked ? "Desproteger" : "Proteger", () => toggle("locked"))
+    );
+    if (item.locked) return box;
+    box.append(
+      button("Renomear", async () => {
+        const name = window.prompt("Novo nome do perfil", item.name)?.trim();
+        if (name === undefined || name === item.name) return;
+        if (!P.validName(name)) throw Error("Informe um nome de até 48 caracteres.");
+        const { live, selected } = await selectedModel();
+        if (live.book.active === selected.name) live.book.active = name;
+        selected.name = name;
+        P.validateBook(live.book);
+        await store.commit({ riftProfiles: live.book }, live.revision);
+        text("Perfil renomeado · " + name);
+      })
+    );
     for (const action of item.cls ? ["Desvincular", "Excluir"] : ["Excluir"])
       box.append(
         button(action, async () => {
@@ -291,6 +328,44 @@
       );
     return box;
   }
+  let journalRun = 0;
+  /** Carrega somente o índice confirmado. Os valores da revisão são lidos sob demanda. */
+  async function renderHistory() {
+    const run = ++journalRun;
+    try {
+      const { riftProfileJournal } = await store.get({ riftProfileJournal: { entries: [] } });
+      if (run !== journalRun) return;
+      const list = el("profileVersions"),
+        selected = list.value;
+      const entries = riftProfileJournal.entries.filter((e) => retained(e));
+      list.replaceChildren(
+        ...entries.map(
+          (e) => new Option(e.name + " · " + e.kind + " · " + new Date(e.at).toLocaleString("pt-BR"), e.key)
+        )
+      );
+      if (entries.some((e) => e.key === selected)) list.value = selected;
+      list.disabled = el("restoreVersion").disabled = !entries.length;
+      el("journalStatus").textContent =
+        (entries.length ? "" : "Nenhuma revisão disponível. ") +
+        (available()
+          ? "Até 30 revisões por perfil por 30 dias."
+          : "Sem IndexedDB. Até 30 revisões locais no total.") +
+        " Exclusões podem ser recuperadas por 7 dias.";
+    } catch {
+      el("journalStatus").textContent = "Não foi possível consultar o histórico.";
+    }
+  }
+  bind(el("restoreVersion"), async () => {
+    const key = el("profileVersions").value;
+    const live = await read();
+    const { riftProfileJournal } = await store.get({ riftProfileJournal: { entries: [] } });
+    const entry = riftProfileJournal.entries.find((e) => e.key === key);
+    if (!entry) throw Error("Revisão indisponível. Selecione outra versão.");
+    if (!live.book.items.some((i) => i.id === entry.id) && entry.kind !== "Exclusão")
+      throw Error("Recupere primeiro a revisão de exclusão desse perfil.");
+    const saved = await previous(entry);
+    review(live, P.restoreVersion(live, saved), "Recuperar " + entry.name);
+  });
   bind(el("exportPrefs"), async () => download("preferencias", P.exportV2(await read())));
   bind(el("exportStats"), async () => {
     const rows = await window.RiftHistory.transact("read", undefined, undefined, 168);
@@ -456,7 +531,9 @@
           : "Em uso · " + (book.active || "Configuração geral")) +
         (m?.cls && P.classes[m.cls] ? " · " + P.classes[m.cls] : "");
       if (!same(renderedItems, book.items)) {
-        el("modelList").replaceChildren(...book.items.map(model));
+        el("modelList").replaceChildren(
+          ...[...book.items].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).map(model)
+        );
         renderedItems = book.items;
       }
       warnings(settings, m);
@@ -465,10 +542,12 @@
     }
   }
   window.RiftStreamStorage.onChanged((changes) => {
+    if (changes.riftProfileJournal) void renderHistory();
     const keys = Object.keys(changes);
     if (keys.some((k) => Object.hasOwn(backupKeys, k))) void refreshBackups();
     if (keys.some((k) => Object.hasOwn(P.keys, k) || k === "riftMonitor")) void render();
   });
+  void renderHistory();
   void refreshBackups();
   void render();
 })();

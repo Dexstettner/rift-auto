@@ -33,6 +33,10 @@
   /** @param {object} patch Alterações da mesma leitura. @param {number} revision Revisão observada. */
   async function commit(patch, revision) {
     const result = await api.runtime.sendMessage({ channel: "rift-preferences", patch, revision });
+    if (result?.locked)
+      throw Object.assign(Error("Perfil protegido. Desproteja em Perfis e backup antes de editar."), {
+        locked: true
+      });
     if (result?.conflict) throw conflict();
     if (!result?.ok) throw Error("Não foi possível confirmar a gravação local.");
   }
@@ -60,7 +64,9 @@
   /** @param {Error} error Falha que exige revisão do usuário. */
   function report(error) {
     window.alert(
-      error.conflict ? error.message : "Falha ao salvar. Verifique as configurações antes de continuar."
+      error.conflict || error.locked
+        ? error.message
+        : "Falha ao salvar. Verifique as configurações antes de continuar."
     );
   }
   window.RiftStreamStorage = Object.freeze({

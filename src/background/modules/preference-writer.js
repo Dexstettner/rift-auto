@@ -27,6 +27,7 @@ const keys = new Set([
   "duelClasses",
   "duelStrategy",
   "riftProfiles",
+  "riftUnlockId",
   "riftMigrationBackup",
   "riftImportBackup",
   "masterEnabled"
@@ -34,8 +35,9 @@ const keys = new Set([
 /** @typedef {{patch: Record<string,unknown>,revision:number}} Change */
 /** @typedef {{get:(defaults:{riftPrefRevision:number})=>Promise<{riftPrefRevision:number}>,set:(values:object)=>Promise<unknown>}} LocalStorageArea */
 /** @param {LocalStorageArea} local Área local.
+ * @param {(patch: Record<string,unknown>, revision:number)=>Promise<object>} [prepare] Prepara revisões antes da publicação.
  * @returns {(change: Change)=>Promise<{ok:boolean, conflict?:boolean}>} Transação serial por instalação. */
-export function createPreferenceWriter(local) {
+export function createPreferenceWriter(local, prepare) {
   let queue = Promise.resolve();
   return ({ patch, revision }) => {
     const run = queue.then(async () => {
@@ -52,7 +54,8 @@ export function createPreferenceWriter(local) {
         return { ok: false };
       const current = await local.get({ riftPrefRevision: 0 });
       if (current.riftPrefRevision !== revision) return { ok: false, conflict: true };
-      await local.set({ ...patch, riftPrefRevision: revision + 1 });
+      const values = prepare ? await prepare(patch, revision + 1) : patch;
+      await local.set({ ...values, riftPrefRevision: revision + 1 });
       return { ok: true };
     });
     queue = run.then(

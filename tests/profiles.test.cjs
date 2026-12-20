@@ -475,3 +475,115 @@ test("painel migra, revisa importação sem gravar e restaura a cópia anterior"
   assert.equal(db.advanced.reserve, 620);
   assert.equal(db.riftProfiles.active, "Farm");
 });
+
+const { prepareProfiles } = require("../src/background/modules/profile-write.js");
+const { createPreferenceWriter } = require("../src/background/modules/preference-writer.js");
+const { previous, retained, stage } = require("../src/shared/modules/profile-journal.js");
+const { forgeScope, losses, profileScope } = require("../src/shared/modules/forge-session.js");
+/** @param {object} t Contexto do teste. @returns {object} Escritor real com armazenamento isolado. */
+function repository(t) {
+  const { IDBFactory } = require("fake-indexeddb");
+  const old = globalThis.indexedDB;
+  globalThis.indexedDB = new IDBFactory();
+  t.after(() => {
+    globalThis.indexedDB = old;
+  });
+  const start = V2.identify(legacyFarm());
+  const db = { ...start.settings, riftProfiles: start.book, riftPrefRevision: 0 };
+  const local = {
+    get: async (fields) =>
+      structuredClone(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, db[k] ?? v]))),
+    set: async (patch) => Object.assign(db, structuredClone(patch))
+  };
+  const writer = createPreferenceWriter(local, (patch, revision) => prepareProfiles(local, patch, revision));
+  const save = (patch) => writer({ patch, revision: db.riftPrefRevision });
+  return { db, local, save, book: () => structuredClone(db.riftProfiles) };
+}
+test("IndexedDB agrupa edições rápidas e recupera a configuração efetiva sem reativar o bot", async (t) => {
+  const { save, db } = repository(t);
+  await save({ advanced: { reserve: 710 } });
+  await save({ advanced: { reserve: 820 } });
+  assert.equal(db.riftProfileJournal.entries.length, 1);
+  const entry = db.riftProfileJournal.entries[0];
+  assert.equal(entry.item, undefined);
+  const prior = await previous(entry);
+  assert.equal(prior.settings.advanced.reserve, 620);
+  const next = V2.restoreVersion(V2.snapshot(db), prior);
+  await save({ ...next.settings, riftProfiles: next.book, masterEnabled: false });
+  assert.equal(db.masterEnabled, false);
+  assert.equal(db.advanced.reserve, 620);
+  assert.equal((await previous(db.riftProfileJournal.entries[0])).settings.advanced.reserve, 820);
+});
+test("renomear preserva metas, sequência, vínculo e identidade mesmo reutilizando o nome anterior", async (t) => {
+  const { save, book, db } = repository(t);
+  const s = { profileBook: book(), lastCharacterSnapshot: { cls: "warrior", id: "x" } };
+  s.forgeStreaks = { [forgeScope(s)]: 3 };
+  const renamed = book();
+  renamed.items[0].name = renamed.active = "Novo";
+  await save({ riftProfiles: renamed });
+  s.profileBook = book();
+  assert.equal(profileScope(s.profileBook), "Farm");
+  assert.equal(losses(s), 3);
+  const next = V2.appendModel(V2.snapshot(db), { ...V2.single(renamed.items[0]), name: "Farm" });
+  await save({ riftProfiles: next.book });
+  assert.notEqual(book().items[1].scope, "Farm");
+  assert.equal(book().items[0].cls, "warrior");
+});
+test("perfil protegido bloqueia autosave, exclusão e troca por backup, mas permite globais e desvinculação após desbloqueio", async (t) => {
+  const { save, book, db } = repository(t);
+  const locked = book();
+  locked.items[0].locked = locked.items[0].favorite = true;
+  await save({ riftProfiles: locked });
+  const doc = V2.unpack(V2.exportV2(V2.snapshot(db)));
+  assert.equal(doc.book.items[0].favorite, true);
+  assert.equal(doc.book.items[0].locked, true);
+  await assert.rejects(save({ advanced: { reserve: 0 } }), /PROFILE_LOCKED/);
+  await assert.rejects(save({ riftProfiles: { items: [], active: "", base: null } }), /PROFILE_LOCKED/);
+  await save({ settingsScale: 125, debug: false });
+  assert.equal(db.settingsScale, 125);
+  const changed = book();
+  changed.items[0].locked = false;
+  await assert.rejects(save({ riftProfiles: changed }), /PROFILE_LOCKED/);
+  await save({ riftProfiles: changed, riftUnlockId: changed.items[0].id });
+  await save({ advanced: { reserve: 250 } });
+  assert.equal(db.advanced.reserve, 250);
+  assert.ok(!("riftUnlockId" in db));
+});
+test("exclusão recuperável por sete dias restaura uma cópia manual com o mesmo UUID", async (t) => {
+  const { save, db, book } = repository(t);
+  const old = book();
+  await save({ ...old.base, riftProfiles: { items: [], active: "", base: null }, masterEnabled: false });
+  const entry = db.riftProfileJournal.entries[0];
+  assert.ok(retained(entry, entry.at + 6 * 86400000));
+  assert.equal(retained(entry, entry.at + 7 * 86400000), false);
+  const recovered = V2.restoreVersion(V2.snapshot(db), await previous(entry));
+  assert.equal(recovered.book.items[0].cls, "");
+  assert.equal(recovered.book.items[0].id, old.items[0].id);
+  assert.equal(recovered.book.active, "");
+  assert.equal(recovered.settings.advanced.reserve, 100);
+});
+test("gravação local interrompida oculta a revisão não publicada e preserva a anterior", async (t) => {
+  const { save, db, local } = repository(t);
+  await save({ advanced: { reserve: 710 } });
+  const first = structuredClone(db.riftProfileJournal);
+  const set = local.set;
+  local.set = async () => {
+    throw Error("quota");
+  };
+  await assert.rejects(save({ advanced: { reserve: 880 }, masterEnabled: false }), /quota/);
+  assert.deepEqual(db.riftProfileJournal, first);
+  local.set = set;
+  await save({ advanced: { reserve: 900 }, masterEnabled: false });
+  assert.equal((await previous(first.entries[0])).settings.advanced.reserve, 620);
+  assert.equal((await previous(db.riftProfileJournal.entries[0])).settings.advanced.reserve, 710);
+});
+test("limita a 30 revisões por perfil e impede leitura após a expiração", async (t) => {
+  repository(t);
+  let index = { entries: [] };
+  const state = V2.identify(legacyFarm());
+  for (let i = 1; i <= 32; i++)
+    index = await stage(index, [{ kind: "Renomeação", item: state.book.items[0] }], state.book, i);
+  assert.equal(index.entries.length, 30);
+  assert.equal(index.entries.at(-1).revision, 3);
+  await assert.rejects(previous({ ...index.entries[0], at: 0 }), /expirou/);
+});

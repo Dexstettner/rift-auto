@@ -129,7 +129,19 @@ import { actions } from "./modules/policy.js";
       bindings = new Set();
     for (const item of book.items) {
       const identified = Object.hasOwn(item, "id");
-      shape(item, { name: 1, cls: 1, settings: 1, ...(identified ? { id: 1 } : {}) });
+      const meta = {};
+      for (const key of ["locked", "favorite", "scope"])
+        if (Object.hasOwn(item, key)) {
+          check(
+            identified &&
+              (key === "scope"
+                ? validName(item.scope) || item.scope === "rift-profile-id:" + item.id
+                : typeof item[key] === "boolean"),
+            key
+          );
+          meta[key] = true;
+        }
+      shape(item, { name: 1, cls: 1, settings: 1, ...meta, ...(identified ? { id: 1 } : {}) });
       if (identified) {
         check(validUUID(item.id) && !ids.has(item.id), "UUID do perfil");
         ids.add(item.id);

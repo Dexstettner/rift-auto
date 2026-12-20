@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.6
+
+Onda 2 · Histórico e proteção dos perfis. Antes de atualizar, exporte as preferências na beta.5 e pause as automações. Recarregue as abas do jogo e das configurações.
+
+- Favoritos aparecem primeiro. Perfis protegidos exigem desbloqueio antes de alterar as opções de execução.
+- Renomear mantém as metas e as perdas de forja associadas ao modelo.
+- Revise versões anteriores em **Perfis e backup**. A restauração exige confirmação e deixa o bot desligado.
+- Recupere perfis excluídos por até sete dias como modelos manuais. O histórico permanece local.
+
 # Rift Auto 5.2.0-beta.5
 
 Primeira beta da Onda 2. As próximas entregas continuam no canal beta até a conclusão das três ondas.

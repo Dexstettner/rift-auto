@@ -102,6 +102,8 @@
   }
   for (const [k, name] of Object.entries(goals))
     field(el("targets"), k, name, k === "goalForge" ? [[0, "Desativada"], ...tiers] : 1e12);
+  let profiles = [],
+    completed = {};
   const show = (records) => {
     el("completedGoals").textContent =
       Object.entries(records || {})
@@ -112,7 +114,13 @@
             v = parts.pop(),
             goal = parts.pop();
           return (
-            parts.filter(Boolean).join(" · ") +
+            [
+              parts[0],
+              profiles.find((i) => (i.scope ?? i.name) === parts.slice(1).join("/"))?.name ??
+                parts.slice(1).join("/")
+            ]
+              .filter(Boolean)
+              .join(" · ") +
             " · " +
             goals[goal] +
             " · " +
@@ -124,9 +132,15 @@
         .join("\n") || "Nenhuma meta concluída.";
   };
   store.onChanged((c) => {
-    if (c.riftGoals) show(c.riftGoals.newValue);
+    if (c.riftGoals) completed = c.riftGoals.newValue;
+    if (c.riftProfiles) profiles = c.riftProfiles.newValue?.items ?? [];
+    if (c.riftProfiles || c.riftGoals) show(completed);
   });
-  void store.get({ riftGoals: {} }).then((d) => show(d.riftGoals));
+  void store.get({ riftGoals: {}, riftProfiles: null }).then((d) => {
+    profiles = d.riftProfiles?.items ?? [];
+    completed = d.riftGoals;
+    show(completed);
+  });
   el("clearGoals").onclick = () => {
     if (confirm("Reativar automações pausadas por metas em todos os perfis?"))
       void store.set({ riftGoals: {} });
