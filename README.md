@@ -40,6 +40,21 @@ Clique na estrela ao lado de uma seção para movê-la para **Favoritos**. Cliqu
 
 **Compacto** reduz os espaçamentos sem mudar a escala. O botão **↑ Topo** aparece ao rolar a página. Essas preferências de navegação são locais, compartilhadas entre as abas de configurações e independentes dos perfis e backups.
 
+### Atalhos no painel
+
+Clique em **?** ao lado da busca para consultar os atalhos ou desativar as teclas avulsas. Eles funcionam fora de campos de edição.
+
+| Tecla | Ação |
+| --- | --- |
+| `/` ou `Alt + Shift + F` | Buscar sem alterar o estado salvo do menu |
+| `↑`, `↓` e `Enter` | Percorrer e abrir resultados, incluindo seções recolhidas |
+| `Esc` | Sair da busca ou fechar a ajuda |
+| `Alt + Shift + 1/2/3/4` | Visão geral, Perfis e backup, Inventário e alquimia ou Estatísticas |
+| `Alt + Shift + Z` | Desfazer a última alteração de menu, favorito ou modo compacto nesta aba |
+| `?` | Mostrar os atalhos |
+
+O navegador e o sistema podem reservar combinações de teclas. As mesmas páginas continuam acessíveis pelo menu.
+
 ## Salvamento
 
 O indicador abaixo de **Rift Auto** acompanha as gravações iniciadas nesta página. Aguarde **Alterações salvas** antes de fechar. O indicador descreve o último lote de gravações. Rascunhos de perfis continuam exigindo confirmação pelo botão correspondente.

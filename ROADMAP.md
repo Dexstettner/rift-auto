@@ -1118,15 +1118,22 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Voltar ao topo respeitando a preferência de movimento reduzido.
 - [x] Padronizar os três botões da proteção de energia.
 
-**Próxima etapa** · Beta.12 com atalhos de teclado e abertura das seções recolhidas nos resultados de busca.
+#### 5.2.0-beta.12 · Busca e atalhos
+
+- [x] Incluir títulos de seções expansíveis na busca, abrir os ancestrais e focar o destino.
+- [x] Oferecer ajuda com `?`, busca com `/` ou Alt + Shift + F e navegação com Alt + Shift + 1 a 4.
+- [x] Preservar Ctrl + K, Ctrl + Z e Alt + 1 a 4. Alt + Shift + Z desfaz uma alteração visual local elegível.
+- [x] Permitir desativar as teclas avulsas e respeitar a edição e a composição de texto.
+
+**Próxima etapa** · Beta.13 com padronização dos estados de carregamento, ausência de dados e erros.
 
 #### Experiência do usuário
 
 - [x] Completar variáveis de design e componentes de formulário.
 - [x] Adicionar indicador global de salvamento.
 - [x] Menu recolhível, favoritos, modo compacto e acesso ao topo.
-- [ ] Implementar atalhos respeitando campos editáveis e comandos nativos.
-- [ ] Abrir seções recolhidas ao selecionar resultados de busca.
+- [x] Implementar atalhos respeitando campos editáveis e comandos nativos.
+- [x] Abrir seções recolhidas ao selecionar resultados de busca.
 - [ ] Padronizar carregamento, estados vazios e erros.
 - [ ] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
 - [ ] Entregar relatórios de sessão e indicadores de saúde.

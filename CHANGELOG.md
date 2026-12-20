@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.12
+
+Onda 3 · Busca e atalhos
+
+- Use **?** para ver os atalhos. Desative as teclas avulsas se preferir. Os comandos do painel respeitam a edição de texto.
+- Abra a busca com o menu recolhido. Os resultados incluem títulos de seções expansíveis e revelam o campo correspondente sem acionar o controle.
+- Desfaça uma mudança de navegação nesta aba com Alt + Shift + Z. A ação não altera perfis, inventário ou automações.
+- O pacote mantém as permissões da beta.11.
+
 # Rift Auto 5.2.0-beta.11
 
 Onda 3 · Navegação e controles de energia

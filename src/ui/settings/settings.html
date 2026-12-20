@@ -44,9 +44,18 @@
             id="settingQuery"
             aria-label="Buscar configurações"
             aria-controls="settingResults"
-            placeholder="Buscar configurações"
+            placeholder="Buscar opções"
             autocomplete="off"
           />
+          <button
+            type="button"
+            id="showShortcuts"
+            aria-haspopup="dialog"
+            aria-label="Atalhos de teclado"
+            title="Atalhos de teclado"
+          >
+            ?
+          </button>
           <div id="settingResults" hidden></div>
         </div>
         <div class="navGroup" role="group" id="navFavorites" aria-label="Favoritos" hidden>
@@ -3076,6 +3085,37 @@
         </section>
       </main>
     </div>
+    <dialog id="shortcutHelp" aria-labelledby="shortcutTitle">
+      <h2 id="shortcutTitle">Atalhos de teclado</h2>
+      <dl>
+        <dt>/ ou Alt + Shift + F</dt>
+        <dd>Buscar configurações</dd>
+        <dt>↑ e ↓</dt>
+        <dd>Percorrer resultados</dd>
+        <dt>Enter</dt>
+        <dd>Abrir o resultado</dd>
+        <dt>Alt + Shift + 1</dt>
+        <dd>Visão geral</dd>
+        <dt>Alt + Shift + 2</dt>
+        <dd>Perfis e backup</dd>
+        <dt>Alt + Shift + 3</dt>
+        <dd>Inventário e alquimia</dd>
+        <dt>Alt + Shift + 4</dt>
+        <dd>Estatísticas</dd>
+        <dt>Alt + Shift + Z</dt>
+        <dd>Desfazer a última mudança de menu, favorito ou modo compacto nesta aba</dd>
+        <dt>?</dt>
+        <dd>Mostrar atalhos</dd>
+        <dt>Esc</dt>
+        <dd>Fechar ajuda ou sair da busca</dd>
+      </dl>
+      <label
+        ><input type="checkbox" id="singleKeys" checked /> Ativar as teclas / e ? fora de campos de
+        edição</label
+      >
+      <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
+    </dialog>
+    <span id="undoNotice" role="status"></span>
     <button type="button" id="backToTop" hidden aria-label="Voltar ao topo">↑ Topo</button>
     <script src="constants.js"></script>
     <script src="helpers-core.js"></script>

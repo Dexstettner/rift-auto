@@ -1,3 +1,4 @@
+import { setupShortcuts } from "./shortcuts.js";
 /** @fileoverview Preferências de apresentação independentes do perfil e da automação. */
 const prefix = "riftLayout.";
 /** @param {Window} win Janela de configurações. @param {Function} warn Avisa sobre falhas de persistência.
@@ -50,6 +51,29 @@ export function setupLayout(doc, win) {
     notice.textContent =
       "Preferências de navegação indisponíveis no armazenamento. Mudanças valem apenas nesta página.";
   });
+  let previous = null,
+    noticeTimer;
+  /** @param {string} key Preferência modificada diretamente nesta aba. */
+  function toggle(key) {
+    el("undoNotice").textContent = "";
+    const before = prefs.read(key);
+    prefs.write(key, !before);
+    previous = { key, before };
+    render();
+  }
+  const syncKeys = setupShortcuts(doc, win, prefs, () => {
+    if (!previous) return false;
+    prefs.write(previous.key, previous.before);
+    previous = null;
+    render();
+    const notice = el("undoNotice");
+    notice.textContent = "Alteração de navegação desfeita.";
+    win.clearTimeout(noticeTimer);
+    noticeTimer = win.setTimeout(() => {
+      notice.textContent = "";
+    }, 3000);
+    return true;
+  });
   const rows = links.map((link) => {
     const group = link.parentElement,
       row = doc.createElement("div"),
@@ -60,8 +84,7 @@ export function setupLayout(doc, win) {
     star.className = "navStar";
     star.setAttribute("aria-label", "Favorito · " + link.firstChild.textContent.trim());
     star.onclick = () => {
-      prefs.write(key, !prefs.read(key));
-      render();
+      toggle(key);
       const target = star.getClientRects().length ? star : menu;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "nearest" });
@@ -97,15 +120,17 @@ export function setupLayout(doc, win) {
     }
   }
   menu.onclick = () => {
-    prefs.write("collapsed", !prefs.read("collapsed"));
-    render();
+    toggle("collapsed");
   };
   compact.onchange = () => {
-    prefs.write("compact", compact.checked);
-    render();
+    toggle("compact");
   };
   win.addEventListener("storage", (event) => {
-    if (prefs.invalidate(event)) render();
+    if (prefs.invalidate(event)) {
+      if (event.key === null || event.key === prefix + previous?.key) previous = null;
+      syncKeys();
+      render();
+    }
   });
   const updateTop = () => {
     top.hidden = win.scrollY < 300;

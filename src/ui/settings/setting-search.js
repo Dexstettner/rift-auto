@@ -1,3 +1,4 @@
+import { expandDetails } from "./modules/shortcuts.js";
 /** @fileoverview Busca local nos títulos e nomes estáticos das configurações. */
 (() => {
   const box = document.getElementById("settingFinder"),
@@ -15,7 +16,7 @@
     const area = section.querySelector("h2").textContent.trim();
     let group = "";
     for (const node of section.querySelectorAll(
-      "h2,h3,legend,label,strong,button:not(.hint),select[aria-label],input[aria-label]"
+      "h2,h3,summary,legend,label,strong,button:not(.hint),select[aria-label],input[aria-label]"
     )) {
       if (node.closest(".explain,[hidden]:not(section)") || node.matches("input[type=hidden]")) continue;
       const clone = node.cloneNode(true);
@@ -25,18 +26,24 @@
         : clone.textContent.trim().replace(/\s+/g, " ");
       if (!name || name.length > 100) continue;
       if (node.tagName === "H3") group = name;
-      const context = [area, group].filter((x) => x && x !== name).join(" · ");
+      const summary = node.closest("details")?.querySelector(":scope > summary")?.textContent.trim();
+      const context = [area, group, summary].filter((x) => x && x !== name).join(" · ");
       index.push({ name, context, node, section, key: normalize(context + " " + name) });
     }
   }
   /** @param {object} item Destino do foco, sem acionar a opção. */
   function choose(item) {
-    results.hidden = true;
     input.value = "";
+    results.hidden = true;
     const reveal = () => {
+      if (location.hash !== hash || item.section.hidden) return;
       const node = item.node;
-      if (node.tabIndex < 0) node.setAttribute("tabindex", "-1");
-      node.focus({ preventScroll: true });
+      if (!node.isConnected || node.closest("[hidden]")) return;
+      expandDetails(node);
+      const field = node.control;
+      const target = field && !field.disabled && field.getClientRects().length ? field : node;
+      if (target.tabIndex < 0) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
       node.scrollIntoView({ block: "center" });
       node.classList.add("foundSetting");
       setTimeout(() => node.classList.remove("foundSetting"), 2400);
@@ -54,7 +61,12 @@
     results.hidden = !query;
     if (!query) return;
     const terms = query.split(/\s+/);
-    const matches = index.filter((item) => terms.every((t) => item.key.includes(t)));
+    const matches = index.filter(
+      (item) =>
+        item.node.isConnected &&
+        !item.node.closest("[hidden]:not(section)") &&
+        terms.every((t) => item.key.includes(t))
+    );
     matches.sort(
       (a, b) => Number(normalize(b.name).includes(query)) - Number(normalize(a.name).includes(query))
     );
@@ -75,12 +87,17 @@
   }
   input.oninput = input.onfocus = search;
   box.onkeydown = (e) => {
-    if (e.key === "Escape") {
-      input.value = "";
-      input.focus();
-      results.hidden = true;
-    }
-    if (results.hidden) return;
+    if (
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.keyCode === 229 ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.shiftKey
+    )
+      return;
+    if (results.hidden || e.target === document.getElementById("showShortcuts")) return;
     if (e.key === "Enter" && e.target === input) {
       results.firstElementChild?.click();
       e.preventDefault();
@@ -89,9 +106,11 @@
       e.preventDefault();
       const next =
         e.target === input
-          ? results.firstElementChild
+          ? e.key === "ArrowDown"
+            ? results.firstElementChild
+            : results.lastElementChild
           : e.key === "ArrowDown"
-            ? e.target.nextElementSibling
+            ? e.target.nextElementSibling || input
             : e.target.previousElementSibling || input;
       next?.focus();
     }
