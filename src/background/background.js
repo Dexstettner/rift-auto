@@ -1,4 +1,5 @@
-import { farmHealth } from "./modules/farm-health.js";
+import { awakeController } from "./modules/awake.js";
+import { currentOwner, farmHealth } from "./modules/farm-health.js";
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
 import { temporaryPatch, sessionValid, recoverTemporary } from "./modules/temporary-profile.js";
 import { prepareProfiles } from "./modules/profile-write.js";
@@ -30,8 +31,19 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
   };
   recover();
   api.runtime.onStartup?.addListener(recover);
-  const refreshHealth = farmHealth(api);
+  const awake = awakeController(api, () => currentOwner(api));
+  const refreshHealth = farmHealth(api, awake.sync);
   api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.channel === "rift-awake") {
+      if (
+        sender.id !== api.runtime.id ||
+        sender.url?.split(/[?#]/)[0] !== api.runtime.getURL("settings.html") ||
+        !["start", "stop"].includes(msg.action)
+      )
+        return;
+      awake.dispatch({ action: msg.action, minutes: msg.minutes }).then(reply);
+      return true;
+    }
     if (
       msg?.channel === "rift-farm-check" &&
       sender.id === api.runtime.id &&

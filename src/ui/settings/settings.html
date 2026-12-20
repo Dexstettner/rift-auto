@@ -166,6 +166,25 @@
             </p>
             <p id="energyNotice" role="status"></p>
           </div>
+          <div class="card" id="awakeCard">
+            <h3>Manter o sistema ativo</h3>
+            <p>
+              Opcional no modo Prolongado. A tela pode apagar. A solicitação aumenta o consumo de bateria e
+              não impede suspensão manual, hibernação forçada ou encerramento do navegador.
+            </p>
+            <p id="awakeStatus" role="status">Consultando disponibilidade…</p>
+            <div id="awakeControls" class="awakeControls">
+              <label>Duração<select id="awakeDuration" disabled></select></label>
+              <button type="button" id="awakeStart" disabled>Ativar por tempo limitado</button>
+              <button type="button" id="awakeStop" hidden>Encerrar agora</button>
+              <button type="button" id="awakeRemove" hidden>Revogar permissão</button>
+            </div>
+            <p id="awakeNotice" role="alert"></p>
+            <p>
+              Ao desligar o bot, sair do modo Prolongado ou perder a aba principal, a proteção termina. Para
+              usá-la novamente, ative por outro período.
+            </p>
+          </div>
           <div class="card">
             <h3>Saúde da execução</h3>
             <div id="energyMetrics"></div>

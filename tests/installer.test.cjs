@@ -80,6 +80,7 @@ test("ZIP real do projeto passa pelo fflate, inclusive manifesto e dependências
   assert.throws(() => I.unpack(pkg, manifest, version), /mais recente/);
   assert.throws(() => I.unpack(pkg, current, "9.9.9"), /incompatível/);
   assert.throws(() => I.unpack(pkg, { ...current, host_permissions: [] }, version), /permissões/);
+  assert.throws(() => I.unpack(pkg, { ...current, optional_permissions: [] }, version), /instalação manual/);
 });
 test("bloqueia nomes com travessia de diretórios antes de iniciar a escrita", () => {
   const pkg = zipSync({ "../bad.js": text("bad") });

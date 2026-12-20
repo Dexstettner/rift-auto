@@ -46,7 +46,11 @@ Em **Sistema → Execução e energia**, escolha a política desta instalação.
 
 Os intervalos de consulta são de referência. O bot pode aproveitar respostas recentes, reduzir leituras ociosas e esperar após erros. As missões em segundo plano mantêm 10 minutos e respeitam o reset informado pelo jogo. Ao trocar de modo, a proteção volta ao padrão da tabela. Você pode ajustá-la separadamente.
 
-Quando o navegador permite, a extensão protege somente a executora contra descarte automático. Ao pausar ou transferir o controle, ela desfaz apenas a proteção que aplicou. Isso pode aumentar o uso de memória. Nenhum modo impede a suspensão do computador. A beta.8 não solicita novas permissões.
+Quando o navegador permite, a extensão protege somente a executora contra descarte automático. Ao pausar ou transferir o controle, ela desfaz apenas a proteção que aplicou. Isso pode aumentar o uso de memória. No modo **Prolongado**, com o bot ligado e uma única aba principal, escolha de 30 minutos a 24 horas e clique em **Ativar por tempo limitado**. Autorize o acesso opcional à energia se desejar. Em navegadores compatíveis, a solicitação mantém o sistema ativo e permite que a tela apague. O consumo de bateria pode aumentar. O navegador ainda pode limitar abas e o sistema pode impor suspensão.
+
+Use **Encerrar agora** para liberar a proteção ou **Revogar permissão** para também retirar o acesso. A proteção termina ao pausar, sair do modo Prolongado, detectar perda ou troca da executora ou atingir o prazo. Verificações e alarmes podem atrasar. Reiniciar o navegador exige nova ativação. Sem a API ou sem permissão, o monitor continua funcionando.
+
+**Migração da beta.8 para a beta.9** · A nova permissão opcional exige atualização manual. Confira o procedimento no [histórico de versões](CHANGELOG.md#rift-auto-520-beta9).
 
 A Visão geral mostra o último diagnóstico. O painel de energia guarda até 100 mudanças de estado e 1.440 verificações das últimas 24 horas. O percentual representa a fração de verificações agendadas em que a executora respondeu em condição operacional, inclusive ociosa. Leituras manuais e períodos sem medições não entram no percentual. Atrasos locais repetidos sugerem limitação de temporizadores. Eles não comprovam a causa nem o progresso do personagem.
 

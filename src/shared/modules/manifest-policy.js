@@ -12,13 +12,10 @@ export function policyErrors(manifest) {
   if (
     !exact(manifest.permissions, ["storage", "alarms"]) ||
     !exact(manifest.host_permissions, hosts) ||
-    [
-      "optional_permissions",
-      "optional_host_permissions",
-      "externally_connectable",
-      "web_accessible_resources",
-      "sandbox"
-    ].some((key) => Object.hasOwn(manifest, key))
+    !exact(manifest.optional_permissions, ["power"]) ||
+    ["optional_host_permissions", "externally_connectable", "web_accessible_resources", "sandbox"].some(
+      (key) => Object.hasOwn(manifest, key)
+    )
   )
     issues.push("Conjunto de permissões ou acessos externos fora da política.");
   const scripts = manifest.content_scripts;

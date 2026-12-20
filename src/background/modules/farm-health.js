@@ -26,6 +26,12 @@ async function probe(api, tab, recover) {
   }
   return info;
 }
+/** @param {object} api API do navegador. @returns {Promise<number|null>} Reconfirma a única executora sem consultar o jogo. */
+export async function currentOwner(api) {
+  const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
+  const results = await Promise.all(tabs.map((t) => probe(api, t, false)));
+  return classify(results, false, Date.now()).tab;
+}
 /** @param {object} api API local. @param {number|null} target Única aba elegível.
  * @returns {Promise<string>} Estado efetivo da proteção. */
 export async function protectTab(api, target) {
@@ -61,8 +67,8 @@ export async function protectTab(api, target) {
   }
   return "Ativa";
 }
-/** @param {object} api APIs da extensão. @returns {Function} Solicita verificação agrupada. */
-export function farmHealth(api) {
+/** @param {object} api APIs da extensão. @param {Function} [onOwner] Reconcilia a proteção da sessão. @returns {Function} Solicita verificação agrupada. */
+export function farmHealth(api, onOwner) {
   if (!api.tabs?.query || !api.storage?.local?.get || !api.storage.local.set) return () => {};
   const local = api.storage.local;
   let known = new Set();
@@ -78,6 +84,7 @@ export function farmHealth(api) {
     if (!data.masterEnabled) {
       if (current) await api.alarms.clear(alarm);
       known.clear();
+      await onOwner?.(null);
       await protectTab(api, null);
       return;
     }
@@ -103,6 +110,7 @@ export function farmHealth(api) {
     }
     const now = Date.now();
     const state = classify(results, latest.riftPendingWrite, now);
+    await onOwner?.(state.tab);
     try {
       state.protection = await protectTab(api, mode.protect ? state.tab : null);
     } catch {
@@ -124,6 +132,7 @@ export function farmHealth(api) {
         try {
           await check(tick);
         } catch {
+          await onOwner?.(null);
           console.warn("Verificação de execução pendente.");
         }
       }

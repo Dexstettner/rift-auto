@@ -1,3 +1,17 @@
+# Rift Auto 5.2.0-beta.9
+
+Onda 2 · Proteção de energia opcional em **Sistema → Execução e energia**. O modo Prolongado oferece uma solicitação temporária de 30 minutos a 24 horas. A ativação é manual, independente dos perfis e limitada à sessão. A permissão pode ser revogada no painel.
+
+## Instalação manual a partir da beta.8
+
+O instalador recusa mudanças de permissões, inclusive a inclusão opcional de `power`. Para instalações descompactadas da release, siga estes passos.
+
+1. Exporte o backup, pause o bot, aguarde a fila terminar e guarde uma cópia da pasta atual.
+2. Baixe o ZIP da beta.9 e o respectivo SHA-256 na mesma release. No CMD, execute `certutil -hashfile "%USERPROFILE%\Downloads\rift-auto-5.2.0-beta.9.zip" SHA256`. Interrompa se o resultado divergir do arquivo de verificação.
+3. Extraia o conteúdo na mesma pasta carregada pelo navegador, com o manifest na raiz. Preserve a instalação e o perfil do navegador. Para desenvolvimento, aplique o patch no repositório e use o build local.
+4. Recarregue a extensão pelo gerenciador, depois as páginas do jogo e das configurações. Confira versão, preferências, perfis e histórico antes de retomar.
+5. Em navegadores compatíveis, teste recusar o pedido, ativar, pausar e revogar. Sem suporte, confira se o monitor continua disponível.
+
 # Rift Auto 5.2.0-beta.8
 
 Onda 2 · Execução prolongada. Pause o bot e recarregue as abas do jogo e das configurações após atualizar.

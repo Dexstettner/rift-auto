@@ -1,4 +1,5 @@
 /** @fileoverview Política de energia e observações do monitor do navegador. */
+import { awakePanel } from "./awake-panel.js";
 import { energy } from "../../../shared/modules/energy.js";
 /** @param {object} api API do navegador. Não acorda abas ocultas do painel. */
 export function energyPanel(api) {
@@ -6,6 +7,7 @@ export function energyPanel(api) {
   const root = el("energia");
   if (!root) return;
   const store = window.RiftStreamStorage;
+  const powerState = awakePanel(api, el);
   const time = (at) => (at ? new Date(at).toLocaleTimeString("pt-BR") : "—");
   let seq = 0,
     visible = () => false;
@@ -111,6 +113,7 @@ export function energyPanel(api) {
   el("energyMode").onchange = () => save(true);
   el("protectOwner").onchange = () => save(false);
   const probe = () => {
+    void powerState();
     if (location.hash === "#energia")
       api.runtime.sendMessage({ channel: "rift-farm-check" }).catch(() => {
         el("energyNotice").textContent = "Serviço de verificação indisponível.";
@@ -126,6 +129,8 @@ export function energyPanel(api) {
   });
   globalThis.RiftPanels.register({ sections: ["#energia"], tasks: [], start: probe, stop() {} });
   store.onChanged((changes) => {
+    if (visible() && location.hash === "#energia" && (changes.riftEnergy || changes.masterEnabled))
+      void powerState();
     if (visible() && (changes.riftEnergy || changes.masterEnabled || changes.riftFarmHealth)) void render();
   });
 }

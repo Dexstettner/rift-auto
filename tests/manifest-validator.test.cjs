@@ -87,7 +87,7 @@ test("o worker carrega o histórico e registra os listeners sem scripts do manif
   assert.equal(typeof alarm, "function");
 });
 
-test("permissões limitadas a preferências, alarmes, jogo e releases", () => {
+test("permissões mínimas com power apenas opcional", () => {
   assert.deepEqual([...manifest.permissions].sort(), ["alarms", "storage"]);
   assert.deepEqual([...manifest.host_permissions].sort(), [
     "https://api.github.com/*",
@@ -96,7 +96,7 @@ test("permissões limitadas a preferências, alarmes, jogo e releases", () => {
   ]);
   for (const entry of manifest.content_scripts)
     assert.deepEqual(entry.matches, ["https://riftstream.com.br/*"]);
-  assert.equal(manifest.optional_permissions, undefined);
+  assert.deepEqual(manifest.optional_permissions, ["power"]);
   assert.equal(manifest.optional_host_permissions, undefined);
 });
 

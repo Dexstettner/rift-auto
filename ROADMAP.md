@@ -1070,7 +1070,14 @@ O modo Equilibrado é o padrão. A aba usa a política global para agendar consu
 
 O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. Dois atrasos acima de 40 segundos nas últimas cinco observações indicam possível limitação local. Falta de conexão, erros de transporte e HTTP 429 recebem diagnósticos próprios. Testes com relógio e abas simulados cobrem transferência, atraso, descarte, retorno e reconciliação. Continuam pendentes a validação com navegadores reais e o ensaio de 24 horas.
 
-**Próxima etapa** · Avaliar a permissão opcional power em beta separada. Antes da instalação manual, exportar preferências, parar a automação e aguardar a fila. Baixar a release, verificar o SHA-256 e substituir os arquivos na mesma pasta. Recarregar a extensão e as abas, confirmar os dados anteriores e verificar a recusa e a revogação da permissão. Manter o bloqueio do atualizador para novas permissões. A beta.8 permanece compatível com a atualização assistida a partir da beta.7.
+#### 5.2.0-beta.9 · Energia opcional
+
+- [x] Solicitar `power` por gesto explícito no modo Prolongado e limitar a proteção à sessão, executora e prazo escolhidos.
+- [x] Testar com APIs simuladas a recusa, o cancelamento, a expiração, a troca de aba e o reinício do serviço.
+- [x] Documentar a migração no CHANGELOG e verificar a recusa do pacote pelo instalador anterior.
+- [ ] Validar em navegador real a migração, preservação dos dados, consumo, revogação e funcionamento sem suporte. Registrar o ensaio de 24 horas antes da versão estável.
+
+**Próxima etapa** · Onda 3 em beta, começando pela consistência visual dos formulários e pelo indicador de salvamento.
 
 #### Execução prolongada
 
@@ -1078,7 +1085,7 @@ O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. D
 - [x] Introduzir watchdog independente no background.
 - [x] Proteger contra descarte apenas a aba executora e restaurar estados anteriores.
 - [x] Planejar a instalação manual exigida por novas permissões.
-- [ ] Oferecer integração opcional com power quando suportada.
+- [x] Oferecer integração opcional com power quando suportada.
 - [x] Registrar operações pendentes entre abas.
 - [x] Garantir transferência segura do executor.
 - [x] Detectar atrasos e distinguir possível throttling de falhas de rede.
