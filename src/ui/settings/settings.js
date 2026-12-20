@@ -6,6 +6,19 @@
   const { DEFAULT_SETTINGS, LUCK_SCROLL_CONFIGS } = window.RiftStreamConstants;
   const { normalizeSettings } = window.RiftStreamHelpersCore;
   const storage = window.RiftStreamStorage;
+  const status = document.getElementById("saveStatus");
+  const labels = {
+    saving: "Salvando…",
+    saved: "Alterações salvas",
+    failed: "Falha ao salvar",
+    conflict: "Conflito ao salvar",
+    locked: "Edição bloqueada"
+  };
+  if (status)
+    storage.onSave((state) => {
+      status.dataset.state = state;
+      status.textContent = labels[state];
+    });
   const DEFAULT_SETTINGS_SCALE = 100;
   const MIN_SETTINGS_SCALE = 90;
   const MAX_SETTINGS_SCALE = 130;
@@ -139,26 +152,25 @@
     confirmed[key] = value;
     const ticket = Symbol(key);
     pending.set(key, ticket);
-    queue = queue.then(async () => {
-      try {
-        await storage.edit(key, member, member ? value[member] : value, previous, defaults[key], profile);
-      } catch (error) {
-        storage.report(error);
-      } finally {
-        if (pending.get(key) === ticket) {
-          pending.delete(key);
+    const previousSave = queue;
+    queue = storage
+      .track(() =>
+        previousSave.then(async () => {
           try {
-            const saved = await storage.get({ [key]: defaults[key] });
-            if (!pending.has(key)) {
-              render({ [key]: saved[key] });
-              if (key === "maxFuseRarity") displayLimit(confirmed[key], confirmed[key] === value);
+            await storage.edit(key, member, member ? value[member] : value, previous, defaults[key], profile);
+          } finally {
+            if (pending.get(key) === ticket) {
+              pending.delete(key);
+              const saved = await storage.get({ [key]: defaults[key] });
+              if (!pending.has(key)) {
+                render({ [key]: saved[key] });
+                if (key === "maxFuseRarity") displayLimit(confirmed[key], confirmed[key] === value);
+              }
             }
-          } catch (error) {
-            storage.report(error);
           }
-        }
-      }
-    });
+        })
+      )
+      .catch(storage.report);
   }
 
   for (const [key, id] of Object.entries(fields)) {

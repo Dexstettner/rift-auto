@@ -1633,3 +1633,79 @@ test("telemetria de forja protegida registra preço sem transmitir IDs no histó
   );
   assert.doesNotMatch(JSON.stringify(event), /id-a|id-e|fake/);
 });
+
+test("indicador agrupa gravações concorrentes sem ocultar falha e recupera no lote seguinte", async () => {
+  const pending = [];
+  const store = load(["storage.js"], {
+    browser: {
+      storage: {
+        local: {
+          set: () =>
+            new Promise((resolve, reject) => {
+              pending.push({ resolve, reject });
+            })
+        }
+      }
+    }
+  }).RiftStreamStorage;
+  const states = [];
+  store.onSave((s) => states.push(s));
+  const a = store.set({ masterEnabled: true }),
+    b = store.set({ riftEnergy: { mode: "long" } });
+  pending[0].reject(Error("quota"));
+  await assert.rejects(a, /quota/);
+  assert.deepEqual(states, ["saving"]);
+  pending[1].resolve();
+  await b;
+  assert.deepEqual(states, ["saving", "failed"]);
+  const c = store.set({ masterEnabled: false });
+  pending[2].resolve();
+  await c;
+  assert.deepEqual(states, ["saving", "failed", "saving", "saved"]);
+});
+test("indicador diferencia bloqueio, conflito e confirmação após nova tentativa", async () => {
+  let reply = { locked: true };
+  const store = load(["storage.js"], {
+    browser: { storage: { local: { get: async (d) => d } }, runtime: { sendMessage: async () => reply } }
+  }).RiftStreamStorage;
+  const states = [];
+  store.onSave((s) => states.push(s));
+  await assert.rejects(store.commit({}, 0), { locked: true });
+  reply = { conflict: true };
+  await assert.rejects(store.commit({}, 0), { conflict: true });
+  let attempts = 0;
+  reply = {
+    get conflict() {
+      return ++attempts === 1;
+    },
+    ok: true
+  };
+  await store.edit("autoFuse", null, true, false, false, "");
+  assert.equal(attempts, 2);
+  assert.deepEqual(states, ["saving", "locked", "saving", "conflict", "saving", "saved"]);
+});
+test("indicador aguarda releitura e não confirma quando a verificação falha", async () => {
+  const store = load(["storage.js"], {
+    browser: {
+      storage: {
+        local: {
+          set: async () => {},
+          get: async () => {
+            throw Error("leitura");
+          }
+        }
+      }
+    }
+  }).RiftStreamStorage;
+  const states = [];
+  store.onSave((s) => states.push(s));
+  await assert.rejects(
+    store.track(async () => {
+      await store.set({ debug: true });
+      assert.deepEqual(states, ["saving"]);
+      await store.get({ debug: false });
+    }),
+    /leitura/
+  );
+  assert.deepEqual(states, ["saving", "failed"]);
+});

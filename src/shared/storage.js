@@ -76,9 +76,35 @@
         : "Falha ao salvar. Verifique as configurações antes de continuar."
     );
   }
+  let notify,
+    pending = 0,
+    failure;
+  /** Acompanha um lote local até a última confirmação, inclusive escritas enfileiradas.
+   * @param {Function} task Operação completa, incluindo tentativas internas.
+   * @returns {Promise<unknown>} Resultado original da operação. */
+  async function track(task) {
+    if (!notify) return task();
+    if (pending++ === 0) {
+      failure = null;
+      notify("saving");
+    }
+    try {
+      return await task();
+    } catch (error) {
+      failure ||= error?.locked ? "locked" : error?.conflict ? "conflict" : "failed";
+      throw error;
+    } finally {
+      if (--pending === 0) notify(failure || "saved");
+    }
+  }
   window.RiftStreamStorage = Object.freeze({
-    commit,
-    edit,
+    /** @param {Function} render Observador único do cabeçalho desta página. */
+    onSave(render) {
+      notify = render;
+    },
+    track,
+    commit: (...args) => track(() => commit(...args)),
+    edit: (...args) => track(() => edit(...args)),
     report,
     /** @param {object} defaults Preferências padrão. @returns {Promise<object>} Valores locais. */
     async get(defaults) {
@@ -86,7 +112,7 @@
     },
     /** @param {object} patch Apenas as chaves alteradas. @returns {Promise<void>} */
     async set(patch) {
-      await invoke("set", patch);
+      await track(() => invoke("set", patch));
     },
     /** @param {Function} listener Recebe exclusivamente mudanças na área local. */
     onChanged(listener) {

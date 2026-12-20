@@ -151,6 +151,7 @@ async function page(hash, previous = "#estatisticas") {
       window: { scrollTo() {}, addEventListener: (_type, fn) => (f.navigate = fn) }
     },
     "updates",
+    "storage",
     "navigation"
   );
   await flush();

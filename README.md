@@ -34,6 +34,12 @@ O ouro por hora usa a variação líquida entre leituras próximas do mesmo pers
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Salvamento
+
+O indicador abaixo de **Rift Auto** acompanha as gravações iniciadas nesta página. Aguarde **Alterações salvas** antes de fechar. O indicador descreve o último lote de gravações. Rascunhos de perfis continuam exigindo confirmação pelo botão correspondente.
+
+Em caso de conflito, confira o valor atual antes de editar novamente. Se a edição estiver bloqueada, verifique a proteção do perfil e as sessões temporárias em **Perfis e backup**.
+
 ## Execução e energia
 
 Em **Sistema → Execução e energia**, escolha a política desta instalação. A escolha é independente dos perfis de personagem.

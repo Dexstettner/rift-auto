@@ -1077,7 +1077,7 @@ O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. D
 - [x] Documentar a migração no CHANGELOG e verificar a recusa do pacote pelo instalador anterior.
 - [ ] Validar em navegador real a migração, preservação dos dados, consumo, revogação e funcionamento sem suporte. Registrar o ensaio de 24 horas antes da versão estável.
 
-**Próxima etapa** · Onda 3 em beta, começando pela consistência visual dos formulários e pelo indicador de salvamento.
+A validação em uso prolongado segue pendente durante a onda 3.
 
 #### Execução prolongada
 
@@ -1106,10 +1106,18 @@ O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. D
 
 **Prioridade média/alta.** Usar os estados e dados das ondas anteriores.
 
+#### 5.2.0-beta.10 · Formulários e salvamento
+
+- [x] Unificar campos de texto, valores e seletores, preservar caixas de seleção e destacar foco por teclado.
+- [x] Exibir o resultado das gravações da página no cabeçalho, incluindo falhas concorrentes, conflitos e bloqueios.
+- [ ] Conferir o painel em Firefox e Opera GX com os perfis de uso diário.
+
+**Próxima etapa** · Beta.11 com navegação recolhível, favoritos, modo compacto e acesso ao topo.
+
 #### Experiência do usuário
 
-- [ ] Completar variáveis de design e componentes de formulário.
-- [ ] Adicionar indicador global de salvamento.
+- [x] Completar variáveis de design e componentes de formulário.
+- [x] Adicionar indicador global de salvamento.
 - [ ] Menu recolhível, favoritos, modo compacto e acesso ao topo.
 - [ ] Implementar atalhos respeitando campos editáveis e comandos nativos.
 - [ ] Abrir seções recolhidas ao selecionar resultados de busca.

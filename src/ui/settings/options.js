@@ -86,18 +86,19 @@
       saving = true;
       input.disabled = true;
       try {
-        await storage.edit("advanced", key, value, before, {}, origin);
+        await storage.track(async () => {
+          try {
+            await storage.edit("advanced", key, value, before, {}, origin);
+          } finally {
+            const fresh = await storage.get(defaults);
+            options = fresh.advanced || {};
+            active = fresh.riftProfiles?.active || "";
+          }
+        });
       } catch (error) {
         storage.report(error);
       } finally {
         editing = false;
-        try {
-          const fresh = await storage.get(defaults);
-          options = fresh.advanced || {};
-          active = fresh.riftProfiles?.active || "";
-        } catch (error) {
-          storage.report(error);
-        }
         saving = false;
         input.disabled = false;
         restore();

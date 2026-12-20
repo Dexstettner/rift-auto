@@ -1,3 +1,11 @@
+# Rift Auto 5.2.0-beta.10
+
+Onda 3 · Formulários e salvamento
+
+- O cabeçalho acompanha as gravações desta página, incluindo perfis, preferências avançadas, energia e o botão do bot. A confirmação aguarda o lote pendente. Bloqueio de perfil, conflito e erro têm mensagens distintas.
+- Campos de texto, valores e seletores compartilham altura mínima, borda, preenchimento e foco de teclado. As caixas de seleção em Perfis mantêm o tamanho próprio.
+- A atualização assistida a partir da beta.9 preserva o conjunto de permissões. Para instalações anteriores à beta.9, siga o procedimento manual abaixo com os arquivos da versão de destino.
+
 # Rift Auto 5.2.0-beta.9
 
 Onda 2 · Proteção de energia opcional em **Sistema → Execução e energia**. O modo Prolongado oferece uma solicitação temporária de 30 minutos a 24 horas. A ativação é manual, independente dos perfis e limitada à sessão. A permissão pode ser revogada no painel.

@@ -51,7 +51,7 @@
     const enabled = power.ariaPressed !== "true";
     const start = revision;
     try {
-      await api.storage.local.set({ masterEnabled: enabled });
+      await window.RiftStreamStorage.set({ masterEnabled: enabled });
       if (start === revision) showStatus(enabled);
     } catch {
       window.alert("Não foi possível alterar o estado do bot.");

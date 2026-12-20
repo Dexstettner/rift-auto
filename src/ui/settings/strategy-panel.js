@@ -143,7 +143,7 @@
   });
   el("clearGoals").onclick = () => {
     if (confirm("Reativar automações pausadas por metas em todos os perfis?"))
-      void store.set({ riftGoals: {} });
+      void store.set({ riftGoals: {} }).catch(store.report);
   };
   el("resumeForge").onclick = async () => {
     if (!confirm("Zerar as perdas de forja de todos os personagens e perfis nesta sessão?")) return;
