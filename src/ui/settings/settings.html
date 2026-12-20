@@ -213,6 +213,7 @@
           </div>
           <div class="card">
             <h3>Saúde da execução</h3>
+            <p id="energyReadError" role="status"></p>
             <div id="energyMetrics"></div>
             <p>
               A disponibilidade conta verificações agendadas com a executora operacional, inclusive ociosa.
@@ -1603,7 +1604,7 @@
                 </select></label
               >
             </div>
-            <p id="stockCount"></p>
+            <p id="stockCount" role="status"></p>
             <div class="stockScroll">
               <table>
                 <thead>
@@ -2613,7 +2614,7 @@
         </section>
         <section id="monitor" hidden>
           <h2>Monitor e finanças</h2>
-          <p id="monitorTime"></p>
+          <p id="monitorTime" role="status">Lendo monitor local…</p>
           <p class="resetClock"></p>
           <div class="card">
             <h3>Inventário</h3>
@@ -2672,7 +2673,7 @@
             <button type="button" id="clearHistory">Limpar histórico</button>
           </div>
           <p id="clearStatus" role="status"></p>
-          <p id="summary" role="status"></p>
+          <p id="summary" role="status">Lendo histórico local…</p>
           <details class="card" id="performancePanel">
             <summary>Desempenho da API</summary>
             <p>
@@ -2806,7 +2807,7 @@
           <h2>Debug e diagnóstico</h2>
           <div class="card">
             <h3>Diagnóstico das automações</h3>
-            <p id="debugTime"></p>
+            <p id="debugTime" role="status"></p>
             <p class="resetClock"></p>
             <div id="diagnosis"></div>
             <details class="supportView">

@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Painel da arena. O temporizador da interface só consulta o estado local da aba. */
 (() => {
   const el = (key) => document.getElementById("arena" + key);
@@ -67,9 +68,20 @@
   function table(key, headings, rows) {
     const box = el(key);
     if (!rows.length) {
-      box.textContent = "Sem registros.";
+      feedback(
+        box,
+        "empty",
+        !view.snapshot
+          ? "Consulte a arena para carregar os dados."
+          : key === "Opp"
+            ? "Nenhum adversário disponível. Atualize a arena mais tarde."
+            : key === "Log"
+              ? "Nenhum duelo neste filtro. Selecione Todos os resultados para ampliar a busca."
+              : "Aguardando o primeiro duelo registrado."
+      );
       return;
     }
+    feedback(box, "empty", "");
     const grid = node("table", "");
     for (const [i, values] of [headings, ...rows].entries()) {
       const tr = node("tr", "");
@@ -231,7 +243,11 @@
   }
   /** Mostra somente dados confirmados pela aba selecionada. */
   function render() {
-    el("Note").textContent = view.status || "Abra o jogo, ligue o bot e atualize a arena.";
+    feedback(
+      el("Note"),
+      view.error ? "error" : view.busy ? "loading" : view.snapshot ? "success" : "empty",
+      view.status || "Abra o jogo, ligue o bot e atualize a arena."
+    );
     const snap = view.snapshot,
       s = snap?.state;
     el("Totals").replaceChildren();
@@ -301,6 +317,16 @@
     else {
       polling = false;
       pending = true;
+      busyState(el("Totals"), true);
+      feedback(
+        el("Note"),
+        "loading",
+        action === "start"
+          ? "Iniciando sessão…"
+          : action === "stop"
+            ? "Encerrando sessão…"
+            : "Consultando arena…"
+      );
     }
     plan();
     try {
@@ -320,9 +346,9 @@
       if (rev !== revision) return;
       if (result.error) {
         if (action === "refresh" && !view.active) {
-          view = { status: result.error };
+          view = { status: result.error, error: true };
           render();
-        } else el("Note").textContent = result.error;
+        } else feedback(el("Note"), "error", result.error);
         return;
       }
       const changed =
@@ -331,17 +357,21 @@
         view.active !== result.active ||
         view.streak !== result.streak ||
         view.busy !== result.busy;
+      const recovering = el("Note").dataset?.feedback === "error";
       view = result;
-      if (changed || !passive) render();
+      if (changed || !passive || recovering) render();
     } catch {
       if (rev === revision) {
-        view = { status: "Aba indisponível. Confira o jogo e atualize a arena." };
+        view = { error: true, status: "Aba indisponível. Confira o jogo e atualize a arena." };
         render();
       }
     } finally {
       if (rev === revision) {
         if (passive) polling = false;
-        else pending = false;
+        else {
+          pending = false;
+          busyState(el("Totals"), false);
+        }
       }
       plan();
     }
@@ -351,6 +381,7 @@
     revision++;
     view = {};
     pending = polling = false;
+    busyState(el("Totals"), false);
     render();
   }
   window.RiftArena = { clear, refresh: () => send("refresh") };
@@ -368,7 +399,7 @@
       } catch (error) {
         field.value = preferences[key];
         window.RiftStreamStorage.report(error);
-        el("Note").textContent = "Não foi possível salvar a estratégia neste navegador.";
+        feedback(el("Note"), "error", "Não foi possível salvar a estratégia neste navegador.");
       }
     };
   el("Stop").onclick = () => send("stop");
@@ -397,6 +428,10 @@
       plan();
     })
     .catch(() => {
-      el("Note").textContent = "Não foi possível ler as exclusões. Reabra as configurações antes de iniciar.";
+      feedback(
+        el("Note"),
+        "error",
+        "Não foi possível ler as exclusões. Reabra as configurações antes de iniciar."
+      );
     });
 })();

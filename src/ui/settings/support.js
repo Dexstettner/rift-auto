@@ -1,3 +1,4 @@
+import { feedback } from "../modules/feedback.js";
 /** @fileoverview Diagnóstico local da aba selecionada e exportação de suporte. */
 (() => {
   const el = (name) => document.getElementById("support" + name);
@@ -110,7 +111,7 @@
     selection = id;
     el("Download").disabled = true;
     for (const n of ["Checks", "Calls", "Alerts"]) el(n).replaceChildren();
-    el("State").textContent = id ? "Lendo diagnóstico…" : "Selecione uma aba do jogo.";
+    feedback(el("State"), id ? "loading" : "empty", id ? "Lendo diagnóstico…" : "Selecione uma aba do jogo.");
     if (!id) return;
     const data = await window.RiftGameConnection.send(
       id,
@@ -124,19 +125,23 @@
     )
       return;
     if (!data?.checks) {
-      el("State").textContent = "Diagnóstico indisponível. Recarregue a aba do jogo e use Atualizar.";
+      feedback(el("State"), "error", "Diagnóstico indisponível. Recarregue a aba do jogo e use Atualizar.");
       return;
     }
     report = build(data);
     const q = report.queue;
-    el("State").textContent = [
-      data.role,
-      new Date().toLocaleTimeString("pt-BR"),
-      q.queued + " na fila",
-      q.polls + " consultas pendentes",
-      q.active ? q.active + " #" + q.correlation : "Fila sem execução",
-      data.holds.length === 1 ? "1 bloqueio" : data.holds.length + " bloqueios"
-    ].join(" · ");
+    feedback(
+      el("State"),
+      data.holds.length ? "warning" : "success",
+      [
+        data.role,
+        new Date().toLocaleTimeString("pt-BR"),
+        q.queued + " na fila",
+        q.polls + " consultas pendentes",
+        q.active ? q.active + " #" + q.correlation : "Fila sem execução",
+        data.holds.length === 1 ? "1 bloqueio" : data.holds.length + " bloqueios"
+      ].join(" · ")
+    );
     table(
       "Checks",
       ["Automação", "Condição", "Atual", "Exigido", "Resultado"],

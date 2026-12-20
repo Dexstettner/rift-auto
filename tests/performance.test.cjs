@@ -199,3 +199,139 @@ test("Cabeçalho escolhe a principal, compartilha seleção e descarta aba fecha
   assert.deepEqual(calls, ["arena2", "bag2", "bag1", "debug1"]);
   assert.equal(elements.gameTab.value, "");
 });
+
+/** @returns {object} Inventário simulado com promessas concluídas na ordem definida pelo teste. */
+function inventoryPanel() {
+  const nodes = {},
+    calls = [],
+    renders = [];
+  const el = (id) =>
+    (nodes[id] ??= {
+      dataset: {},
+      selectedOptions: [],
+      setAttribute(k, v) {
+        this[k] = v;
+      }
+    });
+  el("gameTab").value = "1";
+  el("craft").dataset.work = "craft";
+  const ctx = load(["dashboard"], {
+    document: { getElementById: el, querySelectorAll: () => [el("craft")] },
+    confirm: () => true,
+    RiftGameConnection: {
+      connect: async () => {},
+      send: (tab, { action }) =>
+        new Promise((resolve, reject) => {
+          calls.push({ tab, action, resolve, reject });
+        })
+    },
+    RiftInventoryView: { render: (data) => renders.push(data.text) }
+  });
+  return { panel: ctx.RiftDashboard, el, calls, renders };
+}
+const settlePanel = () => new Promise(setImmediate);
+test("troca de aba invalida a leitura antiga e aguarda a leitura enfileirada", async () => {
+  const { panel, el, calls, renders } = inventoryPanel();
+  const a = panel.refresh({ id: 1 });
+  await settlePanel();
+  assert.equal(el("stockStatus").dataset.feedback, "loading");
+  el("gameTab").value = "2";
+  panel.clear();
+  const b = panel.refresh({ id: 2 });
+  let done = false;
+  b.then(() => {
+    done = true;
+  });
+  calls[0].resolve({ text: "antigo" });
+  await a;
+  await settlePanel();
+  assert.equal(done, false);
+  assert.equal(calls[1].tab, 2);
+  assert.equal(el("tools")["aria-busy"], "true");
+  calls[1].resolve({ text: "novo" });
+  await b;
+  assert.deepEqual(renders, ["novo"]);
+  assert.equal(el("tools")["aria-busy"], "false");
+  assert.equal(el("workStatus").dataset.feedback, "success");
+});
+test("escrita sem confirmação bloqueia nova tentativa até outra leitura", async () => {
+  const { panel, el, calls } = inventoryPanel();
+  const read = panel.refresh({ id: 1 });
+  await settlePanel();
+  calls[0].resolve({ text: "ok" });
+  await read;
+  const write = el("craft").onclick();
+  assert.equal(el("workStatus").dataset.feedback, "loading");
+  calls[1].reject(Error("disconnected"));
+  await write;
+  await el("craft").onclick();
+  assert.equal(calls.length, 2);
+  assert.equal(el("tools").hidden, true);
+  for (const id of ["stockStatus", "workStatus"]) {
+    assert.equal(el(id).dataset.feedback, "error");
+    assert.match(el(id).textContent, /Sem confirmação/);
+  }
+});
+test("estatísticas aguardam a leitura e ignoram falha de um filtro superado", async () => {
+  const reads = [],
+    nodes = {};
+  const el = (id) =>
+    (nodes[id] ??= {
+      dataset: {},
+      add() {},
+      append() {},
+      replaceChildren() {},
+      setAttribute(k, v) {
+        this[k] = v;
+      }
+    });
+  el("scope").value = "all";
+  const noop = () => {};
+  const ctx = load(["insights"], {
+    document: { hidden: false },
+    location: { hash: "#estatisticas" },
+    RiftPanels: { register: noop },
+    RiftHistory: {
+      routes: {},
+      windows: { 24: { label: "24 h" } },
+      transact: () =>
+        new Promise((resolve, reject) => {
+          reads.push({ resolve, reject });
+        }),
+      summarize: () => ({
+        timing: {},
+        events: [],
+        totals: {},
+        eligible: false,
+        counts: {},
+        matched: 0,
+        total: 0
+      })
+    },
+    RiftInsightsView: {
+      el,
+      keys: [],
+      button: noop,
+      format: String,
+      diagnostics: noop,
+      callDetails: noop,
+      timeline: noop,
+      breakdown: noop
+    },
+    RiftEventHistory: { render: () => 0 }
+  });
+  const first = ctx.RiftStatsRefresh(),
+    last = ctx.RiftStatsRefresh();
+  assert.equal(el("summary").dataset.feedback, "loading");
+  reads[0].reject(Error("antiga"));
+  await first;
+  assert.equal(el("outcomes")["aria-busy"], "true");
+  reads[1].resolve([]);
+  await last;
+  assert.equal(el("outcomes")["aria-busy"], "false");
+  assert.equal(el("summary").dataset.feedback, "empty");
+  const fail = ctx.RiftStatsRefresh();
+  reads[2].reject(Error("storage"));
+  await fail;
+  assert.equal(el("summary").dataset.feedback, "error");
+});

@@ -1,3 +1,13 @@
+# Rift Auto 5.2.0-beta.13
+
+Onda 3 · Feedback das operações
+
+- Carregamento, ausência de dados, confirmação, aviso e erro seguem um padrão visual. Os indicadores de progresso respeitam a preferência por movimento reduzido.
+- O inventário e a arena informam quando a aba está ausente, suspensa ou sem resposta. O painel mostra a perda de confirmação de uma escrita e exige uma nova consulta antes de liberar os controles.
+- Estatísticas aguarda a leitura do histórico antes de liberar Atualizar. Resultados de filtros anteriores são descartados.
+- Visão geral, Monitor, Diagnóstico, Energia, Perfis e Atualizações distinguem consultas vazias de falhas.
+- O pacote preserva as permissões da beta.12.
+
 # Rift Auto 5.2.0-beta.12
 
 Onda 3 · Busca e atalhos

@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Painel de gestão da aba do jogo. Confirma cada ação manual de escrita. */
 (() => {
   const el = (id) => document.getElementById(id);
@@ -10,9 +11,11 @@
   /** Descarta a seleção e invalida leituras anteriores. */
   function clear() {
     revision++;
+    deferred?.resolve();
     deferred = null;
     tab = null;
-    el("workStatus").textContent = "";
+    feedback(el("workStatus"), "empty", "");
+    busyState(el("tools"), false);
     snapshot = undefined;
     el("tools").hidden = true;
     el("report").textContent = "";
@@ -21,8 +24,12 @@
   /** @param {string} action Consulta ou comando manual. @param {object} [game] Aba da leitura. @param {boolean} [manual] Permite oferecer recuperação por recarga. */
   async function run(action, game, manual = false) {
     if (busy) {
-      if (action === "refresh") deferred = () => run(action, game, manual);
-      return;
+      if (action !== "refresh") return;
+      // Só a última leitura aguarda a operação em curso. Comandos nunca são reenviados.
+      deferred?.resolve();
+      return new Promise((resolve) => {
+        deferred = { game, manual, resolve };
+      });
     }
     const picker = el("gameTab"),
       status = el("workStatus");
@@ -41,7 +48,16 @@
         organize: "Reorganizar o inventário por " + selected("sortBy") + "?"
       };
       if (prompt[action] && !confirm(prompt[action])) return;
-      status.textContent = "Consultando…";
+      busyState(el("tools"), true);
+      const pendingText =
+        {
+          refresh: "Consultando inventário…",
+          compare: "Comparando equipamento…",
+          craft: "Criando equipamento…",
+          upgrade: "Atualizando alquimia…",
+          organize: "Organizando baús…"
+        }[action] || "Consultando…";
+      feedback(action === "refresh" ? el("stockStatus") : status, "loading", pendingText);
       if (action === "refresh") await connect(game, manual);
       if (current !== revision) return;
       let result = await send(
@@ -57,15 +73,13 @@
         },
         45000
       ).catch(() => {
-        if (current === revision) {
-          clear();
-          status.textContent = "Conexão interrompida. Confira o inventário antes de repetir a operação.";
-        }
-        throw Error(
-          prompt[action]
-            ? "Sem confirmação. Confira o inventário antes de repetir a operação."
-            : "A conexão foi interrompida. Abra o jogo e clique em Atualizar."
-        );
+        if (current !== revision) return;
+        clear();
+        const reason = prompt[action]
+          ? "Sem confirmação. Confira o inventário antes de repetir a operação."
+          : "Conexão interrompida. Abra o jogo e clique em Atualizar.";
+        feedback(status, "error", reason);
+        feedback(el("stockStatus"), "error", reason);
       });
       if (current !== revision) return;
       if (action === "refresh") {
@@ -87,17 +101,29 @@
         el("tools").hidden = true;
         window.RiftBagView?.clear();
       }
-      status.textContent = result.text || "";
+      feedback(
+        status,
+        "success",
+        result.text || (action === "refresh" ? "Inventário atualizado." : "Operação concluída.")
+      );
     } catch (err) {
       if (current !== revision) return;
-      status.textContent = /context invalidated|receiving end|could not establish/i.test(err.message)
+      const reason = /context invalidated|receiving end|could not establish/i.test(err.message)
         ? "Recarregue a aba do jogo e reabra Configurações."
-        : err.message;
+        : /^(timeout|empty)$/.test(err.message)
+          ? "A aba não respondeu. Confira o jogo e clique em Atualizar."
+          : err.message || "Falha na consulta. Confira a aba do jogo.";
+      feedback(status, "error", reason);
+      if (action === "refresh") {
+        el("tools").hidden = true;
+        feedback(el("stockStatus"), "error", reason);
+      }
     } finally {
+      busyState(el("tools"), false);
       busy = false;
       const next = deferred;
       deferred = null;
-      if (next) void next();
+      if (next) next.resolve(run("refresh", next.game, next.manual));
     }
   }
 

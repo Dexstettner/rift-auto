@@ -3006,3 +3006,67 @@ nav :focus-visible {
     margin-bottom: 8px;
   }
 }
+
+/* Mensagens de estado compartilham a mesma geometria e mantêm o texto legível sem cor. */
+[data-feedback="loading"] {
+  --feedback-ink: #a9ceff;
+}
+[data-feedback="empty"] {
+  --feedback-ink: #c1cde0;
+}
+[data-feedback="warning"] {
+  --feedback-ink: #ffcb83;
+}
+[data-feedback="error"] {
+  --feedback-ink: var(--error-text);
+}
+[data-feedback="success"] {
+  --feedback-ink: var(--success-text);
+}
+main [data-feedback]:not(:empty),
+#gameNotice[data-feedback] {
+  border-inline-start: 3px solid var(--feedback-ink);
+  border-radius: var(--radius-sm);
+  padding: 10px 13px;
+  background: var(--card-hover);
+  color: var(--feedback-ink);
+  font:
+    500 14px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main [data-feedback]:not(:empty) {
+  margin-block: 10px;
+}
+#gameNotice[data-feedback] {
+  box-shadow: 0 6px 18px #0005;
+}
+[data-feedback="loading"]::before,
+#gameRefresh[aria-busy="true"]::before,
+#perfis button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -0.12em;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 7px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-feedback="loading"]::before,
+  #gameRefresh[aria-busy="true"]::before,
+  #perfis button[aria-busy="true"]::before {
+    animation: feedbackSpin 950ms linear infinite;
+  }
+}
+@keyframes feedbackSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#gameRefresh[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.9;
+}

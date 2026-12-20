@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Visão local de ouro, inventário, diagnósticos e resultados das roletas. */
 (() => {
   const el = (id) => document.getElementById(id),
@@ -142,7 +143,14 @@
     const root = el("diagnosis");
     root.replaceChildren();
     records = Object.entries(data?.entries || {}).map(([name, detail]) => ({ name, detail, at: data.at }));
-    el("debugTime").textContent = data?.label || el("monitorTime").textContent;
+    feedback(
+      el("debugTime"),
+      data?.loading ? "loading" : !records.length ? "empty" : data?.label ? "success" : "warning",
+      data?.label ||
+        (records.length
+          ? "Último diagnóstico salvo · " + el("monitorTime").textContent
+          : "Sem diagnóstico disponível. Selecione a aba principal e clique em Atualizar.")
+    );
     if (records.length)
       table(
         root,
@@ -162,7 +170,7 @@
     selected = null;
     void window.RiftSupport?.refresh(id);
     if (!id) return render();
-    showDiagnosis({ label: "Lendo a aba selecionada…" });
+    showDiagnosis({ label: "Lendo a aba selecionada…", loading: true });
     const h = await window.RiftGameConnection.send(
       id,
       { channel: "rift-health", action: "overview" },
@@ -180,8 +188,34 @@
       await render();
     }
   }
-  /** Atualiza somente com dados locais e não força chamadas do jogo. */
+  let renderId = 0;
+  /** Descarta leituras locais superadas e identifica dados antigos em caso de falha. */
   async function render() {
+    const id = ++renderId;
+    try {
+      if (typeof document !== "undefined") busyState(el("stockTable"), true);
+      await readReport(id);
+    } catch {
+      if (id !== renderId) return;
+      feedback(
+        el("monitorTime"),
+        "error",
+        "Não foi possível atualizar o monitor. Dados anteriores podem estar desatualizados. Clique em Atualizar."
+      );
+      if (!selected) {
+        showDiagnosis(null);
+        feedback(
+          el("debugTime"),
+          "error",
+          "Falha ao consultar o diagnóstico salvo. Selecione a aba principal e clique em Atualizar."
+        );
+      }
+    } finally {
+      if (id === renderId && typeof document !== "undefined") busyState(el("stockTable"), false);
+    }
+  }
+  /** @param {number} id Sequência da consulta ao armazenamento local. */
+  async function readReport(id) {
     const {
       riftMonitor: m,
       riftLedger: b,
@@ -193,6 +227,7 @@
       advanced: {},
       masterEnabled: false
     });
+    if (id !== renderId) return;
     const now = new Date(),
       start = new Date(now),
       period = [1, 6, 24].includes(o.period) ? o.period : 1;
@@ -210,19 +245,27 @@
           )
           .join(" · ")
       : "Limites desligados";
-    el("monitorTime").textContent =
+    feedback(
+      el("monitorTime"),
+      !m ? "empty" : now - m.at > 90000 ? "warning" : "success",
       (on ? "" : "Bot desligado · ") +
-      (m
-        ? (now - m.at > 90000 ? "Dados antigos · " : "") +
-          "Última leitura da aba do jogo em " +
-          new Date(m.at).toLocaleString("pt-BR")
-        : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar em Inventário.");
+        (m
+          ? (now - m.at > 90000 ? "Dados antigos · " : "") +
+            "Última leitura da aba do jogo em " +
+            new Date(m.at).toLocaleString("pt-BR")
+          : "Aguardando a aba do jogo. Abra Personagem ou use Atualizar em Inventário.")
+    );
     if (m?.at >= selected?.at) selected = null;
     showDiagnosis(selected || m);
     const stock = el("stockTable");
     stock.replaceChildren();
+    feedback(
+      stock,
+      "empty",
+      m ? "" : "Aguardando o primeiro inventário. Abra Inventário e alquimia para consultar o personagem."
+    );
     if (m) {
-      const rows = Object.entries(m.rows).map(([key, r]) => [
+      const rows = Object.entries(m.rows || {}).map(([key, r]) => [
         names[key],
         r.free,
         r.protected,
@@ -231,8 +274,11 @@
       ]);
       if (rows.length) table(stock, ["Tipo", "Disponíveis", "Protegidos", "Elegíveis", "Em espera"], rows);
       else
-        stock.textContent =
-          "Sem equipamentos na última leitura. Atualize o personagem para carregar os presets.";
+        feedback(
+          stock,
+          "empty",
+          "Sem equipamentos na última leitura. Atualize o personagem para carregar os presets."
+        );
     }
     const hours = cashHours(b.hours, now);
     drawCash(hours);
@@ -257,8 +303,8 @@
     );
     const cash = el("cashTable");
     cash.replaceChildren();
-    if (!recent.length) cash.textContent = "Aguardando a primeira leitura de saldo.";
-    else
+    feedback(cash, "empty", recent.length ? "" : "Aguardando a primeira leitura de saldo.");
+    if (recent.length)
       table(
         cash,
         ["Hora local", "Recebido", "Consumido", "Saldo"],

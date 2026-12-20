@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../../modules/feedback.js";
 /** @fileoverview Política de energia e observações do monitor do navegador. */
 import { awakePanel } from "./awake-panel.js";
 import { energy } from "../../../shared/modules/energy.js";
@@ -90,9 +91,21 @@ export function energyPanel(api) {
           return row;
         })
       );
+      feedback(
+        el("energyEmpty"),
+        "empty",
+        events.length ? "" : "Nenhuma mudança de estado nas últimas 24 horas."
+      );
       el("energyEmpty").hidden = !!events.length;
+      feedback(el("energyReadError"), "error", "");
     } catch {
-      el("energyNotice").textContent = "Falha ao consultar os dados de execução.";
+      if (run !== seq) return;
+      feedback(
+        el("energyReadError"),
+        "error",
+        "Falha ao consultar os dados de execução. A última leitura pode estar desatualizada. Reabra o painel."
+      );
+      el("farmSummary").textContent = "Dados de execução indisponíveis. Reabra o painel de energia.";
     }
   }
   /** @param {boolean} reset Usa a proteção inicial do modo escolhido. */
@@ -100,12 +113,15 @@ export function energyPanel(api) {
     const mode = el("energyMode").value,
       protect = reset ? energy({ mode }).protect : el("protectOwner").checked;
     el("energyMode").disabled = el("protectOwner").disabled = true;
+    busyState(el("energyMode"), true);
+    feedback(el("energyNotice"), "loading", "Salvando preferência…");
     try {
       await store.set({ riftEnergy: { mode, protect } });
-      el("energyNotice").textContent = "Preferência salva neste navegador.";
+      feedback(el("energyNotice"), "success", "Preferência salva neste navegador.");
     } catch {
-      el("energyNotice").textContent = "Falha ao salvar a preferência.";
+      feedback(el("energyNotice"), "error", "Falha ao salvar a preferência.");
     } finally {
+      busyState(el("energyMode"), false);
       el("energyMode").disabled = el("protectOwner").disabled = false;
       await render();
     }
@@ -116,7 +132,7 @@ export function energyPanel(api) {
     void powerState();
     if (location.hash === "#energia")
       api.runtime.sendMessage({ channel: "rift-farm-check" }).catch(() => {
-        el("energyNotice").textContent = "Serviço de verificação indisponível.";
+        feedback(el("energyNotice"), "error", "Serviço de verificação indisponível.");
       });
   };
   visible = globalThis.RiftPanels.register({

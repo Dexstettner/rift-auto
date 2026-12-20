@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 import { studio } from "./modules/profile-studio.js";
 import { previous, retained, available } from "../../shared/modules/profile-journal.js";
 /** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
@@ -55,8 +56,8 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       throw Error("Os perfis mudaram durante a migração. Reabra as configurações.");
     return fresh;
   }
-  const text = (msg) => {
-    el("modelStatus").textContent = msg;
+  const text = (msg, state = "success") => {
+    feedback(el("modelStatus"), state, msg);
   };
   let renderedItems,
     preview,
@@ -78,11 +79,13 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
   function bind(target, fn) {
     target.onclick = async () => {
       target.disabled = true;
+      busyState(target, true);
       try {
         await fn();
       } catch (e) {
-        text(e.message || "Falha ao acessar dados locais.");
+        text(e.message || "Falha ao acessar dados locais.", "error");
       } finally {
+        busyState(target, false);
         target.disabled = false;
       }
     };
@@ -381,14 +384,23 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       );
       if (entries.some((e) => e.key === selected)) list.value = selected;
       list.disabled = el("restoreVersion").disabled = !entries.length;
-      el("journalStatus").textContent =
+      feedback(
+        el("journalStatus"),
+        entries.length ? "success" : "empty",
         (entries.length ? "" : "Nenhuma revisão disponível. ") +
-        (available()
-          ? "Até 30 revisões por perfil por 30 dias."
-          : "Sem IndexedDB. Até 30 revisões locais no total.") +
-        " Exclusões podem ser recuperadas por 7 dias.";
+          (available()
+            ? "Até 30 revisões por perfil por 30 dias."
+            : "Sem IndexedDB. Até 30 revisões locais no total.") +
+          " Exclusões podem ser recuperadas por 7 dias."
+      );
     } catch {
-      el("journalStatus").textContent = "Não foi possível consultar o histórico.";
+      if (run !== journalRun) return;
+      el("profileVersions").disabled = el("restoreVersion").disabled = true;
+      feedback(
+        el("journalStatus"),
+        "error",
+        "Não foi possível consultar o histórico. Reabra as configurações para tentar novamente."
+      );
     }
   }
   bind(el("restoreVersion"), async () => {
@@ -452,7 +464,10 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         true
       );
     } catch (error) {
-      text(error instanceof SyntaxError ? "JSON inválido. Nenhuma alteração aplicada." : error.message);
+      text(
+        error instanceof SyntaxError ? "JSON inválido. Nenhuma alteração aplicada." : error.message,
+        "error"
+      );
     }
   };
   for (const [buttonId, key] of [
@@ -568,7 +583,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       const data = await store.get(backupKeys);
       if (rev === backupRevision) backups(data);
     } catch {
-      text("Não foi possível consultar as cópias locais.");
+      text("Não foi possível consultar as cópias locais.", "error");
     }
   }
   /** Recarrega somente as preferências reconhecidas e a última leitura do monitor. */
@@ -599,6 +614,13 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         el("modelList").replaceChildren(
           ...[...book.items].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).map(model)
         );
+        if (!book.items.length)
+          feedback(
+            el("modelList"),
+            "empty",
+            "Nenhum perfil salvo. Dê um nome às preferências atuais e clique em Salvar perfil."
+          );
+        else delete el("modelList").dataset.feedback;
         renderedItems = book.items;
       }
       warnings(
@@ -606,7 +628,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         m
       );
     } catch (e) {
-      text(e.message);
+      if (rev === revision) text(e.message, "error");
     }
   }
   window.RiftStreamStorage.onChanged((changes) => {

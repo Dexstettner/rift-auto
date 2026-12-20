@@ -1,3 +1,4 @@
+import { feedback } from "../modules/feedback.js";
 /** @fileoverview Exibe releases verificadas sem interpretar HTML ou scripts vindos do GitHub. */
 (() => {
   const api = globalThis.browser || chrome,
@@ -39,7 +40,7 @@
     el("updateHours").disabled = busy || state.auto === false;
     el("latestVersion").textContent = info.version || "—";
     el("checkedAt").textContent = state.checked ? new Date(state.checked).toLocaleString("pt-BR") : "—";
-    el("updateStatus").textContent = busy
+    const status = busy
       ? "Consultando preferências e releases…"
       : info.ignored
         ? "Avisos ignorados para a versão " + info.version + "."
@@ -52,9 +53,16 @@
               : !info.version
                 ? "Nenhuma release compatível com este canal."
                 : "Nenhuma versão mais recente neste canal.";
-    el("updateError").textContent = state.error
-      ? (state.checked ? "Exibindo a última consulta válida. " : "") + state.error
-      : "";
+    feedback(
+      el("updateStatus"),
+      busy ? "loading" : state.error ? "warning" : !state.checked || !info.version ? "empty" : "success",
+      status
+    );
+    feedback(
+      el("updateError"),
+      "error",
+      state.error ? (state.checked ? "Exibindo a última consulta válida. " : "") + state.error : ""
+    );
     el("newVersion").hidden = !info.available;
     globalThis.RiftInstallPanel?.show(info);
     el("downloadUpdate").hidden = !info.available;
@@ -73,7 +81,11 @@
     busy = true;
     const controls = ["checkUpdates", "autoUpdateCheck", "updateHours", "updateChannel", "ignoreVersion"];
     for (const id of controls) el(id).disabled = true;
-    el("updateStatus").textContent = action === "check" ? "Consultando o GitHub…" : "Salvando preferências…";
+    feedback(
+      el("updateStatus"),
+      "loading",
+      action === "check" ? "Consultando o GitHub…" : "Salvando preferências…"
+    );
     try {
       const result = await api.runtime.sendMessage({ channel: "rift-updates", action, ...options });
       if (!result) throw Error();
@@ -98,5 +110,14 @@
   api.alarms?.onAlarm?.addListener((alarm) => {
     if (alarm.name === "rift-updates") void nextCheck();
   });
-  api.storage.local.get("riftUpdates").then((data) => render(data.riftUpdates));
+  api.storage.local
+    .get("riftUpdates")
+    .then((data) => render(data.riftUpdates))
+    .catch(() => {
+      feedback(
+        el("updateStatus"),
+        "error",
+        "Não foi possível ler as preferências de atualização. Reabra as configurações."
+      );
+    });
 })();

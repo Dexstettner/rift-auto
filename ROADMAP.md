@@ -1125,7 +1125,13 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Preservar Ctrl + K, Ctrl + Z e Alt + 1 a 4. Alt + Shift + Z desfaz uma alteração visual local elegível.
 - [x] Permitir desativar as teclas avulsas e respeitar a edição e a composição de texto.
 
-**Próxima etapa** · Beta.13 com padronização dos estados de carregamento, ausência de dados e erros.
+#### 5.2.0-beta.13 · Feedback das operações
+
+- [x] Padronizar mensagens e distinguir leitura em curso, ausência de dados, sucesso, aviso e erro.
+- [x] Aguardar consultas de estatísticas e leituras enfileiradas de inventário.
+- [x] Cobrir troca de aba, falha de confirmação e respostas de filtros superados em testes.
+
+**Próxima etapa** · Beta.14 com foco, contraste, navegação por teclado e acessibilidade da ajuda.
 
 #### Experiência do usuário
 
@@ -1134,7 +1140,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Menu recolhível, favoritos, modo compacto e acesso ao topo.
 - [x] Implementar atalhos respeitando campos editáveis e comandos nativos.
 - [x] Abrir seções recolhidas ao selecionar resultados de busca.
-- [ ] Padronizar carregamento, estados vazios e erros.
+- [x] Padronizar carregamento, estados vazios e erros.
 - [ ] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
 - [ ] Entregar relatórios de sessão e indicadores de saúde.
 

@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Seletor único. Uma troca de seção apenas consulta dados. */
 (() => {
   const api = globalThis.browser || chrome;
@@ -11,10 +12,11 @@
   try {
     selected = window.sessionStorage.getItem("riftGameTab") || "";
   } catch {}
-  /** @param {string} message Aviso local sem dados sensíveis. */
-  function notice(message) {
+  /** @param {string} message Aviso local sem dados sensíveis.
+   * @param {string} [state] Estado visual do aviso. */
+  function notice(message, state = "empty") {
     clearTimeout(timer);
-    note.textContent = message;
+    feedback(note, state, message);
     note.hidden = !message;
     if (message)
       timer = setTimeout(() => {
@@ -40,8 +42,16 @@
     const rev = ++revision,
       section = location.hash;
     button.disabled = true;
+    busyState(button, true);
     button.textContent = "Atualizando…";
     notice("");
+    const panel = document.getElementById(
+      { "#inventario": "stockStatus", "#duelos": "arenaNote", "#visao": "liveInfo" }[section] || "gameNotice"
+    );
+    const unavailable = (state, message) => {
+      if (panel && panel !== note) feedback(panel, state, message);
+      else notice(message, state);
+    };
     if (section !== "#debug") window.RiftConsole.detach();
     try {
       const games = await api.tabs.query({ url: "https://riftstream.com.br/*" });
@@ -83,7 +93,7 @@
       ) {
         window.RiftDashboard.clear();
         window.RiftArena.clear();
-        notice("Abra a aba suspensa do jogo para retomar a leitura.");
+        unavailable("warning", "Aba suspensa. Abra o jogo e clique em Atualizar.");
         return;
       }
       if (section === "#visao") {
@@ -95,19 +105,26 @@
         if (manual) await window.RiftStatsRefresh();
       } else if (section === "#inventario" || section === "#duelos") {
         if (!game) {
-          notice("Abra o jogo e selecione uma aba.");
+          unavailable(
+            "empty",
+            games.length
+              ? "Selecione uma aba do jogo no cabeçalho."
+              : "Abra o RiftStream e clique em Atualizar."
+          );
           return;
         }
         if (section === "#duelos") await window.RiftArena.refresh();
         else await window.RiftDashboard.refresh(game, manual);
       } else if (manual) {
         if (section === "#monitor") await window.RiftReport.render();
-        notice("Lista de abas atualizada.");
+        if (section !== "#monitor" && rev === revision) notice("Lista de abas atualizada.", "success");
       }
     } catch {
-      if (rev === revision) notice("Não foi possível atualizar. Confira a aba do jogo.");
+      if (rev === revision)
+        unavailable("error", "Não foi possível atualizar. Confira a aba do jogo e tente novamente.");
     } finally {
       if (rev === revision) {
+        busyState(button, false);
         button.disabled = false;
         button.textContent = "Atualizar";
       }
@@ -137,6 +154,7 @@
       window.RiftDashboard.clear();
       window.RiftArena.clear();
       window.RiftConsole.detach();
+      busyState(button, false);
       button.disabled = false;
       button.textContent = "Atualizar";
     }

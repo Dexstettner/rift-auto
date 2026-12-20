@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Coordenação dos filtros e das leituras do histórico local. */
 (() => {
   const H = globalThis.RiftHistory;
@@ -47,10 +48,13 @@
     await refresh();
     jump();
   }
-  /** Consulta somente a janela selecionada. Descarta leituras superadas por novos filtros. */
-  async function refresh() {
+  /** Consulta somente a janela selecionada. Descarta leituras superadas por novos filtros.
+   * @param {boolean} [silent] Mantém o texto atual durante a consulta periódica. */
+  async function refresh(silent = false) {
     if (location.hash !== "#estatisticas" || document.hidden) return;
     const token = ++revision;
+    busyState(el("outcomes"), true);
+    if (!silent) feedback(el("summary"), "loading", "Lendo histórico local…");
     try {
       const next = { ...cache };
       const rows = await H.transact("read", next, undefined, hours);
@@ -66,7 +70,7 @@
       if (kind === "kept" && !totals.kept) kind = "all";
       globalThis.RiftInsightsView.diagnostics(data.timing, cache.duplicates ?? 0);
       if (!eligible && ["loss", "kept"].includes(kind)) kind = "all";
-      el("summary").textContent =
+      const summary =
         format(data.matched) +
         " chamadas em " +
         H.windows[hours].label +
@@ -74,6 +78,15 @@
         (data.last ? " · Última chamada em " + date(data.last) : "") +
         " · Painel atualizado às " +
         new Date(now).toLocaleTimeString("pt-BR");
+      feedback(
+        el("summary"),
+        data.matched ? "success" : "empty",
+        data.matched
+          ? summary
+          : scope.value === "all"
+            ? "Nenhuma chamada neste período. Amplie a janela ou aguarde a próxima operação."
+            : "Nenhuma chamada para este filtro. Limpe o filtro ou amplie a janela."
+      );
       el("outcomes").replaceChildren(
         ...keys
           .filter((k) => (k === "kept" ? data.counts.kept : eligible || k !== "loss"))
@@ -109,7 +122,11 @@
       renderEvents();
     } catch {
       if (token !== revision) return;
-      el("summary").textContent = "Não foi possível ler o histórico local. Tente atualizar.";
+      feedback(
+        el("summary"),
+        "error",
+        "Não foi possível ler o histórico local. Clique em Atualizar para tentar novamente."
+      );
       for (const id of ["timeline", "grid", "breakdown", "outcomes", "peak", "timeAxis"])
         el(id).replaceChildren();
       globalThis.RiftPerformance?.render([], Date.now(), hours);
@@ -121,6 +138,8 @@
       events = [];
       eligible = false;
       renderEvents();
+    } finally {
+      if (token === revision) busyState(el("outcomes"), false);
     }
   }
   for (const [value, period] of Object.entries(H.windows)) {
@@ -145,19 +164,29 @@
     )
       return;
     button.disabled = true;
+    busyState(el("outcomes"), false);
+    feedback(el("clearStatus"), "loading", "Apagando histórico…");
     ++revision;
     try {
       await H.transact("clear");
       cache = {};
       kind = "all";
       page = 0;
-      el("clearStatus").textContent =
+      feedback(
+        el("clearStatus"),
+        "success",
         "Histórico apagado às " +
-        new Date().toLocaleTimeString("pt-BR") +
-        ". Novas chamadas continuam sendo registradas.";
+          new Date().toLocaleTimeString("pt-BR") +
+          ". Novas chamadas continuam sendo registradas."
+      );
       await refresh();
     } catch {
-      el("clearStatus").textContent = "Não foi possível apagar o histórico. Tente novamente.";
+      feedback(
+        el("clearStatus"),
+        "error",
+        "Não foi possível apagar o histórico. Confira os registros antes de tentar novamente."
+      );
+      await refresh();
     } finally {
       button.disabled = false;
     }
@@ -182,13 +211,14 @@
       () => {
         sample.value = String(Math.max(0, Math.trunc(sample.valueAsNumber || 0)));
         page = 0;
-        refresh();
+        return refresh();
       };
   globalThis.RiftPanels.register({
     sections: ["#estatisticas"],
-    tasks: [[refresh, 15000]],
+    tasks: [[() => refresh(true), 15000]],
     start: refresh,
     stop() {
+      busyState(el("outcomes"), false);
       globalThis.RiftPerformance?.clear();
       ++revision;
       cache = {};

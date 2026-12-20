@@ -1,3 +1,4 @@
+import { feedback, busyState } from "../modules/feedback.js";
 import { sessionStart } from "../../shared/modules/session-clock.js";
 /** @fileoverview Visão por aba e relatórios do perfil do navegador. Nunca solicita ações do jogo. */
 (() => {
@@ -150,7 +151,15 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
         tr = body.insertRow();
       for (const k of Object.keys(columns)) tr.append(node("td", format(k, r)));
     }
-    grid.replaceChildren(data.length ? table : node("p", "Nenhum registro disponível."));
+    grid.replaceChildren();
+    feedback(
+      grid,
+      "empty",
+      data.length
+        ? ""
+        : "Nenhum registro para este relatório. Escolha outro relatório ou aguarde novas operações."
+    );
+    if (data.length) grid.append(table);
     el("reportCount").textContent =
       number(data.length) +
       (data.length === 1 ? " registro · " : " registros · ") +
@@ -205,11 +214,24 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       grid.append(box);
     };
     const stale = !h?.updated || now - h.updated > 90000;
-    el("liveInfo").textContent =
+    const message =
       "Aba selecionada · " +
       (h?.role || "Sem resposta") +
       " · " +
       (h?.updated ? "Personagem lido em " + time(h.updated) : "Aguardando personagem");
+    feedback(
+      el("liveInfo"),
+      !id ? "empty" : !h ? "error" : stale || !h.online ? "warning" : "success",
+      !id
+        ? "Abra o RiftStream e selecione uma aba para ver o personagem. Os relatórios locais continuam disponíveis."
+        : !h
+          ? "A aba selecionada não respondeu. Abra o jogo e clique em Atualizar."
+          : !h.online
+            ? "Sem rede. " + message
+            : stale
+              ? "Leitura pendente ou desatualizada. " + message
+              : message
+    );
     card(
       "Personagem",
       window.RiftProfiles.classes[h?.cls] || h?.cls || "—",
@@ -259,7 +281,7 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
     );
     tick();
     if (h?.profilePending) alerts.push("Aguardando confirmação do perfil. Consumo suspenso.");
-    if (!h) alerts.push("Selecione uma aba aberta do jogo.");
+    if (!h) alerts.push(id ? "Dados do personagem indisponíveis." : "Nenhuma aba selecionada.");
     else if (!h.online) alerts.push("Navegador sem rede.");
     else if (enabled && h.role !== "Principal") alerts.push("Confira a aba principal em Debug.");
     else if (enabled && stale) alerts.push("Inventário ausente ou com mais de 90 segundos.");
@@ -274,13 +296,23 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       )
     );
     el("liveSummary").textContent = "Últimas chamadas";
-    el("liveRules").replaceChildren(
-      ...recent.map((e) => node("p", time(e.at) + " · " + M.label(e.op) + " · " + result[e.result]))
+    feedback(
+      el("liveRules"),
+      "empty",
+      recent.length ? "" : "As últimas chamadas aparecerão aqui após a primeira operação."
     );
+    if (recent.length)
+      el("liveRules").replaceChildren(
+        ...recent.map((e) => node("p", time(e.at) + " · " + M.label(e.op) + " · " + result[e.result]))
+      );
   }
-  /** Mantém o cache incremental restrito à área visível. */
-  async function refresh() {
+  /** Mantém o cache incremental restrito à área visível.
+   * @param {boolean} [silent] Mantém o texto atual durante a consulta periódica. */
+  async function refresh(silent = false) {
     const rev = ++revision;
+    ++liveRev;
+    busyState(el("liveGrid"), true);
+    if (!silent) feedback(el("liveInfo"), "loading", "Atualizando personagem e relatórios…");
     try {
       const [rows, data] = await Promise.all([
         H.transact("read", cache, undefined, 168),
@@ -293,7 +325,17 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       render();
       await live();
     } catch {
-      if (rev === revision) el("liveInfo").textContent = "Falha na leitura local. Use Atualizar.";
+      if (rev !== revision) return;
+      el("liveGrid").replaceChildren();
+      el("liveRules").replaceChildren();
+      el("liveAlerts").replaceChildren();
+      feedback(
+        el("liveInfo"),
+        "error",
+        "Falha na leitura local. Os relatórios anteriores podem estar desatualizados. Clique em Atualizar."
+      );
+    } finally {
+      if (rev === revision) busyState(el("liveGrid"), false);
     }
   }
   el("saveCsv").onclick = () => M.save("csv", kind(), rows());
@@ -324,12 +366,13 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
     sections: ["#visao"],
     tasks: [
       [tick, 1000],
-      [refresh, 10000]
+      [() => refresh(true), 10000]
     ],
     start: () => {
       if (el("gameTab").value) void refresh();
     },
     stop() {
+      busyState(el("liveGrid"), false);
       revision++;
       liveRev++;
       cache = {};

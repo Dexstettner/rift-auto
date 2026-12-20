@@ -55,6 +55,12 @@ Clique em **?** ao lado da busca para consultar os atalhos ou desativar as tecla
 
 O navegador e o sistema podem reservar combinações de teclas. As mesmas páginas continuam acessíveis pelo menu.
 
+## Mensagens do painel
+
+Durante a consulta, o painel indica o que está carregando. Se não houver registros, confira a janela de tempo e os filtros. Avisos de leitura antiga identificam dados que precisam de atualização.
+
+Se uma ação do inventário ficar **sem confirmação**, use **Atualizar** e confira o resultado antes de tentar novamente. O painel não repete o comando automaticamente.
+
 ## Salvamento
 
 O indicador abaixo de **Rift Auto** acompanha as gravações iniciadas nesta página. Aguarde **Alterações salvas** antes de fechar. O indicador descreve o último lote de gravações. Rascunhos de perfis continuam exigindo confirmação pelo botão correspondente.

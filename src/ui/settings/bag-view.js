@@ -1,3 +1,4 @@
+import { feedback } from "../modules/feedback.js";
 /** @fileoverview Filtros e cálculo local do caminho de forja. Não envia comandos ao jogo. */
 (() => {
   const H = window.RiftStreamHelpersCore,
@@ -160,7 +161,17 @@
         match("stockAction", i.destination) &&
         clean(i.name).includes(clean(el("stockQuery").value))
     );
-    el("stockCount").textContent = list.length + " de " + data.stock.length + " peças · inclui equipadas";
+    feedback(
+      el("stockCount"),
+      "empty",
+      list.length
+        ? ""
+        : data.stock.length
+          ? "Nenhuma peça corresponde aos filtros. Limpe a busca ou altere os filtros."
+          : "Nenhum equipamento nesta leitura."
+    );
+    if (list.length)
+      el("stockCount").textContent = list.length + " de " + data.stock.length + " peças · inclui equipadas";
     table(
       "stockRows",
       list.map((i) => [
@@ -230,9 +241,10 @@
     el("simOutput").replaceChildren();
     table("stockRows", []);
     table("planRows", []);
-    el("stockCount").textContent = el("planSummary").textContent = "";
+    feedback(el("stockCount"), "empty", "");
+    el("planSummary").textContent = "";
     el("stockStatus").classList.remove("warn");
-    el("stockStatus").textContent = "Use Atualizar para consultar o inventário.";
+    feedback(el("stockStatus"), "empty", "Use Atualizar para consultar o inventário.");
   }
   /** @param {object} snapshot Última fotografia confirmada da aba. */
   function render(snapshot) {
@@ -240,13 +252,16 @@
     data = snapshot;
     const o = data.occupancy;
     el("stockStatus").classList.toggle("warn", o.paused);
-    el("stockStatus").textContent =
+    feedback(
+      el("stockStatus"),
+      o.paused ? "warning" : "success",
       "Mochila · " +
-      o.used +
-      " / " +
-      (o.capacity ?? "capacidade desconhecida") +
-      (o.capacity ? " (" + fmt((100 * o.used) / o.capacity) + "%)" : "") +
-      (o.paused ? " · Criação automática pausada" : "");
+        o.used +
+        " / " +
+        (o.capacity ?? "capacidade desconhecida") +
+        (o.capacity ? " (" + fmt((100 * o.used) / o.capacity) + "%)" : "") +
+        (o.paused ? " · Criação automática pausada" : "")
+    );
     filter();
     failure = "";
     if (panel.open) void refreshOdds();
