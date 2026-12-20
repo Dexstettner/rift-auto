@@ -58,9 +58,11 @@ Nas reservas de ouro e fragmentos e nos limites de recursos, digite um inteiro o
 
 Em **Orçamento e estratégias**, use 1 para executar primeiro. Empates mantêm a ordem da lista. A reserva opcional protege materiais mesmo com lotes incompletos ou durante pausas. Exceções por equipamento só restringem os limites globais. A Biblioteca continua exigindo tipo e destino habilitados.
 
-As metas usam o estoque ou valor observado, inclusive itens que você já possui. O saldo de ouro interrompe apenas atributos ao atingir ou cruzar o limite. Use a reserva de ouro para impedir gastos antecipadamente. As conclusões ficam salvas por classe, perfil e valor. A sequência de falhas da forja vale na aba atual e inclui falhas protegidas.
+As metas usam o estoque ou valor observado, inclusive itens que você já possui. O saldo de ouro interrompe apenas atributos ao atingir ou cruzar o limite. Use a reserva de ouro para impedir gastos antecipadamente. As conclusões ficam salvas por classe, perfil e valor. A sequência de perdas da Forja Superior inclui falhas protegidas. Uma vitória na roleta zera a sequência. Forjas comuns, erros e resultados incertos não alteram a contagem.
 
-Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário**. A prévia usa o estoque atual e não executa ações. Os valores são estimativas. A prévia sinaliza metas já atingidas sem gravá-las e considera o próximo atributo pagável. Não antecipa resultados de roletas, saldo acumulado ou novos itens.
+Cada personagem e perfil mantém sua sequência ao recarregar ou transferir a aba. A extensão usa o identificador e a classe informados pelo jogo. Se faltar o identificador, a contagem é compartilhada pela classe no mesmo perfil. O botão em **Orçamento e estratégias → Metas e pausas** zera todas as sequências após confirmação. O início de uma nova sessão do navegador também as redefine. Alterar o limite ou desligar o bot preserva as contagens.
+
+Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário**. A prévia usa o estoque atual e não executa ações. Os valores são estimativas. A prévia identifica a leitura do inventário e a revisão das preferências, sinaliza metas sem gravá-las e desconta os custos conhecidos por prioridade. O modo conservador inclui o uso já registrado no período. A projeção mostra o próximo atributo, uma tentativa por tipo de gema alta, um lote por alvo de aprimoramento e a próxima ação de alquimia. A forja considera até 20 lotes do estoque e para na primeira roleta. A chance usa apenas dados locais ainda válidos. Sem dados suficientes, o painel indica a consulta pendente ou o valor parcial. Novos itens e ganhos futuros ficam fora da conta.
 
 ## Perfis e backup
 

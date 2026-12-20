@@ -751,7 +751,7 @@
               <div id="targets"></div>
               <div id="completedGoals" role="status"></div>
               <button id="clearGoals">Redefinir todas as metas concluídas</button>
-              <button id="resumeForge">Zerar sequência de perdas</button>
+              <button id="resumeForge">Zerar todas as sequências de perdas</button>
             </details>
           </div>
           <div id="advanced">
@@ -2182,8 +2182,9 @@
             <details>
               <summary>Simular consumo do inventário</summary>
               <p>
-                Prévia local por prioridade, sem executar ações. Um lote por alvo de aprimoramento. Não
-                projeta novos itens, metas, pausas ou saldo acumulado. Atualize após mudar as opções.
+                A prévia desconta os custos conhecidos e respeita os limites do período. Projeta uma tentativa
+                por tipo de gema alta, um lote por alvo de aprimoramento e a próxima ação de alquimia. A forja
+                para na primeira roleta. Atualize após mudar as opções.
               </p>
               <div id="simOutput"></div>
             </details>

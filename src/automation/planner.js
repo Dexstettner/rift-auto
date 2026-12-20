@@ -116,10 +116,21 @@ import { timing } from "../shared/modules/policy.js";
     const history = await loadOdds(ctx, epoch);
     if (!history || seq !== s.snapshotSeq || o !== s.options) return false;
     const base = chance(cached, history.ok ? history.body : null, target, batch.slot);
+    const reason = applyOdds(ctx, batch, base);
+    if (reason) window.RiftControl?.reason("forge", reason);
+    s.forgePreview = { seq, chance: batch.estimatedChance ?? null };
+    ctx.logInfo("Previsão da forja", { target, cost: batch.cost, chance: batch.estimatedChance });
+    return !reason;
+  }
+  /** @param {object} ctx Contexto real ou cópia da prévia. @param {object} batch Lote em avaliação.
+   * @param {number|null} base Chance antes do pergaminho. @returns {string|null} Bloqueio do lote. */
+  function applyOdds(ctx, batch, base) {
+    const s = ctx.getState(),
+      snap = s.lastCharacterSnapshot,
+      o = s.options;
     const min = (window.RiftDecisions?.chance(s, batch.slot) ?? o?.minChance ?? 0) / 100;
     if (min && base == null) {
-      window.RiftControl?.reason("forge", "Chance da forja indisponível");
-      return false;
+      return "Chance da forja indisponível";
     }
     if (min && batch.scrollItemId && !batch.protectedForge) {
       const S = window.RiftStreamHelpersScrolls;
@@ -128,7 +139,9 @@ import { timing } from "../shared/modules/policy.js";
       const pool = S.extractAvailableScrollPool(snap, ctx)
         .filter((i) => base + i.bonus >= min)
         .sort((a, b) => a.bonus - b.bonus);
-      batch.scrollItemId = base >= min ? null : (S.pickScrollFromPool(pool, key, new Map(), ctx)?.id ?? null);
+      const selected = base >= min ? null : S.pickScrollFromPool(pool, key, new Map(), ctx);
+      batch.scrollItemId = selected?.id ?? null;
+      batch.scrollName = selected?.name ?? null;
     }
     const bonus = batch.protectedForge
       ? -0.05
@@ -138,11 +151,16 @@ import { timing } from "../shared/modules/policy.js";
         ? null
         : Math.max(0, Math.min(1, base + (Number.isFinite(bonus) && bonus <= 1 ? bonus : 0)));
     batch.estimatedChance = total;
-    s.forgePreview = { seq, chance: total };
-    ctx.logInfo("Previsão da forja", { target, cost: batch.cost, chance: total });
-    if (min && total + 1e-10 < min)
-      window.RiftControl?.reason("forge", "Chance inferior ao mínimo configurado");
-    return !min || total + 1e-10 >= min;
+
+    return min && total + 1e-10 < min ? "Chance inferior ao mínimo configurado" : null;
+  }
+  /** @param {object} ctx Contexto de simulação. @param {object} batch Lote virtual.
+   * @param {number} target Destino. @returns {string|null} Motivo da interrupção local. */
+  function previewOdds(ctx, batch, target) {
+    const now = Date.now();
+    const base = chance(now < expires ? cached : null, now < until ? streaks : null, target, batch.slot);
+    batch.partial = now >= until;
+    return applyOdds(ctx, batch, base);
   }
   /** @param {object} ctx Contexto. @param {number} epoch Sessão. @param {boolean} [manual] Leitura solicitada pelo simulador. @returns {Promise<object|false>} Histórico da automação ou probabilidades detalhadas do simulador. */
   async function loadOdds(ctx, epoch, manual = false) {
@@ -215,6 +233,7 @@ import { timing } from "../shared/modules/policy.js";
   }
   window.RiftPlan = {
     outputLevel,
+    previewOdds,
     loadOdds,
     score,
     available,

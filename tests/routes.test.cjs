@@ -124,3 +124,14 @@ test("XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API ofic
     ]
   );
 });
+
+test("cada contrato classifica efeitos, perfil e orçamento, inclusive prévia, arena e missões", () => {
+  for (const route of Object.values(commands)) {
+    const write = route.method === "POST" && route.op !== "ENHANCE_PREVIEW";
+    assert.equal(route.write, write, route.op);
+    assert.equal(route.inventory, write && route.op !== "DUEL_FIGHT");
+    assert.equal(route.requiresProfile, write && route.op !== "MISSIONS_CLAIM");
+    assert.equal(route.budget, write && !["DUEL_FIGHT", "MISSIONS_CLAIM"].includes(route.op));
+    assert.equal(history[route.metric][2], write ? "write" : "read");
+  }
+});

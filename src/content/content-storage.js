@@ -30,8 +30,9 @@
     if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
     if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
     if (changes.riftGoals) state.achievements = changes.riftGoals.newValue || {};
-    if (changes.riftResume || changes.advanced?.oldValue?.lossLimit !== changes.advanced?.newValue?.lossLimit)
-      state.forgeLosses = 0;
+    if (changes.riftPrefRevision) state.prefRevision = changes.riftPrefRevision.newValue;
+    if (changes.riftForgeStreaks) state.forgeStreaks = changes.riftForgeStreaks.newValue ?? {};
+    if (changes.riftLedger) state.ledger = changes.riftLedger.newValue;
     if (changes.riftProfiles) state.profileBook = changes.riftProfiles.newValue;
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
     if (!changes.riftProfiles && !keys.length && !changes.advanced && !changes.masterEnabled) return;
@@ -74,6 +75,9 @@
       riftHandoff: null,
       riftProfiles: null,
       riftGoals: {},
+      riftPrefRevision: 0,
+      riftForgeStreaks: {},
+      riftLedger: { hours: [] },
       riftRateUntil: 0
     };
     const pending = {};
@@ -96,6 +100,9 @@
         Object.assign(state, normalizeSettings(current));
         state.masterEnabled = current.masterEnabled === true;
         state.achievements = current.riftGoals;
+        state.prefRevision = current.riftPrefRevision;
+        state.forgeStreaks = current.riftForgeStreaks;
+        state.ledger = current.riftLedger;
         state.profileBook = current.riftProfiles;
         state.options = { tier: 3, ...current.advanced };
         window.RiftRecovery?.restore(current.riftRateUntil);

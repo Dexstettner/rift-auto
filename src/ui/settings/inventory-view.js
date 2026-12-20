@@ -5,7 +5,12 @@
   function render(data) {
     window.RiftBagView?.render(data);
     if (el("simOutput"))
-      el("simOutput").textContent = data.simulation?.join("\n") || "Sem prévia disponível.";
+      el("simOutput").textContent = data.simulation?.length
+        ? [
+            "Inventário #" + data.seq + " · Configuração #" + (data.prefRevision ?? 0),
+            ...data.simulation
+          ].join("\n")
+        : "Sem prévia disponível.";
     const a = data.alchemy,
       m = data.metrics;
     el("report").textContent = [

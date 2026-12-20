@@ -141,6 +141,7 @@ test("diagnóstico considera automação desligada, presets e bloqueio por orça
 /** @returns {object} Armazenamento simulado compartilhado por abas. */
 function worker() {
   let listener,
+    startup,
     now = new Date(2026, 11, 17, 9, 50).getTime();
   const store = {
     masterEnabled: true,
@@ -162,6 +163,12 @@ function worker() {
       },
       runtime: {
         id: "x",
+        getURL: (p) => "chrome-extension://x/" + p,
+        onStartup: {
+          addListener(fn) {
+            startup = fn;
+          }
+        },
         onMessage: {
           addListener: (f) => {
             listener = f;
@@ -179,6 +186,15 @@ function worker() {
   return {
     store,
     send,
+    start: () => startup(),
+    reset: () =>
+      new Promise((resolve) => {
+        listener(
+          { channel: "rift-reset-forge" },
+          { id: "x", url: "chrome-extension://x/settings.html#estrategias" },
+          resolve
+        );
+      }),
     tick: (ms) => {
       now += ms;
     },
@@ -760,7 +776,7 @@ test("simulador descarta leitura se o personagem mudar durante a consulta", asyn
 test("condições de forja mostram o valor exigido e param no primeiro impedimento", () => {
   const { c, state, ctx } = game();
   state.masterEnabled = true;
-  state.forgeLosses = 2;
+  state.forgeStreaks = { [JSON.stringify([null, "", ""])]: 2 };
   state.options.lossLimit = 2;
   const checks = [];
   const entries = c.RiftControl.diagnose(state, ctx, {}, checks);
@@ -885,4 +901,48 @@ test("desligar o bot bloqueia novas autorizações mas permite concluir o cancel
   assert.ok((await send({ action: "cancel", id: req.id })).ok);
   assert.equal((await send(intent({ gold: 10 }))).ok, false);
   assert.equal(store.riftLedger.hours[0].gold, 0);
+});
+
+test("sequência da forja segue o personagem, o perfil e a sessão entre executoras", async () => {
+  const { intent, send, store, reset, start } = worker();
+  store.advanced.lossLimit = 2;
+  const a = '["A","warrior","Farm"]',
+    b = '["B","warrior","Farm"]',
+    other = '["A","warrior","Outro"]';
+  const attempt = async (scope, forgeResult, tab = 1, roll = true) => {
+    const req = { ...intent(), forge: { scope, roll } };
+    if (!(await send(req, tab)).ok) return false;
+    const finish = { action: "finish", id: req.id, forgeResult };
+    await send(finish, tab);
+    await send(finish, tab);
+    return true;
+  };
+  assert.ok(await attempt(a, "protegida"));
+  assert.ok(await attempt(a, "sucesso", 1, false));
+  assert.ok(await attempt(a, "indeterminado"));
+  assert.equal(store.riftForgeStreaks[a], 1);
+  assert.ok(await attempt(a, "perda", 2));
+  assert.equal(await attempt(a, "sucesso", 2), false);
+  assert.equal(store.riftForgeStreaks[a], 2);
+  assert.ok(await attempt(b, "perda"));
+  assert.ok(await attempt(other, "perda"));
+  assert.ok(await attempt(other, "sucesso"));
+  assert.equal(store.riftForgeStreaks[other], undefined);
+  assert.equal(store.riftForgeStreaks[b], 1);
+  assert.ok((await reset()).ok);
+  assert.deepEqual(store.riftForgeStreaks, {});
+  assert.ok(await attempt(a, "perda"));
+  start();
+  await new Promise(setImmediate);
+  assert.deepEqual(store.riftForgeStreaks, {});
+});
+test("prévia da alquimia escolhe a mesma primeira ação sem avançar o rodízio", async () => {
+  const { w, actions, lab } = laboratory(labPrefs, 2);
+  await w.prepare();
+  const first = w.nextStep(lab(), new Set());
+  assert.equal(first.plan.slot, "ring");
+  assert.equal(w.nextStep(lab(), new Set()).plan.index, first.plan.index);
+  assert.equal(actions.length, 0);
+  await w.automate();
+  assert.equal(actions[0].slot, first.plan.slot);
 });

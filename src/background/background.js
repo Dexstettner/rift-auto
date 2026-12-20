@@ -23,6 +23,17 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
       writePreferences(msg).then(reply, () => reply({ ok: false }));
       return true;
     }
+    if (
+      msg?.channel === "rift-reset-forge" &&
+      sender.id === api.runtime.id &&
+      sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html")
+    ) {
+      resetForge().then(
+        () => reply({ ok: true }),
+        () => reply({ ok: false })
+      );
+      return true;
+    }
     if (msg?.channel === "rift-ledger" && sender.id === api.runtime.id && sender.tab) {
       const run = ledgerQueue.then(() => ledger(msg, sender.tab.id));
       ledgerQueue = run.catch(() => undefined);
@@ -48,12 +59,23 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
 
   // Uma fila por perfil serializa reservas de todas as abas, inclusive no Firefox.
   let ledgerQueue = Promise.resolve();
+  /** Enfileira a redefinição junto às confirmações para não perder resultados concorrentes.
+   * @returns {Promise<void>} Persistência da nova sessão. */
+  function resetForge() {
+    const run = ledgerQueue.then(() => api.storage.local.set({ riftForgeStreaks: {} }));
+    ledgerQueue = run.catch(() => undefined);
+    return run;
+  }
+  api.runtime.onStartup?.addListener(
+    () => void resetForge().catch(() => console.warn("Sequências anteriores mantidas."))
+  );
   /** @param {object} msg Leitura de saldo ou reserva de uma tentativa. @param {number} tab Aba remetente.
    * @returns {Promise<object>} Autorização persistida antes do envio ao jogo. */
   async function ledger(msg, tab) {
     const area = api.storage.local;
     const {
       masterEnabled,
+      riftForgeStreaks: streaks = {},
       advanced: options = {},
       riftLedger: book = { hours: [] },
       riftPendingWrite: pending,
@@ -61,7 +83,14 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
     } = await area.get(
       msg.action === "balance"
         ? ["riftLedger"]
-        : ["masterEnabled", "advanced", "riftLedger", "riftPendingWrite", "riftClosedWrites"]
+        : [
+            "riftForgeStreaks",
+            "masterEnabled",
+            "advanced",
+            "riftLedger",
+            "riftPendingWrite",
+            "riftClosedWrites"
+          ]
     );
     if (msg.action === "reserve" && masterEnabled !== true) return { ok: false, error: "Bot desligado." };
     const now = Date.now(),
@@ -82,7 +111,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
         row[delta < 0 ? "spent" : "income"] += Math.abs(delta);
       }
       book.last = { owner: msg.owner.slice(0, 100), gold: msg.gold, at: now };
-    } else return transactIntent({ area, msg, tab, now, options, book, row, pending, closed });
+    } else return transactIntent({ area, msg, tab, now, options, book, row, pending, closed, streaks });
     await area.set({ riftLedger: book });
     return { ok: true };
   }

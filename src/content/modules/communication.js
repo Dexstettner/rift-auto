@@ -82,7 +82,7 @@ export function createCommunication({
       });
       return;
     }
-    const req = beginRequest(route.path, method);
+    const req = beginRequest(route.path, method, false, route.inventory);
     if (poll) req.requestId = msg.requestId;
     const start = Date.now();
     const measurement = operation === "POLL_CHARACTER" ? measurePoll(msg, start) : undefined;
@@ -112,7 +112,7 @@ export function createCommunication({
         (reason !== "" ||
           ((forge || roll) && typeof body?.success !== "boolean" && !body?.result) ||
           (result.status !== 204 && body == null));
-      const written = method === "POST" && result.ok && !unknown;
+      const written = route.write && result.ok && !unknown;
       const estimate = msg.cost ?? msg.price;
       const details = written
         ? {

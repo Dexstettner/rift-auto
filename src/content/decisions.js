@@ -1,4 +1,6 @@
-import { actions, order, block, gate } from "../shared/modules/policy.js";
+import { project } from "./modules/projection.js";
+import { losses } from "../shared/modules/forge-session.js";
+import { order, block, gate } from "../shared/modules/policy.js";
 /** @fileoverview Decisões locais por classe. O simulador só consulta a fotografia já recebida. */
 (() => {
   const H = window.RiftStreamHelpersCore,
@@ -36,7 +38,7 @@ import { actions, order, block, gate } from "../shared/modules/policy.js";
     if (!ch) return false;
     if (action === "autoFuse")
       return (
-        !!(s.options?.lossLimit && s.forgeLosses >= s.options.lossLimit) ||
+        !!(s.options?.lossLimit && losses(s) >= s.options.lossLimit) ||
         (!!s.options?.goalForge &&
           hit(
             s,
@@ -114,7 +116,7 @@ import { actions, order, block, gate } from "../shared/modules/policy.js";
       snapshot: !!ch
     });
     if (code) return { code };
-    if (action === "autoFuse" && o.lossLimit && s.forgeLosses >= o.lossLimit) return { code: block.losses };
+    if (action === "autoFuse" && o.lossLimit && losses(s) >= o.lossLimit) return { code: block.losses };
     if (paused(s, action, commit)) return { code: block.goal };
     if (["autoFuse", "autoEnhance"].includes(action) && window.RiftWorkshop?.ready?.() === false)
       return { code: block.presets };
@@ -165,138 +167,12 @@ import { actions, order, block, gate } from "../shared/modules/policy.js";
   }
   /** @param {object} s Estado. @param {object} ctx Contexto original. @param {object} [alchemy] Última leitura de receitas. @returns {string[]} Projeção sem chamadas, reservas reais ou resultados hipotéticos. */
   function simulate(s, ctx, alchemy) {
-    const ch = s.lastCharacterSnapshot,
-      lines = [],
-      used = new Set();
-    // Mesmo com o bot desligado, projeta o ciclo de uma aba executora.
-    const preview = { ...s, masterEnabled: true, observer: false };
-    const copy = {
-      ...ctx,
-      isItemUnavailable: (id) => used.has(id) || ctx.isItemUnavailable(id),
-      markItemsInflight: (ids) => ids.forEach((id) => used.add(id))
-    };
-    const protectedCount = ch.items.filter(
-      (i) => window.RiftWorkshop.blocked(i.id) || !H.forgeable(i)
-    ).length;
-    lines.push(
-      protectedCount +
-        " peças protegidas ou inelegíveis · " +
-        (ch.gold ?? 0).toLocaleString("pt-BR") +
-        " ouro"
-    );
-    const gems = window.RiftStreamGemsHigh.collectGemInventoryMap(ch).entries;
-    for (const action of [...order].sort((a, b) => rank(s, a) - rank(s, b))) {
-      const proposal = plan(preview, copy, action);
-      if (proposal.code === block.goal || proposal.code === block.losses)
-        lines.push(
-          actions[action] +
-            " · " +
-            (proposal.code === block.goal ? "meta atingida" : "limite de perdas atingido")
-        );
-      if (proposal.code) continue;
-      if (action === "autoStatLevelUp")
-        lines.push(
-          "Atributo · " +
-            proposal.candidate.stat +
-            " · " +
-            proposal.candidate.cost.toLocaleString("pt-BR") +
-            " ouro"
-        );
-      if (["autoGemCombine", "autoSupremeGems", "autoPrismaticGems"].includes(action)) {
-        const high = Object.values(C.HIGH_GEM_STAGES).find((stage) => stage.enabled === action);
-        for (const g of high ? proposal.candidate : gems.values()) {
-          const count = high ? 4 : 3;
-          if (g.count < count) continue;
-          if (
-            high
-              ? high.inputTier !== g.tier || !s[high.filter]?.[g.type]
-              : g.tier > 3 || (s.options.single && (!s.options[g.type] || g.tier > s.options.tier))
-          )
-            continue;
-          const n = Math.floor(g.count / count);
-          lines.push(
-            H.formatGemTierLabel(g.type, g.tier) +
-              " · " +
-              n +
-              " × " +
-              count +
-              " gemas · " +
-              (Number.isFinite(g.combineCost)
-                ? (n * g.combineCost).toLocaleString("pt-BR") + " ouro"
-                : "custo depende da prévia") +
-              (high ? " · roleta" : "")
-          );
-        }
-      }
-      if (action === "alchemy" && alchemy?.enabled) {
-        const plan = s.options.autoCraft && window.RiftWorkshop.recipe(alchemy);
-        if (plan)
-          lines.push(
-            "Criação · " +
-              window.RiftProfiles.slots[plan.slot] +
-              " · " +
-              C.RARITY_LABELS[plan.rarity] +
-              " · " +
-              alchemy.fragNeed +
-              " fragmentos"
-          );
-        if (s.options.autoAlchemyLevel && alchemy.xpReady)
-          lines.push("Nível de alquimia · " + (alchemy.levelCost ?? "—") + " ouro");
-      }
-      if (action === "autoFuse" && s.autoFuse) {
-        for (let n = 0; n < ch.items.length; n++) {
-          const b = window.RiftStreamFusion.buildFusionBatches(ch, copy, 1)[0];
-          if (!b) break;
-          const inputs = ch.items.filter((i) => b.itemIds.includes(i.id)),
-            target = H.forgeTarget(b.rarity, b.slot),
-            cost = window.RiftPlan.cost(inputs, target);
-          lines.push(
-            "Forja → " +
-              C.RARITY_LABELS[target] +
-              " · " +
-              inputs.map((i) => i.name || i.slot).join(" + ") +
-              " · " +
-              (Number.isFinite(cost) ? cost.toLocaleString("pt-BR") + " ouro" : "custo desconhecido") +
-              (target >= 4 ? " · roleta, mínimo " + chance(s, b.slot) + "%" : "") +
-              (b.scrollName ? " · " + b.scrollName : "") +
-              (window.RiftPlan.canSpend(s, cost) ? "" : " · saldo insuficiente")
-          );
-        }
-      }
-      if (action === "autoEnhance" && s.autoEnhance) {
-        for (const t of window.RiftStreamEnhance.getEquippedTargets(ch.items, s.enhanceSlotsEnabled)) {
-          if (window.RiftDiagnostics?.blocked("ENHANCE_EXECUTE", { slot: t.slot })) continue;
-          const donors = window.RiftStreamEnhance.pickAvailableConsumedItems(
-            ch.items,
-            t,
-            used,
-            s.maxDonorRarity,
-            copy
-          );
-          if (donors.length)
-            lines.push(
-              "Aprimorar " +
-                t.name +
-                " com " +
-                donors.map((i) => i.name).join(", ") +
-                " · custo depende da prévia"
-            );
-          donors.forEach((i) => used.add(i.id));
-        }
-      }
-      if (action === "alchemy" && s.options?.recycle)
-        for (const i of ch.items)
-          if (!used.has(i.id) && window.RiftWorkshop.recyclable(i)) {
-            used.add(i.id);
-            lines.push("Reciclagem · " + i.name);
-          }
-    }
-    return lines;
+    return project(s, ctx, alchemy, { plan, rank, reached, chance });
   }
   /** @param {object} s Estado. @returns {boolean} Consulta as pausas já registradas sem gravar metas. */
   function forgePaused(s) {
     return !!(
-      (s.options?.lossLimit && s.forgeLosses >= s.options.lossLimit) ||
+      (s.options?.lossLimit && losses(s) >= s.options.lossLimit) ||
       (s.options?.goalForge && s.achievements?.[key(s, "goalForge")])
     );
   }

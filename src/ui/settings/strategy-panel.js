@@ -86,7 +86,7 @@
     "lossLimit",
     "Pausar após perdas seguidas",
     100,
-    "Falhas de roleta da forja nesta aba, inclusive protegidas. Zero desativa."
+    "Perdas da Forja Superior na sessão, inclusive protegidas, por personagem e perfil. Sem ID, personagens da mesma classe compartilham a contagem. Zero desativa a pausa."
   );
   for (const [k, name] of Object.entries(slots)) {
     const row = document.createElement("div");
@@ -132,7 +132,19 @@
       void store.set({ riftGoals: {} });
   };
   el("resumeForge").onclick = async () => {
-    await store.set({ riftResume: Date.now() });
-    el("resumeForge").textContent = "Sequência zerada · zerar novamente";
+    if (!confirm("Zerar as perdas de forja de todos os personagens e perfis nesta sessão?")) return;
+    const button = el("resumeForge");
+    button.disabled = true;
+    try {
+      const result = await (globalThis.browser || chrome).runtime.sendMessage({
+        channel: "rift-reset-forge"
+      });
+      if (!result?.ok) throw Error("Falha ao zerar sequências");
+      button.textContent = "Sequências zeradas · zerar novamente";
+    } catch {
+      button.textContent = "Falha ao zerar · tentar novamente";
+    } finally {
+      button.disabled = false;
+    }
   };
 })();

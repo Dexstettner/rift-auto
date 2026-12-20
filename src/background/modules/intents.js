@@ -1,29 +1,9 @@
 /** @fileoverview Uma intenção por instalação, serializada pela fila financeira. */
-const resources = { gold: "ouro", items: "equipamentos", gems: "gemas", scrolls: "pergaminhos" };
-/** Calcula os débitos somente depois de validar todos os limites.
- * @param {object} options Preferências gravadas. @param {object} book Histórico financeiro.
- * @param {object} units Custos projetados. @param {number} now Instante da autorização.
- * @returns {object} Custos validados ou motivo do bloqueio. */
-function budget(options, book, units, now) {
-  const period = [1, 6, 24].includes(options.period) ? options.period : 1;
-  const boundary = new Date(now);
-  boundary.setHours(Math.floor(boundary.getHours() / period) * period, 0, 0, 0);
-  const used = book.hours.filter((h) => h.at >= boundary.getTime());
-  const costs = {};
-  for (const [key, label] of Object.entries(resources)) {
-    const value = units?.[key],
-      cap = options["cap_" + key] ?? 0;
-    if (!Number.isFinite(value) || value < 0) return { error: "Custo desconhecido em " + label };
-    if (!Number.isSafeInteger(cap) || cap < 0 || used.reduce((n, h) => n + h[key], 0) + value > cap)
-      return { error: "Limite do período atingido para " + label };
-    costs[key] = value;
-  }
-  return { costs };
-}
+import { budget, resources } from "../../shared/modules/budget.js";
 /** Registra a intenção junto do débito. Uma confirmação nunca devolve a reserva.
  * @param {object} context Estado relido dentro da fila do background.
  * @returns {Promise<object>} Resultado local sem dados do personagem. */
-export async function transactIntent({ area, msg, tab, now, options, book, row, pending, closed }) {
+export async function transactIntent({ area, msg, tab, now, options, book, row, pending, closed, streaks }) {
   const { id, action } = msg;
   if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id) || !Number.isInteger(tab)) return { ok: false };
   const same = pending?.id === id && pending.tab === tab;
@@ -45,7 +25,28 @@ export async function transactIntent({ area, msg, tab, now, options, book, row, 
       return { ok: false, error: "Configuração alterada" };
     const { costs, error } = msg.budget ? budget(options, book, msg.units, now) : {};
     if (error) return { ok: false, error };
-    const patch = { riftPendingWrite: { id, tab, until: msg.until, hour: row.at, costs: costs ?? null } };
+    const forge = msg.forge;
+    if (forge) {
+      if (
+        typeof forge.scope !== "string" ||
+        !forge.scope.startsWith("[") ||
+        forge.scope.length > 1024 ||
+        typeof forge.roll !== "boolean"
+      )
+        return { ok: false };
+      if (options.lossLimit && (streaks[forge.scope] ?? 0) >= options.lossLimit)
+        return { ok: false, error: "Pausada por perdas consecutivas" };
+    }
+    const patch = {
+      riftPendingWrite: {
+        id,
+        tab,
+        forge: forge ?? null,
+        until: msg.until,
+        hour: row.at,
+        costs: costs ?? null
+      }
+    };
     if (costs) {
       for (const key of Object.keys(resources)) row[key] += costs[key];
       patch.riftLedger = book;
@@ -62,6 +63,12 @@ export async function transactIntent({ area, msg, tab, now, options, book, row, 
   }
   if (action === "reconcile" ? now < pending.until : !same) return { ok: false };
   const patch = { riftPendingWrite: null, riftClosedWrites: [...closed.slice(-127), id] };
+  if (action === "finish" && pending.forge?.roll) {
+    const { scope } = pending.forge;
+    if (["perda", "protegida"].includes(msg.forgeResult)) streaks[scope] = (streaks[scope] ?? 0) + 1;
+    else if (msg.forgeResult === "sucesso") delete streaks[scope];
+    patch.riftForgeStreaks = streaks;
+  }
   if (action === "cancel" && pending.costs) {
     const original = book.hours.find((h) => h.at === pending.hour);
     if (original) {

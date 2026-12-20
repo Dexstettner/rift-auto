@@ -1,3 +1,5 @@
+import { commands } from "../../shared/modules/operations.js";
+import { forgeScope } from "../../shared/modules/forge-session.js";
 import { timing } from "../../shared/modules/policy.js";
 /** Correlaciona comandos, respostas e prazos na fila. @param {object} deps Dependências locais. @returns {object} Operações deste módulo. */
 export function createTransport({ state, session, inventory, logError, queue }) {
@@ -35,18 +37,24 @@ export function createTransport({ state, session, inventory, logError, queue }) 
           error: "Bloqueio preventivo. Confira Debug e diagnóstico."
         };
       }
+      const command = commands[requestType];
+      if (!command || command.poll) return { ok: false, aborted: true, error: "Comando desconhecido." };
       const blocked = () =>
         generation !== queue.generation ||
-        (state.profilePending && /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|DUEL_FIGHT)$/.test(requestType)) ||
+        (state.profilePending && command.requiresProfile) ||
         state.observer ||
         window.RiftRecovery?.blocked(requestType);
       if (blocked()) return { ok: false, aborted: true, error: "Operação em espera. Consulte Debug." };
-      const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
-      const write = mutatingRequest || requestType === "RIFTSTREAM_DUEL_FIGHT";
-      const charge = mutatingRequest && !extraPayload.manual && !requestType.endsWith("CLAIM");
+      const { inventory: mutatingRequest, write } = command;
+      const charge = command.budget && !extraPayload.manual;
       const budget = charge ? !!state.options?.conservative : null;
       const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
       const intent = { id: requestId, until: Date.now() + timeoutMs + 5000 };
+      if (command.op === "TRIGGER_FUSE")
+        intent.forge = {
+          scope: forgeScope(state),
+          roll: window.RiftStreamHelpersCore.forgeTarget(extraPayload.rarity, extraPayload.slot) >= 4
+        };
       let reserved = false,
         posted = false,
         result;
@@ -101,7 +109,7 @@ export function createTransport({ state, session, inventory, logError, queue }) 
         )
           return { ok: false, aborted: true };
         result = await new Promise((resolve) => {
-          if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
+          if (mutatingRequest && inventory.needsRefresh() && command.budget) {
             resolve({
               status: 0,
               ok: false,
@@ -201,7 +209,11 @@ export function createTransport({ state, session, inventory, logError, queue }) 
           } else {
             const ack = await window.RiftControl.ledger({
               action: posted ? "finish" : "cancel",
-              id: intent.id
+              id: intent.id,
+              forgeResult:
+                intent.forge?.roll && result?.ok
+                  ? window.RiftStreamHelpersCore.outcome(result.body)
+                  : undefined
             });
             if (!ack?.ok) window.RiftExecutor?.recover(intent);
           }
@@ -275,8 +287,7 @@ export function createTransport({ state, session, inventory, logError, queue }) 
       msg = { status: 0, ok: false, outcomeUnknown: pending.mutatingRequest, error: String(error) };
     } finally {
       window.RiftRecovery?.observe(pending.requestType, msg);
-      if (msg.ok && (pending.mutatingRequest || pending.requestType === "RIFTSTREAM_DUEL_FIGHT"))
-        state.lastSuccess = Date.now();
+      if (msg.ok && pending.write) state.lastSuccess = Date.now();
       pending.resolve(msg);
       window.RiftControl?.result(pending, msg);
     }

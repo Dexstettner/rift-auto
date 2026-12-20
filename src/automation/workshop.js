@@ -63,9 +63,25 @@ import { createRecycling } from "./modules/recycling.js";
       throw Error(res.body?.message || res.error || "Ação indisponível. Atualize os dados.");
     return res.body;
   }
-  /** @param {object} a Estado de alquimia. @returns {boolean} Respeita nível, XP e reserva. */
-  function canUpgrade(a) {
-    return a?.enabled && a.level < a.maxLevel && a.xpReady && window.RiftPlan.canSpend(s, a.levelCost);
+  /** @param {object} a Estado de alquimia. @param {object} [state] Saldo observado ou projetado. @returns {boolean} Respeita nível, XP e reserva. */
+  function canUpgrade(a, state = s) {
+    return a?.enabled && a.level < a.maxLevel && a.xpReady && window.RiftPlan.canSpend(state, a.levelCost);
+  }
+  /** @param {object} a Alquimia confirmada. @param {Set<string>} [used] Insumos já projetados. @param {object} [state] Saldo da projeção.
+   * @returns {object} Próxima ação, sem avançar o rodízio. */
+  function nextStep(a, used, state = s) {
+    const o = s.options;
+    if (o.autoAlchemyLevel && canUpgrade(a, state)) return { upgrade: true };
+    const plan = recipe(a, state);
+    const item =
+      o.recycle &&
+      allowRecycle(a) &&
+      (o.continuousRecycle === true || Date.now() >= nextRecycle) &&
+      s.lastCharacterSnapshot.items
+        .filter((i) => !used?.has(i.id) && recyclable(i))
+        .sort((x, y) => x.itemLevel - y.itemLevel)[0];
+
+    return plan && (!item || creating) ? { plan } : { item };
   }
   /** @returns {Promise<void>} Alterna operações em lotes curtos e revalida cada retorno antes de continuar. */
   async function automate() {
@@ -116,18 +132,13 @@ import { createRecycling } from "./modules/recycling.js";
       for (let i = 0; i < (continuous ? 10 : 1) && active(); i++) {
         window.RiftControl?.alchemy(a);
         if (a?.enabled !== true || window.RiftDecisions?.reached(s, "goalAlchemy", a.level)) return;
-        const plan = recipe(a);
-        const item =
-          o.recycle &&
-          allowRecycle(a) &&
-          (o.continuousRecycle === true || Date.now() >= nextRecycle) &&
-          s.lastCharacterSnapshot.items.filter(recyclable).sort((x, y) => x.itemLevel - y.itemLevel)[0];
+        const { plan, item, upgrade } = nextStep(a);
         const prev = s.snapshotSeq;
         let res;
-        if (o.autoAlchemyLevel && canUpgrade(a)) {
+        if (upgrade) {
           res = await request("LEVEL_EXECUTE", {}, undefined, a.levelCost);
           if (!(res?.state?.level > a.level)) return;
-        } else if (plan && (!item || creating)) {
+        } else if (plan) {
           pendingCraft = { lab: a, options: o };
           try {
             res = await request("CRAFT_EXECUTE", { slot: plan.slot, rarity: plan.rarity }, undefined, 0);
@@ -252,6 +263,7 @@ import { createRecycling } from "./modules/recycling.js";
           ),
 
           simulation: window.RiftDecisions?.simulate(s, ctx, a),
+          prefRevision: s.prefRevision,
           seq: s.snapshotSeq,
           epoch,
           metrics,
@@ -324,6 +336,7 @@ import { createRecycling } from "./modules/recycling.js";
     presetChange,
     protectedIds,
     recipe,
+    nextStep,
     allowRecycle,
     canCraft
   };

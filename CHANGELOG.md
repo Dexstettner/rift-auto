@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.3
+
+Terceira beta da Onda 1. Pause o bot e aguarde a fila ficar ociosa antes de instalar. Recarregue as abas do jogo e das configurações. A sequência antiga, mantida apenas na memória da aba, começa zerada nesta atualização.
+
+- A Forja Superior mantém as perdas por personagem e perfil entre abas durante a sessão. Sem identificador, personagens da mesma classe compartilham a contagem no perfil.
+- O simulador desconta gastos conhecidos, considera o orçamento do período e sinaliza chances, bloqueios e estimativas parciais.
+- A prévia e a execução escolhem a próxima ação de alquimia com a mesma rotina.
+- O catálogo das 24 operações centraliza respostas, efeitos no inventário e exceções de orçamento.
+
 # Rift Auto 5.2.0-beta.2
 
 Segunda beta da Onda 1. Pause o bot e aguarde a fila ficar ociosa antes da instalação. Recarregue as abas do jogo e das configurações depois de atualizar.

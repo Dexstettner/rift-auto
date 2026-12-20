@@ -1,3 +1,4 @@
+import { identity } from "../../shared/modules/forge-session.js";
 import { flags } from "../../shared/modules/policy.js";
 /** Aceita apenas fotografias atuais e recupera respostas incertas. @param {object} deps Dependências locais. @returns {object} Operações deste módulo. */
 export function createReconciliation({
@@ -35,6 +36,9 @@ export function createReconciliation({
     state.lastUpdate = Date.now();
     state.lastResponse = state.lastUpdate;
     window.RiftDiagnostics?.scan(snapshot);
+    const id = identity(snapshot);
+    if (id !== null || state.forgeIdentity?.cls !== snapshot.cls)
+      state.forgeIdentity = { id, cls: snapshot.cls };
     state.lastCharacterSnapshot = snapshot;
     state.snapshotSeq = seq;
     state.snapshotRevision = revision;

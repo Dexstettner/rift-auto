@@ -947,7 +947,23 @@ A fronteira para devolver recursos é o envio ao script da página. Depois desse
 - [ ] Simular interrupção da conexão após o envio. Confirmar o aviso na Visão geral e em Debug e a consulta do personagem antes de outra escrita.
 - [ ] Verificar a retomada no Chrome, Firefox e Opera GX, inclusive com a aba anterior suspensa.
 
-**Próximas betas** · Sequência de perdas e paridade do simulador. Concluir a revisão dos contratos, segurança e validação em navegadores antes da estável.
+#### 5.2.0-beta.3 · Forja, catálogo e simulação
+
+A07 e A08. A sequência é compartilhada entre abas por identificador, classe e perfil ativo. Quando não há identificador estável, a classe e o perfil definem o grupo. A fila do background grava a sequência junto da conclusão da tentativa. O limite é conferido antes de autorizar outra forja. A chave local `riftForgeStreaks` fica fora do backup, e o evento `runtime.onStartup` limpa as contagens. A redefinição manual abrange a instalação inteira.
+
+O catálogo comum descreve as 24 operações, os tipos das respostas e os efeitos no inventário e no orçamento. A prévia de aprimoramento continua sendo uma leitura via POST. A arena respeita a trava de escrita e tem regras próprias de inventário e consumo.
+
+A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálculo de chance e a decisão de alquimia e indica dependências externas. É uma projeção limitada ao estoque observado. Custos desconhecidos deixam a leitura parcial. Mudanças do servidor exigem nova avaliação.
+
+**Validação manual**
+
+- [ ] Com limite de perdas baixo, transferir a aba e recarregar a página. Conferir a contagem em Debug.
+- [ ] Alternar entre dois personagens identificados e voltar ao primeiro. Repetir com dois perfis.
+- [ ] Confirmar que a redefinição manual exige confirmação e que uma nova sessão do navegador inicia sem perdas.
+- [ ] Simular dois lotes com saldo para apenas um. Comparar o bloqueio por orçamento e o mínimo de chance com a execução.
+- [ ] Conferir a ação inicial da alquimia com criação, reciclagem e evolução habilitadas.
+
+**Próxima beta** · Revisão dos contratos, segurança, capacidades do navegador e validações de compatibilidade antes da estável.
 
 #### Confiabilidade
 
@@ -956,7 +972,7 @@ A fronteira para devolver recursos é o envio ao script da página. Depois desse
 - [x] Implementar revisão e resolução de conflitos.
 - [ ] Corrigir aplicação de modelo manual sobre perfil ativo.
 - [x] Validar consistência interna de backups do schema 1.
-- [ ] Corrigir escopo e redefinição da sequência de perdas.
+- [x] Corrigir escopo e redefinição da sequência de perdas.
 - [x] Cancelar reservas financeiras comprovadamente não enviadas.
 - [x] Tratar operações incertas e exigir nova leitura.
 - [x] Rever o fallback de 30 minutos de AFK.
@@ -964,8 +980,8 @@ A fronteira para devolver recursos é o envio ao script da página. Depois desse
 
 #### Arquitetura e segurança
 
-- [ ] Criar catálogo central de operações.
-- [ ] Consolidar classificação das mutações e exceções da arena.
+- [x] Criar catálogo central de operações.
+- [x] Consolidar classificação das mutações e exceções da arena.
 - [ ] Centralizar capacidades do navegador.
 - [ ] Separar dependências opcionais das obrigatórias.
 - [ ] Expandir checkJs para preferências e contratos.

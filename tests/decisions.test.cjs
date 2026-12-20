@@ -83,7 +83,7 @@ test("metas ficam concluídas por classe sem interromper outros ciclos", () => {
   assert.equal(d.paused(s, "autoEnhance"), false);
   s.lastCharacterSnapshot.cls = "cleric";
   assert.equal(d.paused(s, "autoFuse"), false);
-  s.forgeLosses = 2;
+  s.forgeStreaks = { [JSON.stringify([null, "cleric", ""])]: 2 };
   assert.equal(d.paused(s, "autoFuse"), true);
 });
 test("perfis validam ordem e tetos por equipamento", () => {
@@ -122,11 +122,11 @@ test("prévia de gemas informa lotes e custo sem concluir a meta", () => {
     { type: "ruby", tier: 5, count: 1 }
   ];
   const ctx = { getState: () => s, isItemUnavailable: () => false };
-  assert.match(d.simulate(s, ctx).join(" "), /2 × 4 gemas · 50 ouro · roleta/);
+  assert.match(d.simulate(s, ctx).join(" "), /4 gemas · 25 ouro · roleta · 2 lote/);
   assert.equal(s.achievements, undefined);
   s.options.goalGem5 = 1;
   assert.match(d.simulate(s, ctx).join(" "), /Supremas · meta atingida/);
-  assert.doesNotMatch(d.simulate(s, ctx).join(" "), /2 × 4 gemas/);
+  assert.doesNotMatch(d.simulate(s, ctx).join(" "), /4 gemas · 25 ouro/);
   assert.equal(s.achievements, undefined);
   assert.equal(d.paused(s, "autoSupremeGems"), true);
 });
@@ -177,4 +177,65 @@ test("Plano respeita o limite de sorte, a reserva de ouro e a ordem de atributos
   assert.match(d.simulate(s, ctx).join(" "), /str · 20 ouro/);
   s.observer = true;
   assert.equal(d.plan(s, ctx, "autoStatLevelUp", true).code, "OBSERVER");
+});
+test("prévia desconta lotes anteriores e o uso real do período sem alterar inventário ou orçamento", () => {
+  const { c, s, d, ctx, items } = fixture();
+  const cost = c.RiftPlan.cost(items, 2);
+  items.push(...items.map((i) => ({ ...i, id: "b" + i.id })));
+  s.lastCharacterSnapshot.gold = cost * 2;
+  s.options.reserve = 1;
+  const lines = d.simulate(s, ctx);
+  assert.match(lines[2], /bloqueado · Saldo/);
+  assert.equal(s.lastCharacterSnapshot.gold, cost * 2);
+  s.options = { conservative: true, cap_gold: cost * 3, cap_items: 8, cap_gems: 0, cap_scrolls: 0 };
+  s.ledger = { hours: [{ at: Date.now(), items: 3, gold: 0, gems: 0, scrolls: 0 }] };
+  const before = JSON.stringify(s);
+  assert.match(d.simulate(s, ctx)[2], /Limite do período atingido para equipamentos/);
+  assert.equal(JSON.stringify(s), before);
+});
+test("mínimo da forja usa o mesmo bônus na execução e prévia e respeita a validade da consulta", async () => {
+  const { c, s, d, ctx, items } = fixture();
+  items.push({ ...items[0], id: "four" });
+  for (const i of items) i.rarity = 3;
+  s.maxFuseRarity = 4;
+  s.options.minChance = 60;
+  assert.match(d.simulate(s, ctx)[1], /Chance da forja indisponível/);
+  ctx.isEpochCurrent = () => true;
+  ctx.checkUnauthorizedResult = () => false;
+  ctx.logInfo = () => {};
+  let reads = 0;
+  ctx.postAndWait = async (type) => {
+    reads++;
+    return {
+      ok: true,
+      body: type.endsWith("WIKI")
+        ? { fuseEpicChance: 0.5 }
+        : { step: 0.02, items: [{ target: 4, slot: "weapon", fails: 2 }] }
+    };
+  };
+  await c.RiftPlan.loadOdds(ctx, 1);
+  const before = JSON.stringify(s);
+  const lines = d.simulate(s, ctx);
+  assert.match(lines[1], /54%.*bloqueado/);
+  assert.equal(JSON.stringify(s), before);
+  const batch = { slot: "weapon", rarity: 3, itemIds: items.map((i) => i.id) };
+  assert.equal(await c.RiftPlan.plan(ctx, 1, batch), false);
+  assert.equal(batch.estimatedChance, 0.54);
+  assert.equal(reads, 2);
+  s.options.minChance = 54;
+  assert.match(d.simulate(s, ctx)[2], /resultado da roleta/);
+});
+test("perdas sem ID usam classe e perfil sem atingir outra classe ou um personagem identificado", () => {
+  const { s, d } = fixture();
+  s.options.lossLimit = 1;
+  s.forgeStreaks = { [JSON.stringify([null, "archer", ""])]: 1 };
+  assert.ok(d.forgePaused(s));
+  s.profileBook = { active: "Economia" };
+  assert.equal(d.forgePaused(s), false);
+  s.profileBook.active = "";
+  s.lastCharacterSnapshot.characterId = "A";
+  assert.equal(d.forgePaused(s), false);
+  delete s.lastCharacterSnapshot.characterId;
+  s.lastCharacterSnapshot.cls = "warrior";
+  assert.equal(d.forgePaused(s), false);
 });

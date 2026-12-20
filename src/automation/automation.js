@@ -1,3 +1,4 @@
+import { commands } from "../shared/modules/operations.js";
 import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Execução compartilhada das automações de uma aba. */
 (() => {
@@ -43,12 +44,10 @@ import { timing } from "../shared/modules/policy.js";
    * @returns {Promise<object>} Resultado com ok falso em cancelamento ou falha.
    */
   async function request(ctx, epoch, op, extra = {}, timeout = timing.request) {
-    if (typeof op !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(op) || op.startsWith("POLL_")) {
-      throw Error("Comando de automação inválido");
-    }
     const type = "RIFTSTREAM_" + op;
-    // As respostas de forja e atributos omitem o prefixo TRIGGER_.
-    const resultType = "RIFTSTREAM_" + op.replace(/^TRIGGER_/, "") + "_RESULT";
+    const command = commands[type];
+    if (!command || command.poll) throw Error("Comando de automação inválido");
+    const { resultType } = command;
     if (!ctx.isEpochCurrent(epoch)) return { ok: false, aborted: true };
     const result = await ctx.postAndWait(type, resultType, extra, timeout, epoch);
     if (!ctx.isEpochCurrent(epoch)) return { ...result, ok: false, aborted: true };

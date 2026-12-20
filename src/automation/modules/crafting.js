@@ -37,8 +37,8 @@ export function createCrafting({ s, slots, ready, availableForForge, stalled }) 
       fragments(a, rarity) >= a.fragNeed + reserve
     );
   }
-  /** @param {object} a Dados confirmados. @returns {object|null} Próxima combinação em rodízio. */
-  function recipe(a) {
+  /** @param {object} a Dados confirmados. @param {object} [state] Estoque real ou virtual. @returns {object|null} Próxima combinação em rodízio. */
+  function recipe(a, state = s) {
     const o = s.options;
     const plans = [];
     if (o?.craftMode === 1 && (!ready() || window.RiftDecisions?.forgePaused(s))) return null;
@@ -55,7 +55,7 @@ export function createCrafting({ s, slots, ready, availableForForge, stalled }) 
         plans.push({ index, slot, rarity });
     }
     if (!window.RiftStock) return plans[0] || null;
-    return window.RiftStock.choose(s, plans, availableForForge, stalled);
+    return window.RiftStock.choose(state, plans, availableForForge, stalled);
   }
 
   return {

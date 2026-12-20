@@ -208,19 +208,21 @@ import { installInterception } from "./modules/interception.js";
    * @param {string} path Caminho da API sem parâmetros.
    * @param {string} method Método HTTP.
    * @param {boolean} [external=false] Chamada feita pela página.
+   * @param {boolean} [inventory] Efeito do comando interno no inventário.
    * @returns {Object} Metadados imutáveis da requisição.
    */
-  function beginRequest(path, method, external = false) {
+  function beginRequest(path, method, external = false, inventory = undefined) {
     const verb = method.toUpperCase();
     const isSwitch = path === paths.switch && verb !== "GET";
     const isCharacter = verb === "GET" && path === paths.character;
     const isMissions = verb === "GET" && path === paths.missions;
     const isClaim = path === paths.claim;
     const mutating =
-      !!path &&
-      !["GET", "HEAD", "OPTIONS"].includes(verb) &&
-      (isClaim || /^\/api\/me\/(?:items|gems|character|alchemy|presets)(?:\/|$)/.test(path)) &&
-      !path.endsWith("/preview");
+      inventory ??
+      (!!path &&
+        !["GET", "HEAD", "OPTIONS"].includes(verb) &&
+        (isClaim || /^\/api\/me\/(?:items|gems|character|alchemy|presets)(?:\/|$)/.test(path)) &&
+        !path.endsWith("/preview"));
     if (isSwitch) {
       currentEpoch++;
       switching++;

@@ -1,3 +1,4 @@
+import { losses } from "../shared/modules/forge-session.js";
 import { timing, block } from "../shared/modules/policy.js";
 /** @fileoverview Limites de tentativas, observação de saldo e diagnóstico local sem dados de autenticação. */
 (() => {
@@ -176,6 +177,14 @@ import { timing, block } from "../shared/modules/policy.js";
       add("Sessão", "Sessão válida", !s.sessionExpired, true, !s.sessionExpired, "Sessão expirada") ||
       add("Sessão", "Bot ligado", !!s.masterEnabled, true, s.masterEnabled, "Bot desligado") ||
       add("Sessão", "Aba executora", !s.observer, true, !s.observer, "Aba em observação") ||
+      add(
+        "Sessão",
+        "Inventário reconciliado",
+        !s.reconciling,
+        true,
+        !s.reconciling,
+        "Aguardando reconciliação do inventário"
+      ) ||
       add("Sessão", "Troca concluída", !s.switching, true, !s.switching, "Trocando personagem");
     const actionByKey = {
       forge: "autoFuse",
@@ -231,9 +240,9 @@ import { timing, block } from "../shared/modules/policy.js";
         (o.lossLimit &&
           t(
             "Perdas seguidas",
-            s.forgeLosses || 0,
+            losses(s),
             "< " + (Number.isFinite(o.lossLimit) ? o.lossLimit : "—"),
-            (s.forgeLosses || 0) < o.lossLimit,
+            losses(s) < o.lossLimit,
             "Pausada por perdas consecutivas"
           )) ||
         enough(t, "Teto de saída", H.forgeLimit(s.maxFuseRarity), "Teto da forja bloqueado") ||

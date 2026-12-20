@@ -1,3 +1,4 @@
+import { losses } from "../shared/modules/forge-session.js";
 import { timing } from "../shared/modules/policy.js";
 /**
  * @fileoverview Agrupamento de equipamentos elegíveis e montagem de lotes para fusão automática.
@@ -220,9 +221,7 @@ import { timing } from "../shared/modules/policy.js";
           break;
         }
         if (batch.rarity >= 3) {
-          if (result.body?.success === false) state.forgeLosses = (state.forgeLosses || 0) + 1;
-          else if (window.RiftStreamHelpersCore.outcome(result.body) === "sucesso") state.forgeLosses = 0;
-          if (state.options?.lossLimit && state.forgeLosses >= state.options.lossLimit)
+          if (state.options?.lossLimit && losses(state) >= state.options.lossLimit)
             window.RiftControl?.reason("forge", "Limite de perdas atingido. Retome em Estratégias.");
         }
         if (result.body?.itemsKept === true) {
