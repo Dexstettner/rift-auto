@@ -7,8 +7,6 @@
   --muted: #9aa6b8;
   --accent: #4f8cff;
   --accent-soft: rgba(79, 140, 255, 0.14);
-  --tooltip-bg: #0b0e14;
-  --tooltip-border: #3c4b66;
   --settings-scale: 1;
 }
 
@@ -75,79 +73,20 @@ html {
   min-width: 0;
 }
 
-.info-wrap {
+.toggle-row:has(.explain) {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
-
-.info-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  font-style: normal;
-  line-height: 1;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  cursor: help;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-
-.info-wrap:hover .info-icon,
-.info-wrap:focus-within .info-icon {
-  color: var(--text);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.tooltip-box {
+.toggle-row label::after {
+  content: "";
   position: absolute;
-  bottom: calc(100% + 7px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 224px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--tooltip-bg);
-  border: 1px solid var(--tooltip-border);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.4;
-  text-transform: none;
-  letter-spacing: normal;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-  z-index: 50;
+  inset: 0;
 }
-
-.tooltip-box.align-left {
-  left: -6px;
-  transform: translateX(0);
+.toggle-row :is(input, .explain) {
+  position: relative;
 }
-
-.info-wrap:hover .tooltip-box,
-.info-wrap:focus-within .tooltip-box {
-  opacity: 1;
-  visibility: visible;
+.toggle-row label {
+  cursor: pointer;
 }
-
 input[type="checkbox"] {
   width: 17px;
   height: 17px;
@@ -543,41 +482,59 @@ hr {
 #workshop .with-help:has(select[hidden]) {
   display: none;
 }
+
 .explain {
   display: inline-flex;
-  position: relative;
-  flex-shrink: 0;
+  align-items: center;
+  flex: none;
+  vertical-align: middle;
 }
-.explain .hint,
-#debug .explain .hint,
-#workshop .explain .hint {
+main :is(#debug, #workshop, #strategyPanel, #estatisticas, section) .explain button.hint {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1px solid #506788;
-  background: #1b2b42;
-  border-radius: 50%;
-  font: bold 12px system-ui;
-  color: #bbd7ff;
-  cursor: help;
-  padding: 0;
+  min-width: 20px;
+  min-height: 20px;
   margin: 0;
+  padding: 0;
+  border: 1px solid #506788;
+  border-radius: 50%;
+  background: #1b2b42;
+  color: #bbd7ff;
+  font: 700 12px/1 system-ui;
+  cursor: help;
+}
+main
+  :is(#debug, #workshop, #strategyPanel, #estatisticas, section)
+  .explain
+  button.hint:is(:hover, :focus-visible) {
+  color: white;
+  border-color: #83b4ff;
+  background: #284570;
 }
 .explain [role="tooltip"] {
   display: none;
-  position: absolute;
-  z-index: 90;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: min(280px, 72vw);
-  background: #080f1b;
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 280px;
+  margin: 0;
+  padding: 11px 13px;
+  overflow: auto;
   border: 1px solid #475d7d;
   border-radius: 9px;
   box-shadow: 0 6px 24px #0006;
-  padding: 11px 13px;
-  line-height: 1.5;
-  font-size: 13px;
+  background: #080f1b;
   color: #ecf4ff;
-  pointer-events: none;
+  font: 400 13px/1.5 system-ui;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .explain.show [role="tooltip"] {
   display: block;
@@ -627,7 +584,7 @@ main {
   display: grid;
   gap: 5px;
 }
-.filters label:first-child {
+.filters > label:first-child {
   flex: 1;
   min-width: 175px;
 }
@@ -754,7 +711,7 @@ main {
 #estatisticas .hour:hover {
   background: #ffffff0d;
 }
-#estatisticas .filters label:last-of-type {
+#estatisticas .filters .settingField {
   min-width: 132px;
 }
 #estatisticas #sample {
@@ -1421,14 +1378,6 @@ main {
   margin: 0;
   width: 15px;
   height: 15px;
-}
-.forge-choice .hint {
-  width: 17px;
-  height: 17px;
-  font-size: 11px;
-  color: #abc0db;
-  background: transparent;
-  border-color: #455b78;
 }
 @container (max-width: 680px) {
   .forge-choices {
@@ -2169,13 +2118,6 @@ html {
 #gameRefresh {
   border-radius: 8px;
 }
-@container settings (width < 820px) {
-  .tooltip-box.align-left {
-    left: auto;
-    right: -12px;
-    max-width: calc(100vw - 64px);
-  }
-}
 #perfis .profileFields,
 #perfis .profileButtons,
 .modelLine {
@@ -2286,13 +2228,17 @@ main section .card > :is(p, h2, h3, h4):last-child {
   gap: 12px;
   margin: 14px 0;
 }
-#strategyPanel label {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 13px;
-  color: #cfdef4;
+#strategyPanel .settingField {
+  min-width: 0;
+}
+#strategyPanel #policy {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#policy .stockCheck {
+  grid-column: span 3;
+}
+#policy .settingField {
+  grid-column: span 2;
 }
 #strategyPanel :is(input:not([type="checkbox"]), select, button) {
   background: #101721;
@@ -2302,11 +2248,6 @@ main section .card > :is(p, h2, h3, h4):last-child {
   padding: 9px;
   min-width: 0;
   width: 100%;
-}
-#strategyPanel input[type="checkbox"] {
-  align-self: start;
-  width: 18px;
-  height: 18px;
 }
 #strategyPanel button {
   cursor: pointer;
@@ -2443,21 +2384,75 @@ main section .card > :is(p, h2, h3, h4):last-child {
   gap: 14px;
   margin: 14px 0;
 }
-.stockGrid > div {
+
+.stockGrid > label,
+.settingField {
   display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.stockGrid label {
-  font-size: 13px;
-  color: #cfdef4;
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
   flex-direction: column;
+  justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  height: 100%;
+  font-size: 13px;
+  color: #cfdef4;
+}
+.settingCaption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.settingCaption label,
+.stockCheck label {
+  cursor: pointer;
+  min-width: 0;
+}
+.stockGrid.stockFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  margin: 16px 0 0;
+}
+.stockFields + h3 {
+  margin: 20px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.stockFields + h3 + p {
+  margin: 6px 0 0;
+}
+.stockCheck {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+  padding: 0 12px;
+  background: #101721;
+  border: 1px solid #354865;
+  border-radius: 8px;
+  color: #cfdef4;
+  font-size: 13px;
+}
+.stockCheck label {
+  flex: 1;
+  padding: 11px 0;
+}
+.stockCheck input[type="checkbox"] {
+  margin: 0;
+}
+.stockCheck:has(:checked) {
+  background: #1d3455;
+  border-color: #508ee8;
+}
+.stockCheck:focus-within {
+  border-color: #83b4ff;
+}
+@container settings (820px <= width < 890px) or (width < 565px) {
+  .stockGrid.stockFields,
+  #strategyPanel #policy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #policy :is(.stockCheck, .settingField) {
+    grid-column: auto;
+  }
 }
 .stockGrid :is(input:not([type="checkbox"]), select) {
   background: #101721;
@@ -2469,9 +2464,10 @@ main section .card > :is(p, h2, h3, h4):last-child {
   min-width: 0;
   font-size: 14px;
 }
-.stockGrid input[type="checkbox"] {
-  align-self: start;
-  margin: 10px 0;
+.stockFields :is(input:not([type="checkbox"]), select),
+#strategyPanel .settingField :is(input, select) {
+  height: 40px;
+  margin: 0;
 }
 .stockScroll {
   overflow: auto;

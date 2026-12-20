@@ -1,3 +1,8 @@
+# Rift Auto 5.1.0
+
+- Reservas e ocupação usa duas colunas adaptáveis, com os limites acima das opções de proteção e prioridade.
+- A ajuda das configurações usa o mesmo ícone e balão nas abas, inclusive nas estratégias geradas dinamicamente. O teclado abre a ajuda pelo foco e Escape fecha o balão.
+
 # Rift Auto 5.0.0
 
 - Simulação, diagnóstico e ciclo do personagem usam o mesmo planejador. A prévia indica metas atingidas e mostra o próximo atributo que cabe no saldo livre.

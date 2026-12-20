@@ -17,10 +17,9 @@
     for (const node of section.querySelectorAll(
       "h2,h3,legend,label,strong,button:not(.hint),select[aria-label],input[aria-label]"
     )) {
-      if (node.closest(".explain,.info-wrap,[hidden]:not(section)") || node.matches("input[type=hidden]"))
-        continue;
+      if (node.closest(".explain,[hidden]:not(section)") || node.matches("input[type=hidden]")) continue;
       const clone = node.cloneNode(true);
-      clone.querySelectorAll("select,.info-wrap,.explain,button").forEach((child) => child.remove());
+      clone.querySelectorAll("select,.explain,button").forEach((child) => child.remove());
       const name = node.matches("input,select")
         ? node.getAttribute("aria-label")
         : clone.textContent.trim().replace(/\s+/g, " ");

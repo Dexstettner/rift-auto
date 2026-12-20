@@ -185,7 +185,7 @@ import { actions } from "./modules/policy.js";
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "5.0.0",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "5.1.0",
       created: new Date().toISOString(),
       ...data
     };

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RiftStream Watcher",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
   "permissions": [
     "storage",

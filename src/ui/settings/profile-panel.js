@@ -126,7 +126,7 @@
               el(part + "Toggle") ||
               el(part + "Select");
             const label = field?.labels?.[0]?.cloneNode(true);
-            label?.querySelectorAll("input,select,.info-wrap,[role=tooltip]").forEach((n) => n.remove());
+            label?.querySelectorAll("input,select,.explain").forEach((n) => n.remove());
             return (
               label?.textContent.trim() ||
               {

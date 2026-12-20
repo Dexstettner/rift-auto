@@ -86,10 +86,18 @@
             <div class="scale-header">
               <span class="label-with-info">
                 <label class="sub-label" for="settingsScaleRange">Escala da página</label>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left">Ajusta o tamanho dos controles em tempo real.</span>
-                </span>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Escala da página"
+                    aria-describedby="tip-setting-1"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-1"
+                    >Ajusta o tamanho dos controles em tempo real.</span
+                  ></span
+                >
               </span>
               <span class="scale-value" id="settingsScaleValue">100%</span>
             </div>
@@ -200,29 +208,41 @@
         <section id="aprimoramento" hidden>
           <h2>Aprimoramento</h2>
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Aprimoramento automático</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="autoEnhanceToggle">Aprimoramento automático</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Aprimoramento automático"
+                    aria-describedby="tip-setting-2"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-2"
                     >Consome de 1 a 30 itens não equipados e não favoritados do mesmo slot para aprimorar o
                     item equipado.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoEnhanceToggle" />
-            </label>
+            </div>
 
             <div class="sub-block">
               <div class="sub-label-row">
                 <span class="sub-label">Equipamentos (Round Robin • mesmo slot)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Equipamentos (Round Robin • mesmo slot)"
+                    aria-describedby="tip-setting-3"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-3"
+                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                  ></span
+                >
               </div>
               <div class="options-grid">
                 <label class="check-pill">
@@ -249,12 +269,18 @@
                 <label class="field-label" for="maxDonorRaritySelect"
                   >Raridade máxima dos doadores de aprimoramento</label
                 >
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Itens com raridade acima deste limite não serão consumidos no upgrade.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Raridade máxima dos doadores de aprimoramento"
+                    aria-describedby="tip-setting-4"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-4"
+                    >Itens com raridade acima deste limite não serão consumidos no upgrade.</span
+                  ></span
+                >
               </div>
               <select id="maxDonorRaritySelect">
                 <option value="0">Comum</option>
@@ -273,29 +299,41 @@
         <section id="atributos" hidden>
           <h2>Atributos</h2>
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Evolução de atributos</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="autoStatToggle">Evolução de atributos</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Evolução de atributos"
+                    aria-describedby="tip-setting-5"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-5"
                     >Investe automaticamente o gold disponível em lotes de atributos em rotação enquanto
                     houver saldo suficiente.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoStatToggle" />
-            </label>
+            </div>
 
             <div class="sub-block">
               <div class="sub-label-row">
                 <span class="sub-label">Atributos (Round Robin)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Atributos (Round Robin)"
+                    aria-describedby="tip-setting-6"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-6"
+                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                  ></span
+                >
               </div>
               <div class="options-grid">
                 <label class="check-pill">
@@ -334,31 +372,43 @@
         <section id="forja">
           <h2>Forja</h2>
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Fusão automática de itens</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="autoFuseToggle">Fusão automática de itens</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Fusão automática de itens"
+                    aria-describedby="tip-setting-7"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-7"
                     >Funde automaticamente itens repetidos não equipados do mesmo slot e raridade (3 para
                     raridades iniciais e 4 para raridades superiores), respeitando a raridade máxima
                     configurada.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoFuseToggle" />
-            </label>
+            </div>
 
             <div class="field-group compact-group">
               <div class="field-label-row">
                 <label class="field-label" for="maxFuseRaritySelect">Resultado máximo da forja</label>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Resultado máximo da forja"
+                    aria-describedby="tip-setting-8"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-8"
                     >A forja para ao produzir este tier. Raro permite somente Comum para Incomum e Incomum
                     para Raro. Aprimoramento e reciclagem têm limites próprios.</span
-                  >
-                </span>
+                  ></span
+                >
               </div>
               <select id="maxFuseRaritySelect">
                 <option value="0">Pausar todas as fusões de itens</option>
@@ -379,12 +429,18 @@
             <div class="sub-block">
               <div class="sub-label-row">
                 <span class="sub-label">Equipamentos para forja</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Equipamentos para forja"
+                    aria-describedby="tip-setting-9"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-9"
+                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                  ></span
+                >
               </div>
               <div class="options-grid">
                 <label class="check-pill"
@@ -403,29 +459,41 @@
             </div>
 
             <div class="sub-block">
-              <label class="toggle-row compact-toggle">
+              <div class="toggle-row compact-toggle">
                 <span class="label-with-info">
-                  <span>Usar Pergaminho de Sorte</span>
-                  <span class="info-wrap" tabindex="0">
-                    <i class="info-icon" aria-hidden="true">i</i>
-                    <span class="tooltip-box align-left"
+                  <label for="useLuckScrollToggle">Usar Pergaminho de Sorte</label>
+                  <span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Usar Pergaminho de Sorte"
+                      aria-describedby="tip-setting-10"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-setting-10"
                       >Aplica pergaminho apenas em fusões de tier alto elegíveis (a partir de Épico/Evento em
                       diante; não se aplica a Comum, Incomum ou Raro).</span
-                    >
-                  </span>
+                    ></span
+                  >
                 </span>
                 <input type="checkbox" id="useLuckScrollToggle" />
-              </label>
+              </div>
 
               <div class="field-group compact-group">
                 <div class="field-label-row">
                   <label class="field-label" for="minScrollRaritySelect">Usar pergaminho a partir de</label>
-                  <span class="info-wrap" tabindex="0">
-                    <i class="info-icon" aria-hidden="true">i</i>
-                    <span class="tooltip-box align-left"
-                      >Define a raridade mínima elegível de fusão para gastar pergaminhos.</span
+                  <span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Usar pergaminho a partir de"
+                      aria-describedby="tip-setting-11"
                     >
-                  </span>
+                      i</button
+                    ><span role="tooltip" id="tip-setting-11"
+                      >Define a raridade mínima elegível de fusão para gastar pergaminhos.</span
+                    ></span
+                  >
                 </div>
                 <select id="minScrollRaritySelect">
                   <option value="3" selected>Épico / Evento (3/5)</option>
@@ -436,30 +504,44 @@
                 </select>
               </div>
 
-              <label class="toggle-row compact-toggle toggle-spacing">
+              <div class="toggle-row compact-toggle toggle-spacing">
                 <span class="label-with-info">
-                  <span>Usar qualquer pergaminho em fusão compatível</span>
-                  <span class="info-wrap" tabindex="0">
-                    <i class="info-icon" aria-hidden="true">i</i>
-                    <span class="tooltip-box align-left"
+                  <label for="allowAnyScrollEverywhereToggle"
+                    >Usar qualquer pergaminho em fusão compatível</label
+                  >
+                  <span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Usar qualquer pergaminho em fusão compatível"
+                      aria-describedby="tip-setting-12"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-setting-12"
                       >Permite usar qualquer pergaminho disponível em fusões elegíveis. Nas gemas, respeita a
                       opção de não usar pergaminho de cada estágio.</span
-                    >
-                  </span>
+                    ></span
+                  >
                 </span>
                 <input type="checkbox" id="allowAnyScrollEverywhereToggle" />
-              </label>
+              </div>
 
               <div class="field-group compact-group">
                 <div class="field-label-row">
                   <span class="field-label">Mapeamento por tier elegível (itens)</span>
-                  <span class="info-wrap" tabindex="0">
-                    <i class="info-icon" aria-hidden="true">i</i>
-                    <span class="tooltip-box align-left"
+                  <span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Mapeamento por tier elegível (itens)"
+                      aria-describedby="tip-setting-13"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-setting-13"
                       >Escolhe qual Pergaminho de Sorte usar em cada faixa de fusão de equipamento que aceita
                       pergaminho.</span
-                    >
-                  </span>
+                    ></span
+                  >
                 </div>
 
                 <div class="field-label-row scroll-start">
@@ -493,34 +575,46 @@
         <section id="gemas">
           <h2>Gemas</h2>
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Gemas de tier baixo</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="autoGemToggle">Gemas de tier baixo</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Gemas de tier baixo"
+                    aria-describedby="tip-setting-14"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-14"
                     >Exige pelo menos 3 pedras iguais do mesmo tipo (tier 3 para baixo) antes de consultar e
                     executar o combine-all.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoGemToggle" />
-            </label>
+            </div>
           </div>
 
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Fusão automática de Supremas</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >4 gemas Perfeitas do mesmo tipo → Suprema. A fusão do outro estágio é independente.</span
+                <label for="autoSupremeGemToggle">Fusão automática de Supremas</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Fusão automática de Supremas"
+                    aria-describedby="tip-setting-15"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-15"
+                    >4 gemas Perfeitas do mesmo tipo → Suprema. A fusão do outro estágio é independente.</span
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoSupremeGemToggle" />
-            </label>
+            </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
                 <span>Usar pergaminho em Supremas</span>
@@ -532,12 +626,18 @@
               </div>
               <div class="sub-label-row group-spacing">
                 <span class="sub-label">Pedras (Round Robin)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Pedras (Round Robin)"
+                    aria-describedby="tip-setting-16"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-16"
+                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                  ></span
+                >
               </div>
               <div class="options-grid">
                 <label class="check-pill"
@@ -560,19 +660,25 @@
           </div>
 
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Fusão automática de Prismáticas</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="autoPrismaticGemToggle">Fusão automática de Prismáticas</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Fusão automática de Prismáticas"
+                    aria-describedby="tip-setting-17"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-17"
                     >4 gemas Supremas do mesmo tipo → Prismática. A fusão do outro estágio é
                     independente.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="autoPrismaticGemToggle" />
-            </label>
+            </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
                 <span>Usar pergaminho em Prismáticas</span>
@@ -584,12 +690,18 @@
               </div>
               <div class="sub-label-row group-spacing">
                 <span class="sub-label">Pedras (Round Robin)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
-                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Pedras (Round Robin)"
+                    aria-describedby="tip-setting-18"
                   >
-                </span>
+                    i</button
+                  ><span role="tooltip" id="tip-setting-18"
+                    >Somente os marcados participam. Sem seleção, a operação fica pausada.</span
+                  ></span
+                >
               </div>
               <div class="options-grid">
                 <label class="check-pill"
@@ -1409,81 +1521,118 @@
               Zero desativa cada limite opcional. Favoritos, equipados, presets, itens com gemas ou sigilos
               continuam protegidos. As reservas valem para forja, aprimoramento e reciclagem.
             </p>
-            <div class="stockGrid">
-              <div>
-                <label
-                  >Melhores por tipo<input
-                    type="number"
-                    min="0"
-                    max="999"
-                    value="0"
-                    data-pref="keepBest"
-                    aria-describedby="tip-keepBest" /></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Melhores por tipo"
-                    aria-describedby="tip-keepBest"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-keepBest"
-                    >Reserva primeiro as peças de maior raridade e depois de maior nível, entre as
-                    disponíveis. Evento equivale a Épico.</span
-                  ></span
-                >
+            <div class="stockGrid stockFields">
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-keepBest">Melhores por tipo</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Melhores por tipo"
+                      aria-describedby="tip-keepBest"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-keepBest"
+                      >Reserva primeiro as peças de maior raridade e depois de maior nível, entre as
+                      disponíveis. Evento equivale a Épico.</span
+                    ></span
+                  > </span
+                ><input
+                  type="number"
+                  min="0"
+                  max="999"
+                  value="0"
+                  id="stock-keepBest"
+                  data-pref="keepBest"
+                  aria-describedby="tip-keepBest"
+                />
               </div>
-              <div>
-                <label
-                  >Proteger a partir do nível<input
-                    type="number"
-                    min="0"
-                    max="999999"
-                    value="0"
-                    data-pref="keepLevel"
-                    aria-describedby="tip-keepLevel" /></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Proteger a partir do nível"
-                    aria-describedby="tip-keepLevel"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-keepLevel"
-                    >Inclui o nível informado. Se o nível estiver ausente, a peça também fica protegida.</span
-                  ></span
-                >
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-keepLevel">Proteger a partir do nível</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Proteger a partir do nível"
+                      aria-describedby="tip-keepLevel"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-keepLevel"
+                      >Inclui o nível informado. Se o nível estiver ausente, a peça também fica
+                      protegida.</span
+                    ></span
+                  > </span
+                ><input
+                  type="number"
+                  min="0"
+                  max="999999"
+                  value="0"
+                  id="stock-keepLevel"
+                  data-pref="keepLevel"
+                  aria-describedby="tip-keepLevel"
+                />
               </div>
-              <div>
-                <label
-                  >Mínimo por tipo e raridade<input
-                    type="number"
-                    min="0"
-                    max="999"
-                    value="0"
-                    data-pref="stockMin"
-                    aria-describedby="tip-stockMin" /></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Mínimo por tipo e raridade"
-                    aria-describedby="tip-stockMin"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-stockMin"
-                    >Mantém as peças de maior nível de cada combinação. As melhores já reservadas entram nessa
-                    contagem.</span
-                  ></span
-                >
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-stockMin">Mínimo por tipo e raridade</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Mínimo por tipo e raridade"
+                      aria-describedby="tip-stockMin"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-stockMin"
+                      >Mantém as peças de maior nível de cada combinação. As melhores já reservadas entram
+                      nessa contagem.</span
+                    ></span
+                  > </span
+                ><input
+                  type="number"
+                  min="0"
+                  max="999"
+                  value="0"
+                  id="stock-stockMin"
+                  data-pref="stockMin"
+                  aria-describedby="tip-stockMin"
+                />
               </div>
-              <div>
-                <label
-                  >Preservar nível superior<input
-                    type="checkbox"
-                    data-pref="keepBetter"
-                    aria-describedby="tip-keepBetter" /></label
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-bagThreshold">Pausar criação em (%)</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Pausar criação em (%)"
+                      aria-describedby="tip-bagThreshold"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-bagThreshold"
+                      >Ao atingir este percentual, pausa a criação automática. Com o limite ativo e sem
+                      capacidade conhecida, também pausa. Mochila cheia sempre pausa.</span
+                    ></span
+                  > </span
+                ><input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value="0"
+                  id="stock-bagThreshold"
+                  data-pref="bagThreshold"
+                  aria-describedby="tip-bagThreshold"
+                />
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  id="stock-keepBetter"
+                  data-pref="keepBetter"
+                  aria-describedby="tip-keepBetter"
+                /><label for="stock-keepBetter">Preservar nível superior</label
                 ><span class="explain"
                   ><button
                     class="hint"
@@ -1498,35 +1647,13 @@
                   ></span
                 >
               </div>
-              <div>
-                <label
-                  >Pausar criação em (%)<input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value="0"
-                    data-pref="bagThreshold"
-                    aria-describedby="tip-bagThreshold" /></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Pausar criação em (%)"
-                    aria-describedby="tip-bagThreshold"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-bagThreshold"
-                    >Ao atingir este percentual, pausa a criação automática. Com o limite ativo e sem
-                    capacidade conhecida, também pausa. Mochila cheia sempre pausa.</span
-                  ></span
-                >
-              </div>
-              <div>
-                <label
-                  >Priorizar forja no limite<input
-                    type="checkbox"
-                    data-pref="bagPriority"
-                    aria-describedby="tip-bagPriority" /></label
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  id="stock-bagPriority"
+                  data-pref="bagPriority"
+                  aria-describedby="tip-bagPriority"
+                /><label for="stock-bagPriority">Priorizar forja no limite</label
                 ><span class="explain"
                   ><button
                     class="hint"
@@ -1544,51 +1671,55 @@
             </div>
             <h3>Estratégia de criação</h3>
             <p>Usa os tipos, raridades e a reserva de fragmentos configurados em Criação automática.</p>
-            <div class="stockGrid">
-              <div>
-                <label
-                  >Modo de criação<select data-pref="craftMode" aria-describedby="tip-craftMode">
-                    <option value="0">Rodízio</option>
-                    <option value="1">Completar lote de forja</option>
-                    <option value="2">Quantidade alvo</option>
-                    <option value="3">Menor estoque</option>
-                  </select></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Modo de criação"
-                    aria-describedby="tip-craftMode"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-craftMode"
-                    >Demanda completa um lote parcial da forja habilitada. Alvo requer quantidade positiva.
-                    Menor estoque prioriza a combinação com menos peças. Empates usam rodízio.</span
-                  ></span
-                >
+            <div class="stockGrid stockFields">
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-craftMode">Modo de criação</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Modo de criação"
+                      aria-describedby="tip-craftMode"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftMode"
+                      >Demanda completa um lote parcial da forja habilitada. Alvo requer quantidade positiva.
+                      Menor estoque prioriza a combinação com menos peças. Empates usam rodízio.</span
+                    ></span
+                  > </span
+                ><select id="stock-craftMode" data-pref="craftMode" aria-describedby="tip-craftMode">
+                  <option value="0">Rodízio</option>
+                  <option value="1">Completar lote de forja</option>
+                  <option value="2">Quantidade alvo</option>
+                  <option value="3">Menor estoque</option>
+                </select>
               </div>
-              <div>
-                <label
-                  >Alvo por tipo e raridade<input
-                    type="number"
-                    min="0"
-                    max="999"
-                    value="0"
-                    data-pref="craftTarget"
-                    aria-describedby="tip-craftTarget" /></label
-                ><span class="explain"
-                  ><button
-                    class="hint"
-                    type="button"
-                    aria-label="Ajuda sobre Alvo por tipo e raridade"
-                    aria-describedby="tip-craftTarget"
-                  >
-                    i</button
-                  ><span role="tooltip" id="tip-craftTarget"
-                    >Quantidade máxima de peças não equipadas, incluindo protegidas, por combinação. Vale para
-                    todos os modos automáticos. Zero remove o teto, exceto no modo por alvo.</span
-                  ></span
-                >
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="stock-craftTarget">Alvo por tipo e raridade</label
+                  ><span class="explain"
+                    ><button
+                      class="hint"
+                      type="button"
+                      aria-label="Ajuda sobre Alvo por tipo e raridade"
+                      aria-describedby="tip-craftTarget"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-craftTarget"
+                      >Quantidade máxima de peças não equipadas, incluindo protegidas, por combinação. Vale
+                      para todos os modos automáticos. Zero remove o teto, exceto no modo por alvo.</span
+                    ></span
+                  > </span
+                ><input
+                  type="number"
+                  min="0"
+                  max="999"
+                  value="0"
+                  id="stock-craftTarget"
+                  data-pref="craftTarget"
+                  aria-describedby="tip-craftTarget"
+                />
               </div>
             </div>
           </div>
@@ -2364,15 +2495,23 @@
                 <option value="read">Consultas e prévias</option>
               </select></label
             >
-            <label
-              >Amostra (0 = todas)<input
-                id="sample"
-                type="number"
-                min="0"
-                step="1"
-                value="0"
-                title="Limita os cartões e gráficos. Use 0 para todo o período."
-            /></label>
+            <div class="settingField">
+              <span class="settingCaption"
+                ><label for="sample">Amostra (0 = todas)</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Amostra"
+                    aria-describedby="tip-sample"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-sample"
+                    >Limita os cartões e gráficos. Use 0 para todo o período.</span
+                  ></span
+                ></span
+              ><input id="sample" type="number" min="0" step="1" value="0" aria-describedby="tip-sample" />
+            </div>
 
             <button type="button" id="clearHistory">Limpar histórico</button>
           </div>
@@ -2616,19 +2755,25 @@
             <div id="supportCalls" class="table-wrap"></div>
           </div>
           <div class="card">
-            <label class="toggle-row">
+            <div class="toggle-row">
               <span class="label-with-info">
-                <span>Modo DEBUG (logs no console)</span>
-                <span class="info-wrap" tabindex="0">
-                  <i class="info-icon" aria-hidden="true">i</i>
-                  <span class="tooltip-box align-left"
+                <label for="debugToggle">Modo DEBUG (logs no console)</label>
+                <span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Modo DEBUG (logs no console)"
+                    aria-describedby="tip-setting-19"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-setting-19"
                     >Exibe no DevTools Console os eventos interceptados, decisões do bot e respostas das
                     requisições.</span
-                  >
-                </span>
+                  ></span
+                >
               </span>
               <input type="checkbox" id="debugToggle" />
-            </label>
+            </div>
           </div>
           <div class="card">
             <div class="log-top">
@@ -2789,6 +2934,7 @@
     <script src="profiles.js"></script>
     <script src="settings.js"></script>
     <script src="amounts.js"></script>
+    <script src="tooltips.js"></script>
     <script src="strategy-panel.js"></script>
     <script src="options.js"></script>
     <script src="game-connection.js"></script>
@@ -2803,7 +2949,6 @@
     <script src="presence-panel.js"></script>
     <script src="routes.js"></script>
     <script src="history.js"></script>
-    <script src="tooltips.js"></script>
     <script src="insight-view.js"></script>
     <script src="event-history.js"></script>
     <script src="support.js"></script>

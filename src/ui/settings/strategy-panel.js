@@ -7,7 +7,7 @@
     ([k]) => +k > 0 && +k !== 5 && +k <= 8
   );
   /** @param {HTMLElement} root Grupo. @param {string} key Preferência. @param {string} name Rótulo. @param {Array|number} [choices] Opções ou teto. @param {string} [tip] Ajuda. */
-  function field(root, key, name, choices = 1e12, tip = name) {
+  function field(root, key, name, choices = 1e12, tip) {
     const label = document.createElement("label"),
       input = document.createElement(Array.isArray(choices) ? "select" : "input");
     input.dataset.pref = key;
@@ -19,9 +19,28 @@
       input.max = choices;
       input.value = key.startsWith("rank_") ? Object.keys(actions).indexOf(key.slice(5)) + 1 : 0;
     }
-    label.title = tip;
-    label.append(name, input);
-    root.append(label);
+    const field = document.createElement("div"),
+      caption = document.createElement("span");
+    input.id = "strategy-" + key;
+    label.htmlFor = input.id;
+    label.textContent = name;
+    const toggle = input.type === "checkbox";
+    field.className = toggle ? "stockCheck" : "settingField";
+    caption.className = "settingCaption";
+    const text =
+      tip ??
+      (key.startsWith("goal")
+        ? "Pausa esta automação ao atingir a meta. Zero desativa a meta."
+        : key.startsWith("chance_")
+          ? "Vale a maior chance mínima entre esta peça e a regra geral. Zero mantém a regra geral."
+          : "Global usa o limite geral. Um limite por equipamento só pode restringir o teto geral.");
+    const help = window.RiftHelp.create(input, name, text);
+    if (toggle) field.append(input, label, help);
+    else {
+      caption.append(label, help);
+      field.append(caption, input);
+    }
+    root.append(field);
   }
   for (const [k, name] of Object.entries(actions))
     field(
