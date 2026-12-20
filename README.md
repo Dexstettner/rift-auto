@@ -66,6 +66,12 @@ Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário*
 
 ## Perfis e backup
 
+**Editar e comparar** abre um rascunho independente. Escolha outro perfil, marque **Só diferenças** e busque uma opção pelo nome. Revise antes de confirmar. Perfis ativos e protegidos geram uma cópia manual. A edição de modelos inativos preserva o estado do bot. Fechar a página descarta o rascunho.
+
+**Mesclar perfis de um backup** permite ignorar, copiar ou substituir as opções de cada modelo. A cópia recebe outro identificador e fica sem classe. A substituição mantém nome e vínculo locais. Conflitos ambíguos, perfis protegidos e o perfil em uso permitem apenas ignorar ou copiar. O backup anterior fica disponível para restauração. Ao importar um arquivo completo por **Importar JSON**, a configuração geral é aplicada e a classe precisa ser confirmada pelo jogo.
+
+**Usar na sessão** requer o bot pausado, fila livre e acesso a `storage.session`. A escolha vale para todas as classes neste navegador. Confira os limites antes de ligar o bot. Durante a sessão, as alterações de modelos e de opções de execução ficam bloqueadas. Escala e DEBUG continuam editáveis. O backup preserva as opções permanentes. **Encerrar sessão e restaurar opções** e a expiração da sessão restauram as preferências anteriores com o bot desligado. O fechamento da página de configurações não encerra a sessão.
+
 Em **Perfis e backup**, use **Favoritar** para colocar um perfil no início da lista. **Proteger** bloqueia edição, renomeação, desvinculação, exclusão e substituição por importação. Enquanto o modelo protegido estiver ativo, desproteja-o antes de mudar suas opções. Escala e DEBUG continuam globais. A proteção evita alterações acidentais e não exige senha.
 
 **Renomear** mantém a classe, as metas e a sequência de perdas da sessão. Para desfazer uma edição, escolha uma versão em **Histórico de perfis**, clique em **Revisar restauração** e confirme as diferenças. A confirmação desliga o bot. Um perfil excluído retorna como manual, com o mesmo identificador. Se o nome já estiver ocupado, renomeie o outro modelo primeiro.

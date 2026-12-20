@@ -97,6 +97,7 @@ import { timing, block } from "../shared/modules/policy.js";
   async function authorize(type, x, intent, budget) {
     const response = await ledger({
       action: "reserve",
+      temporaryKey: window.RiftStreamContentState?.state?.temporary?.key,
       ...intent,
       budget,
       units: budget ? units(type, x) : null

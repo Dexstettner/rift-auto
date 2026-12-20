@@ -33,6 +33,13 @@
   /** @param {object} patch Alterações da mesma leitura. @param {number} revision Revisão observada. */
   async function commit(patch, revision) {
     const result = await api.runtime.sendMessage({ channel: "rift-preferences", patch, revision });
+    if (result?.temporary)
+      throw Object.assign(
+        Error(
+          "Pause o bot e aguarde a fila. Se houver perfil temporário, encerre a sessão em Perfis e backup antes de editar."
+        ),
+        { locked: true }
+      );
     if (result?.locked)
       throw Object.assign(Error("Perfil protegido. Desproteja em Perfis e backup antes de editar."), {
         locked: true

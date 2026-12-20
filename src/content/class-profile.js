@@ -7,6 +7,10 @@
     retries = 0;
   /** Suspende consumo durante a troca e descarta leituras de uma época anterior. */
   function evaluate() {
+    if (s.temporary) {
+      s.profilePending = false;
+      return;
+    }
     if (!botCtx.isEpochCurrent(s.characterEpoch) || !s.lastCharacterSnapshot) return;
     if (pending) {
       s.profilePending = true;
@@ -20,11 +24,12 @@
     if (!s.profilePending || !cls) return;
     pending = true;
     const epoch = s.characterEpoch;
-    const current = () => botCtx.isEpochCurrent(epoch) && s.lastCharacterSnapshot?.cls === cls;
+    const current = () =>
+      !s.temporary && botCtx.isEpochCurrent(epoch) && s.lastCharacterSnapshot?.cls === cls;
     void (async () => {
       try {
         const local = await storage.get(P.keys);
-        if (!current()) return;
+        if (!current() || local.riftTemporary) return;
         const patch = P.transition(P.snapshot(local), cls);
         if (patch) await storage.commit(patch, local.riftPrefRevision);
         if (!current()) return;

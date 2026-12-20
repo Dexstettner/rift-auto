@@ -1,3 +1,4 @@
+import { studio } from "./modules/profile-studio.js";
 import { previous, retained, available } from "../../shared/modules/profile-journal.js";
 /** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
 (() => {
@@ -117,8 +118,8 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         : typeof x === "number"
           ? x.toLocaleString("pt-BR")
           : x || "—";
-  /** @param {object} before Estado antes da alteração. @param {object} next Proposta. @param {string} title Ação em revisão. @param {boolean} [backup] Guardar cópia antes de substituir. */
-  function review(before, next, title, backup = false) {
+  /** @param {object} before Estado antes da alteração. @param {object} next Proposta. @param {string} title Ação em revisão. @param {boolean} [backup] Guardar cópia antes de substituir. @param {boolean} [modelsOnly] Preservar a execução. */
+  function review(before, next, title, backup = false, modelsOnly = false) {
     P.validate(next.settings);
     P.validateBook(next.book);
     const lines = diff(before, next).filter(([path]) => !/^book · items · [0-9]+ · scope$/.test(path));
@@ -128,7 +129,10 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       return;
     }
     text("");
-    preview = { before, next, backup };
+    preview = { before, next, backup, modelsOnly };
+    el("reviewHint").textContent = modelsOnly
+      ? "A confirmação altera somente modelos fora de uso. O estado do bot será mantido."
+      : "Confira os gastos e as automações antes de religar o bot.";
     el("reviewTitle").textContent =
       title + " · " + lines.length + (lines.length === 1 ? " alteração" : " alterações");
     el("reviewRows").replaceChildren(
@@ -176,6 +180,14 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
     preview = null;
     el("reviewBox").hidden = true;
   }
+  const tools = studio({ P, C, el, node, read, bind, text, review, same, cancel, value });
+  const session = (globalThis.browser ?? globalThis.chrome)?.storage?.session;
+  bind(el("stopTemporary"), async () => {
+    const live = await read();
+    await store.commit({ riftSessionAction: "stop" }, live.revision);
+    cancel();
+    text("Sessão encerrada. Preferências anteriores restauradas e bot desligado.");
+  });
   el("cancelPrefs").onclick = cancel;
   bind(el("applyPrefs"), async () => {
     const plan = preview;
@@ -187,15 +199,18 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
     }
     await store.commit(
       {
-        ...plan.next.settings,
+        ...(plan.modelsOnly ? {} : { ...plan.next.settings, masterEnabled: false }),
         riftProfiles: P.identify(plan.next).book,
-        masterEnabled: false,
         ...(plan.backup ? { riftImportBackup: P.exportV2(live) } : {})
       },
       live.revision
     );
     cancel();
-    text("Preferências aplicadas. O bot permanece desligado.");
+    if (plan.modelsOnly) {
+      if (plan.backup) tools.clearMerge();
+      else tools.close();
+      text("Modelos salvos. A execução não foi alterada.");
+    } else text("Preferências aplicadas. O bot permanece desligado.");
   });
   bind(el("modelSave"), async () => {
     const data = await read(),
@@ -275,6 +290,27 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         download("perfil", P.single(selected));
       })
     );
+    box.append(button("Editar e comparar", () => tools.open(item)));
+    if (session?.set)
+      box.append(
+        button("Usar na sessão", async () => {
+          const { live, selected } = await selectedModel();
+          if (
+            !window.confirm(
+              "Usar " +
+                selected.name +
+                " para todas as classes nesta sessão? Confira os limites antes de ligar o bot."
+            )
+          )
+            return;
+          await store.commit(
+            { riftSessionAction: { type: "start", id: item.id, base: live.settings } },
+            live.revision
+          );
+          cancel();
+          text("Sessão temporária iniciada. Revise as opções e ligue o bot quando quiser.");
+        })
+      );
     const toggle = async (key) => {
       const { live, selected } = await selectedModel();
       selected[key] = !selected[key];
@@ -379,18 +415,36 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       hours: riftLedger.hours.filter((h) => h.at > Date.now() - 604800000)
     });
   });
-  el("importPrefs").onclick = () => el("profileFile").click();
+  let selective = false;
+  el("importPrefs").onclick = () => {
+    selective = false;
+    el("profileFile").click();
+  };
+  el("mergePrefs").onclick = () => {
+    selective = true;
+    el("profileFile").click();
+  };
   el("profileFile").onchange = async (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     cancel();
     if (!file) return;
+    const merging = selective;
+    tools.clearMerge();
     try {
       if (file.size > 1048576) throw Error("O arquivo excede 1 MB.");
       const raw = JSON.parse(await file.text());
       const live = await read();
       const individual = raw?.format === "rift-auto-profile";
-      const next = individual ? P.appendModel(live, raw) : P.identify(P.unpack(raw));
+      if (merging) {
+        if (individual)
+          throw Error(
+            "Escolha um backup completo para mesclar. Para um perfil individual use Importar JSON."
+          );
+        tools.merge(live, P.identify(P.unpack(raw)));
+        return;
+      }
+      const next = individual ? P.appendModel(live, raw) : P.importBook(raw);
       review(
         live,
         next,
@@ -521,7 +575,10 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
   async function render() {
     const rev = ++revision;
     try {
-      const [state, data] = await Promise.all([read(), store.get({ riftMonitor: null })]);
+      const [state, data] = await Promise.all([
+        read(),
+        store.get({ riftMonitor: null, riftTemporary: null })
+      ]);
       if (rev !== revision) return;
       const { settings, book } = state,
         m = data.riftMonitor;
@@ -530,13 +587,24 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
           ? "Aguardando confirmação da classe"
           : "Em uso · " + (book.active || "Configuração geral")) +
         (m?.cls && P.classes[m.cls] ? " · " + P.classes[m.cls] : "");
+      const temporary = data.riftTemporary;
+      el("stopTemporary").hidden = !temporary;
+      el("sessionStatus").textContent = temporary
+        ? "Em uso · " + temporary.name
+        : session?.set
+          ? "Nenhuma sessão temporária. Escolha Usar na sessão na lista de perfis."
+          : "Este navegador não oferece storage.session.";
+      if (temporary) el("activeModel").textContent = "Temporário · " + temporary.name;
       if (!same(renderedItems, book.items)) {
         el("modelList").replaceChildren(
           ...[...book.items].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).map(model)
         );
         renderedItems = book.items;
       }
-      warnings(settings, m);
+      warnings(
+        temporary ? (book.items.find((i) => i.id === temporary.id)?.settings ?? settings) : settings,
+        m
+      );
     } catch (e) {
       text(e.message);
     }

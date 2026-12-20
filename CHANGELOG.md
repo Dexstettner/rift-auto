@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.7
+
+Onda 2 · Gerenciamento de perfis. Pause o bot e recarregue o jogo e as configurações após a atualização.
+
+- Edite um rascunho e compare apenas os campos diferentes. O perfil ativo e os protegidos geram cópias manuais.
+- Mescle modelos de um backup com escolha individual entre ignorar, copiar e substituir. A prévia mantém o estado do bot.
+- Use um perfil temporário para todas as classes. Ao encerrar, as opções anteriores são restauradas com o bot desligado.
+- Uma importação completa aguarda a confirmação da classe local antes da ativação automática.
+
 # Rift Auto 5.2.0-beta.6
 
 Onda 2 · Histórico e proteção dos perfis. Antes de atualizar, exporte as preferências na beta.5 e pause as automações. Recarregue as abas do jogo e das configurações.

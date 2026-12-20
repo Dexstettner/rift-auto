@@ -72,7 +72,7 @@ import { actions } from "./modules/policy.js";
   );
   const defaults = { ...C.DEFAULT_SETTINGS, advanced: {}, duelClasses: [], settingsScale: 100 };
   const empty = () => ({ items: [], active: "", base: null });
-  const keys = { ...defaults, riftProfiles: empty(), riftPrefRevision: 0 };
+  const keys = { ...defaults, riftProfiles: empty(), riftTemporary: null, riftPrefRevision: 0 };
   const object = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   const validName = (x) =>
     typeof x === "string" && x.length > 0 && x.length <= 48 && x.trim() === x && !/[\x00-\x1f]/.test(x);
@@ -167,6 +167,7 @@ import { actions } from "./modules/policy.js";
   }
   /** @param {object} local Estado persistido. @returns {object} Apenas dados conhecidos, com alterações do perfil em uso. */
   function snapshot(local) {
+    if (local.riftTemporary) local = { ...local, ...local.riftTemporary.base };
     const settings = validate({
       ...H.normalizeSettings(local),
       settingsScale: local.settingsScale ?? 100,
@@ -270,6 +271,12 @@ import { actions } from "./modules/policy.js";
     consistent(raw);
     return { settings: raw.settings, book: raw.book };
   }
+  /** @param {object} raw Backup externo. @returns {object} A classe local será confirmada pela aba executora. */
+  function importBook(raw) {
+    const data = format.identify(unpack(raw));
+    if (!data.book.active) return data;
+    return snapshot(transition(data, ""));
+  }
   const format = profileFormat({ check, shape, validate, validateBook, consistent, defaults });
   /** @param {object} live Leitura validada. @param {object|null} previous Cópia original opcional.
    * @returns {object|null} Alteração única, protegida pela revisão do escritor. */
@@ -280,8 +287,10 @@ import { actions } from "./modules/policy.js";
   }
   window.RiftProfiles = {
     migration,
+    importBook,
     ...format,
     actions,
+    editor: { flags, limits, choices },
     goals,
     slots,
     classes,

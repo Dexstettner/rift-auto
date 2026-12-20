@@ -33,9 +33,22 @@
     if (changes.riftPrefRevision) state.prefRevision = changes.riftPrefRevision.newValue;
     if (changes.riftForgeStreaks) state.forgeStreaks = changes.riftForgeStreaks.newValue ?? {};
     if (changes.riftLedger) state.ledger = changes.riftLedger.newValue;
+    if (changes.riftTemporary) {
+      state.temporary = changes.riftTemporary.newValue;
+      state.profilePending = false;
+      state.options = { ...state.options };
+      window.RiftWorkshop?.reset();
+    }
     if (changes.riftProfiles) state.profileBook = changes.riftProfiles.newValue;
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
-    if (!changes.riftProfiles && !keys.length && !changes.advanced && !changes.masterEnabled) return;
+    if (
+      !changes.riftTemporary &&
+      !changes.riftProfiles &&
+      !keys.length &&
+      !changes.advanced &&
+      !changes.masterEnabled
+    )
+      return;
     const patch = Object.fromEntries(keys.map((key) => [key, changes[key].newValue]));
     const normalized = normalizeSettings(patch);
     for (const key of keys) state[key] = normalized[key];
@@ -48,7 +61,7 @@
     if (changes.masterEnabled) window.RiftExecutor?.sync();
     if (changes.debug) syncDebugToPage(state.debug);
     if (keys.length) logInfo("Preferências atualizadas:", keys);
-    if (changes.riftProfiles) window.RiftClassProfile?.evaluate();
+    if (changes.riftProfiles || changes.riftTemporary) window.RiftClassProfile?.evaluate();
     if (
       !keys.length &&
       !changes.advanced &&
@@ -74,6 +87,7 @@
       advanced: {},
       riftHandoff: null,
       riftProfiles: null,
+      riftTemporary: null,
       riftGoals: {},
       riftPrefRevision: 0,
       riftForgeStreaks: {},
@@ -104,6 +118,7 @@
         state.forgeStreaks = current.riftForgeStreaks;
         state.ledger = current.riftLedger;
         state.profileBook = current.riftProfiles;
+        state.temporary = current.riftTemporary;
         state.options = { tier: 3, ...current.advanced };
         window.RiftRecovery?.restore(current.riftRateUntil);
         window.RiftExecutor?.handoff(current.riftHandoff);

@@ -14,7 +14,7 @@ export function identity(ch) {
 export function forgeScope(s) {
   const ch = s.lastCharacterSnapshot;
   const id = identity(ch) ?? (s.forgeIdentity?.cls === ch?.cls ? s.forgeIdentity?.id : null);
-  return JSON.stringify([id ?? null, ch?.cls ?? "", profileScope(s.profileBook)]);
+  return JSON.stringify([id ?? null, ch?.cls ?? "", s.temporary?.scope ?? profileScope(s.profileBook)]);
 }
 /** @param {object} s Estado local. @returns {number} Falhas consecutivas confirmadas. */
 export function losses(s) {

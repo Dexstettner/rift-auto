@@ -1037,7 +1037,15 @@ Modelos anteriores preservam a chave histórica de metas e perdas após renomea�
 
 Testes em Node 24 usam IndexedDB simulado. Validar atualização e reinício nos navegadores reais, troca de classe com perfil protegido e uso prolongado. O histórico é local e não integra o backup portátil.
 
-**Próxima etapa** · Editor independente da execução e comparação de perfis por identificador.
+#### 5.2.0-beta.7 · Rascunhos, comparação e sessão temporária
+
+A edição e a mesclagem seletiva trabalham por UUID com verificação da revisão antes de confirmar. Um perfil em uso ou protegido só pode ser editado como cópia. Um backup externo completo começa na configuração geral e aguarda confirmação local da classe. A restauração das cópias locais mantém o fluxo anterior.
+
+O modo temporário publica as opções efetivas e a cópia anterior em storage.local. A chave de validade fica em storage.session. O background verifica a sessão antes de reservar recursos e restaura as opções anteriores com o bot parado quando a chave expira. A troca de classe fica suspensa durante a sessão. Sem essa API, o recurso fica indisponível.
+
+Testes automatizados cobrem edição, conflito por UUID e nome, proteção, importação e reinício simulado. Validar o fluxo nos navegadores reais, incluindo retomada e atualização assistida com sessão aberta.
+
+**Próxima etapa** · Execução prolongada, modos de energia e diagnóstico de interrupções. A sequência continua em beta.
 
 #### Perfis V2
 
@@ -1048,11 +1056,11 @@ Testes em Node 24 usam IndexedDB simulado. Validar atualização e reinício nos
 - [x] Duplicar como cópia manual independente.
 - [x] Renomear sem perder referências.
 - [x] Favoritar e proteger perfis contra edição.
-- [ ] Criar editor independente da execução e comparação entre modelos.
+- [x] Criar editor independente da execução e comparação entre modelos.
 - [x] Exportar perfis individuais.
-- [ ] Importar com mesclagem e resolução de conflitos.
-- [ ] Implementar perfis temporários.
-- [ ] Separar preferências globais e ativação local.
+- [x] Importar com mesclagem e resolução de conflitos.
+- [x] Implementar perfis temporários.
+- [x] Separar preferências globais e ativação local.
 - [x] Salvar backup antes da importação.
 - [x] Preservar referências de metas e permitir recuperar exclusões.
 

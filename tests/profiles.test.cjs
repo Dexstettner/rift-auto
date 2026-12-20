@@ -587,3 +587,159 @@ test("limita a 30 revisões por perfil e impede leitura após a expiração", as
   assert.equal(index.entries.at(-1).revision, 3);
   await assert.rejects(previous({ ...index.entries[0], at: 0 }), /expirou/);
 });
+
+const { editPlan, mergeModels, conflicts } = require("../src/shared/modules/profile-plans.js");
+const {
+  temporaryPatch,
+  recoverTemporary,
+  sessionValid
+} = require("../src/background/modules/temporary-profile.js");
+/** @returns {object} Configuração com perfil ativo e segundo modelo manual. */
+function studioState() {
+  const live = V2.identify(legacyFarm());
+  const raw = V2.single(live.book.items[0]);
+  raw.name = "Economia";
+  raw.settings.advanced.reserve = 900;
+  raw.settings.autoFuse = false;
+  return V2.appendModel(live, raw);
+}
+test("editor altera só o modelo inativo e preserva as opções globais", () => {
+  const live = studioState(),
+    item = live.book.items[1];
+  const draft = structuredClone(item.settings);
+  draft.advanced.reserve = 20;
+  draft.debug = false;
+  draft.settingsScale = 130;
+  const next = editPlan(V2, live, item.id, draft);
+  assert.equal(next.book.items[1].settings.advanced.reserve, 20);
+  assert.equal(next.book.items[1].settings.debug, true);
+  assert.equal(next.book.items[1].settings.settingsScale, 110);
+  assert.equal(live.book.items[1].settings.advanced.reserve, 900);
+  assert.equal(next.settings.advanced.reserve, 620);
+  draft.advanced.reserve = -1;
+  assert.throws(() => editPlan(V2, live, item.id, draft));
+});
+test("edição de perfil ativo ou protegido cria cópia manual sem compartilhar referências", () => {
+  const live = studioState();
+  live.book.items[1].locked = true;
+  for (const item of live.book.items) {
+    const draft = structuredClone(item.settings);
+    draft.advanced.reserve = 120;
+    const next = editPlan(V2, live, item.id, draft);
+    assert.equal(next.book.items.length, 3);
+    assert.equal(next.book.items[2].cls, "");
+    assert.notEqual(next.book.items[2].id, item.id);
+    assert.equal(next.book.items[2].settings.advanced.reserve, 120);
+    assert.equal(next.settings.advanced.reserve, 620);
+    assert.equal(next.book.items[1].settings.advanced.reserve, 900);
+  }
+});
+test("mesclagem resolve por UUID ou nome e rejeita destinos ambíguos ou repetidos", () => {
+  const live = studioState();
+  const [farm, extra] = live.book.items;
+  const renamed = { ...extra, name: "Outro", settings: farm.settings };
+  const next = mergeModels(V2, live, [
+    { item: renamed, mode: "replace" },
+    { item: farm, mode: "skip" },
+    { item: extra, mode: "copy" }
+  ]);
+  assert.equal(next.book.items[1].name, "Economia");
+  assert.equal(next.book.items[1].settings.advanced.reserve, 620);
+  assert.equal(next.book.items[2].name, "Economia (cópia 1)");
+  assert.equal(conflicts(live, { ...extra, name: farm.name }).canReplace, false);
+  assert.equal(conflicts(live, { ...extra, id: globalThis.crypto.randomUUID() }).canReplace, true);
+  assert.throws(() => mergeModels(V2, live, [{ item: farm, mode: "replace" }]));
+  assert.throws(() =>
+    mergeModels(V2, live, [
+      { item: extra, mode: "replace" },
+      { item: renamed, mode: "replace" }
+    ])
+  );
+});
+/** @returns {object} Simula o ciclo de vida da instalação e o escritor por revisão. */
+function profileSession() {
+  const live = studioState();
+  const db = { ...live.settings, riftProfiles: live.book, riftPrefRevision: 0, masterEnabled: false };
+  const memory = {};
+  const storage = {
+    local: {
+      get: async (defaults) => structuredClone({ ...defaults, ...db }),
+      set: async (changes) => Object.assign(db, structuredClone(changes))
+    },
+    session: { get: async () => memory, set: async (changes) => Object.assign(memory, changes) }
+  };
+  const write = createPreferenceWriter(storage.local, (patch) => temporaryPatch(storage, patch));
+  const start = () =>
+    write({
+      patch: { riftSessionAction: { type: "start", id: live.book.items[1].id, base: live.settings } },
+      revision: db.riftPrefRevision
+    });
+  return { live, db, storage, memory, write, start };
+}
+test("sessão temporária aplica o modelo sem contaminar o backup, o perfil ou a configuração geral", async () => {
+  const { db, start, storage, write } = profileSession();
+  assert.ok((await start()).ok);
+  assert.equal(db.autoFuse, false);
+  assert.equal(db.advanced.reserve, 900);
+  assert.ok(await sessionValid(storage, db.riftTemporary));
+  const copy = V2.unpack(V2.exportV2(V2.snapshot(db)));
+  assert.equal(copy.settings.advanced.reserve, 620);
+  assert.equal(copy.book.active, "Farm");
+  await assert.rejects(write({ patch: { autoFuse: true }, revision: 1 }), /SESSION_BUSY/);
+  await write({ patch: { settingsScale: 125 }, revision: 1 });
+  await write({ patch: { riftSessionAction: "stop" }, revision: 2 });
+  assert.equal(db.advanced.reserve, 620);
+  assert.equal(db.autoFuse, true);
+  assert.equal(db.settingsScale, 125);
+  assert.equal(db.riftTemporary, null);
+  assert.equal(db.masterEnabled, false);
+});
+test("reinício do worker mantém sessão válida, reinício do navegador restaura com o bot desligado", async () => {
+  const { db, start, storage, write, memory } = profileSession();
+  await start();
+  db.masterEnabled = true;
+  await recoverTemporary(storage, write);
+  assert.equal(db.advanced.reserve, 900);
+  delete memory.riftTemporaryKey;
+  assert.equal(await sessionValid(storage, db.riftTemporary), false);
+  await recoverTemporary(storage, write);
+  assert.equal(db.masterEnabled, false);
+  assert.equal(db.advanced.reserve, 620);
+  assert.equal(db.riftTemporary, null);
+});
+test("não inicia temporário com operação pendente, bot ligado ou API indisponível", async () => {
+  const { db, start, storage } = profileSession();
+  db.masterEnabled = true;
+  await assert.rejects(start(), /SESSION_BUSY/);
+  db.masterEnabled = false;
+  db.riftPendingWrite = { id: "ocupado" };
+  await assert.rejects(start(), /SESSION_BUSY/);
+  delete db.riftPendingWrite;
+  delete storage.session;
+  await assert.rejects(start(), /SESSION_BUSY/);
+  assert.equal(db.riftPrefRevision, 0);
+});
+
+test("backup externo importa a base e só ativa o vínculo após confirmação local da classe", () => {
+  const live = studioState();
+  const imported = V2.importBook(V2.exportV2(live));
+  assert.equal(imported.book.active, "");
+  assert.equal(imported.settings.advanced.reserve, 100);
+  assert.equal(imported.settings.settingsScale, 110);
+  assert.equal(V2.transition(imported, "warrior").advanced.reserve, 620);
+});
+test("troca de classe aguarda o término do perfil temporário", () => {
+  const state = {
+    temporary: { key: "local" },
+    profilePending: true,
+    characterEpoch: 7,
+    lastCharacterSnapshot: { cls: "warrior" },
+    profileBook: studioState().book
+  };
+  const ctx = load(["class-profile"], {
+    RiftStreamContentState: { state, botCtx: { isEpochCurrent: () => true } }
+  });
+  ctx.RiftClassProfile.evaluate();
+  assert.equal(state.profilePending, false);
+  assert.equal(state.temporary.key, "local");
+});

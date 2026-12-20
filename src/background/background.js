@@ -1,4 +1,5 @@
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
+import { temporaryPatch, sessionValid, recoverTemporary } from "./modules/temporary-profile.js";
 import { prepareProfiles } from "./modules/profile-write.js";
 import { transactIntent } from "./modules/intents.js";
 import { createPreferenceWriter } from "./modules/preference-writer.js";
@@ -15,9 +16,19 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
   api.alarms.onAlarm.addListener((a) => {
     if (a.name === "rift-expire") cleanup();
   });
-  const writePreferences = createPreferenceWriter(api.storage?.local, (patch, revision) =>
-    prepareProfiles(api.storage.local, patch, revision)
+  const writePreferences = createPreferenceWriter(
+    api.storage?.local,
+    async (patch, revision) =>
+      (await temporaryPatch(api.storage, patch)) ?? prepareProfiles(api.storage.local, patch, revision)
   );
+  const recover = () => {
+    if (api.storage?.local?.get)
+      void recoverTemporary(api.storage, writePreferences).catch(() =>
+        console.warn("Confira o perfil temporário em Perfis e backup.")
+      );
+  };
+  recover();
+  api.runtime.onStartup?.addListener(recover);
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg?.channel === "rift-preferences" && sender.id === api.runtime.id) {
       const settings = sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html");
@@ -26,11 +37,20 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
         !settings &&
         msg.patch &&
         typeof msg.patch === "object" &&
-        ("riftUnlockId" in msg.patch || "riftMigrationBackup" in msg.patch || "riftImportBackup" in msg.patch)
+        ("riftSessionAction" in msg.patch ||
+          "riftUnlockId" in msg.patch ||
+          "riftMigrationBackup" in msg.patch ||
+          "riftImportBackup" in msg.patch)
       )
         return;
       if (!settings && !(game && msg.patch?.riftProfiles && !("masterEnabled" in msg.patch))) return;
-      writePreferences(msg).then(reply, (e) => reply({ ok: false, locked: e?.message === "PROFILE_LOCKED" }));
+      writePreferences(msg).then(reply, (e) =>
+        reply({
+          ok: false,
+          temporary: e?.message === "SESSION_BUSY",
+          locked: e?.message === "PROFILE_LOCKED"
+        })
+      );
       return true;
     }
     if (
@@ -85,6 +105,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
     const area = api.storage.local;
     const {
       masterEnabled,
+      riftTemporary,
       riftForgeStreaks: streaks = {},
       advanced: options = {},
       riftLedger: book = { hours: [] },
@@ -94,6 +115,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
       msg.action === "balance"
         ? ["riftLedger"]
         : [
+            "riftTemporary",
             "riftForgeStreaks",
             "masterEnabled",
             "advanced",
@@ -103,6 +125,12 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
           ]
     );
     if (msg.action === "reserve" && masterEnabled !== true) return { ok: false, error: "Bot desligado." };
+    if (
+      msg.action === "reserve" &&
+      (msg.temporaryKey !== riftTemporary?.key ||
+        (riftTemporary && !(await sessionValid(api.storage, riftTemporary))))
+    )
+      return { ok: false, error: "Sessão temporária alterada. Confira Perfis e backup." };
     const now = Date.now(),
       hour = 3600000,
       start = new Date(now).setMinutes(0, 0, 0);

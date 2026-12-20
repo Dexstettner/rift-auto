@@ -138,6 +138,16 @@
         <section id="perfis" hidden>
           <h2>Perfis e backup</h2>
           <p id="activeModel"></p>
+          <div class="card" id="temporaryBox">
+            <h3>Perfil temporário</h3>
+            <p id="sessionStatus" role="status"></p>
+            <p>
+              Pause o bot para iniciar. O modelo vale para todas as classes até encerrar a sessão ou reiniciar
+              o navegador. A troca automática de classe e a edição das opções ficam suspensas. O bot fica
+              desligado ao iniciar e ao encerrar.
+            </p>
+            <button type="button" id="stopTemporary" hidden>Encerrar sessão e restaurar opções</button>
+          </div>
           <div class="card">
             <h3>Salvar configuração atual</h3>
             <p>
@@ -172,6 +182,24 @@
             </p>
             <div id="modelList"></div>
           </div>
+          <div class="card" id="profileStudio" hidden>
+            <h3 id="draftTitle">Editar perfil</h3>
+            <p id="draftStatus" role="status"></p>
+            <div class="studioFields">
+              <label>Buscar opção<input type="search" id="draftFilter" placeholder="Ex.: forja" /></label>
+              <label>Comparar com<select id="compareModel"></select></label>
+              <label><input type="checkbox" id="draftDifferent" /> Só diferenças</label>
+            </div>
+            <p>
+              À esquerda, edite o rascunho. À direita, confira o valor salvo no perfil de comparação. Um campo
+              avançado vazio usa o padrão.
+            </p>
+            <div id="draftRows" tabindex="0" role="region" aria-label="Opções do rascunho"></div>
+            <div class="profileButtons">
+              <button type="button" id="reviewDraft">Revisar alterações</button
+              ><button type="button" id="discardDraft">Descartar rascunho</button>
+            </div>
+          </div>
           <div class="card">
             <h3>Histórico de perfis</h3>
             <p id="journalStatus" role="status"></p>
@@ -193,16 +221,29 @@
             <div class="profileButtons">
               <button id="exportPrefs">Exportar preferências</button>
               <button id="importPrefs">Importar JSON</button>
+              <button id="mergePrefs">Mesclar perfis de um backup</button>
               <input type="file" id="profileFile" accept=".json,application/json" hidden />
               <button id="exportStats">Exportar estatísticas · 7 dias</button>
             </div>
             <p>
               Um perfil individual entra como cópia manual, sem alterar os vínculos, a escala ou o DEBUG. Um
-              backup completo substitui as preferências após confirmação.
+              backup completo substitui as preferências após confirmação. A ativação por classe aguarda a
+              confirmação do jogo. Para preservar a execução atual, use a mesclagem seletiva.
             </p>
             <div class="profileButtons">
               <button id="restoreMigration" hidden>Revisar cópia anterior à migração</button>
               <button id="restoreImport" hidden>Revisar cópia anterior à importação</button>
+            </div>
+            <div id="mergeBox" hidden>
+              <h4>Selecionar modelos</h4>
+              <p>
+                As cópias são manuais. A substituição mantém o nome, a classe e o identificador locais. A
+                mesclagem preserva as preferências gerais e o perfil em uso.
+              </p>
+              <div class="studioFields" id="mergeRows"></div>
+              <div class="profileButtons">
+                <button id="reviewMerge">Revisar mesclagem</button><button id="cancelMerge">Cancelar</button>
+              </div>
             </div>
             <p id="backupDate"></p>
             <button id="restoreBackup" hidden>Revisar backup da atualização</button>
@@ -216,7 +257,7 @@
           </div>
           <div id="reviewBox" class="card" hidden>
             <h3 id="reviewTitle">Revisar alterações</h3>
-            <p>Confira os gastos e as automações antes de religar o bot.</p>
+            <p id="reviewHint">Confira os gastos e as automações antes de religar o bot.</p>
             <div id="reviewRows"></div>
             <div class="profileButtons">
               <button id="applyPrefs">Aplicar e pausar o bot</button

@@ -27,6 +27,7 @@ const keys = new Set([
   "duelClasses",
   "duelStrategy",
   "riftProfiles",
+  "riftSessionAction",
   "riftUnlockId",
   "riftMigrationBackup",
   "riftImportBackup",

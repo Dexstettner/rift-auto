@@ -14,7 +14,12 @@ import { order, block, gate } from "../shared/modules/policy.js";
     Math.min(s[k], s.options?.[k + "_" + slot] >= 0 ? s.options[k + "_" + slot] : 8);
   const chance = (s, slot) => Math.max(s.options?.minChance || 0, s.options?.["chance_" + slot] || 0);
   const key = (s, k) =>
-    [s.lastCharacterSnapshot?.cls || "geral", profileScope(s.profileBook), k, s.options?.[k]].join("/");
+    [
+      s.lastCharacterSnapshot?.cls || "geral",
+      s.temporary?.scope ?? profileScope(s.profileBook),
+      k,
+      s.options?.[k]
+    ].join("/");
   /** @param {object} s Estado da aba. @param {string} k Meta. @param {number} value Valor observado.
    * @param {boolean} [commit] Registra a meta somente no ciclo real.
    * @returns {boolean} Meta atingida até a próxima redefinição. */

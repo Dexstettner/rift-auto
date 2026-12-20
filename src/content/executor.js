@@ -268,7 +268,7 @@ import { timing } from "../shared/modules/policy.js";
         done: s.missionsResumeAt > Date.now(),
         next: arena?.next,
         dueling: !!arena?.active,
-        profile: s.profileBook?.active,
+        profile: s.temporary?.name ?? s.profileBook?.active,
         profilePending: !!s.profilePending,
         entries:
           h.role === "Principal"
