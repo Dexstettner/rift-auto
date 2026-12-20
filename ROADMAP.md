@@ -2,7 +2,7 @@
 
 **Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Próxima versão proposta:** 5.2.0
 
-> Documento de diagnóstico e planejamento. As versões 5.2.0 a 5.6.0 são propostas. Marcar uma tarefa como concluída exige implementação e evidência de validação. A publicação deve ser registrada separadamente no [CHANGELOG](CHANGELOG.md).
+> Os números 5.2.0 a 5.6.0 do planejamento original identificam escopos históricos. A sequência de publicação segue a seção 18. Marcar uma tarefa como concluída exige implementação e evidência de validação. A publicação deve ser registrada separadamente no [CHANGELOG](CHANGELOG.md).
 
 **Navegação:** [Resumo](#resumo) · [Riscos](#riscos) · [Perfis V2](#perfis) · [Compatibilidade](#compatibilidade) · [Energia](#energia) · [Testes](#testes) · [Ondas e critérios de aceite](#ondas) · [Referências](#fontes) · [Planejamento anterior](#historico)
 
@@ -411,7 +411,7 @@ Exemplo reduzido para desenho do contrato. Um perfil independente real incluirá
 }
 ```
 
-A versão do aplicativo no exemplo é ilustrativa. O lançamento proposto para o schema 2 é a 5.3.0.
+O exemplo é uma proposta de arquitetura. O contrato portátil da beta.5 está em `src/shared/modules/profile-format.js` e inclui `activeId`. Histórico e metadados adicionais ficam para as próximas betas.
 
 ### Estado local separado
 
@@ -913,7 +913,7 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ### Política de publicação
 
-Cada onda começa com uma ou mais pré-releases numeradas `-beta.N` no canal **Estável e beta**. A tag estável só será criada após validação dos critérios da onda. Os testes locais e a publicação no GitHub são etapas separadas.
+As três ondas compartilham a sequência contínua **5.2.0-beta.N** no canal **Estável e beta**. Haverá uma única publicação estável ao concluir a última onda e validar os critérios acumulados. Não criar tags estáveis intermediárias. Os testes locais e a publicação no GitHub são etapas separadas.
 
 ### Onda 1 · 5.2.0 — Estabilidade e base cross-browser
 
@@ -1019,27 +1019,36 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Atualização validada a partir da 5.1.0.
 - [ ] Todos os testes existentes e as novas regressões passam.
 
-### Onda 2 · 5.3.0 e 5.4.0 — Perfis V2 e resiliência
+### Onda 2 · Perfis V2 e resiliência
 
 **Prioridade alta.** Depende da persistência revisada e dos contratos da primeira onda.
 
-#### 5.3.0 — Perfis V2
+#### 5.2.0-beta.5 · Migração e portabilidade
 
-- [ ] Definir schema 2 e identificadores UUID.
-- [ ] Migrar automaticamente o legado, com cópia recuperável.
+Ao abrir as configurações, a extensão valida os modelos existentes e grava os UUIDs e a cópia anterior na mesma operação local, com controle de revisão. O documento V2 vincula classes por UUID e mantém escala e DEBUG globais. O executor, as metas e as sequências de forja continuam usando nomes durante a transição.
+
+A suíte de perfis cobre concorrência, falha de gravação, importação e restauração simuladas. Ainda é preciso validar o fluxo em navegadores reais, com uma instalação da beta.4 e seus backups. As pendências da Onda 1 continuam válidas.
+
+**Próxima etapa** · Repositório transacional em IndexedDB, histórico e recuperação de revisões. Migrar referências de metas e sequências antes de liberar renomeação.
+
+#### Perfis V2
+
+- [x] Definir schema 2 e identificadores UUID.
+- [x] Migrar automaticamente o legado, com cópia recuperável.
 - [ ] Implementar repositório transacional IndexedDB.
 - [ ] Manter histórico de revisões e desfazer.
-- [ ] Renomear e duplicar sem compartilhar referências.
+- [x] Duplicar como cópia manual independente.
+- [ ] Renomear sem perder referências.
 - [ ] Favoritar e proteger perfis contra edição.
 - [ ] Criar editor independente da execução e comparação entre modelos.
-- [ ] Exportar perfis individuais.
+- [x] Exportar perfis individuais.
 - [ ] Importar com mesclagem e resolução de conflitos.
 - [ ] Implementar perfis temporários.
 - [ ] Separar preferências globais e ativação local.
-- [ ] Salvar backup antes da importação.
+- [x] Salvar backup antes da importação.
 - [ ] Preservar referências de metas e permitir recuperar exclusões.
 
-#### 5.4.0 — Execução prolongada
+#### Execução prolongada
 
 - [ ] Criar a área Execução e energia e os três modos propostos.
 - [ ] Introduzir watchdog independente no background.
@@ -1062,11 +1071,11 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Teste de 24 horas com métricas registradas.
 - [ ] Procedimento para novas permissões documentado e testado.
 
-### Onda 3 · 5.5.0 e 5.6.0 — Interface, performance e entrega
+### Onda 3 · Interface, performance e entrega
 
 **Prioridade média/alta.** Usar os estados e dados das ondas anteriores.
 
-#### 5.5.0 — Experiência do usuário
+#### Experiência do usuário
 
 - [ ] Completar variáveis de design e componentes de formulário.
 - [ ] Adicionar indicador global de salvamento.
@@ -1077,7 +1086,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
 - [ ] Entregar relatórios de sessão e indicadores de saúde.
 
-#### 5.6.0 — Engenharia e manutenção
+#### Engenharia e manutenção
 
 - [ ] Ampliar contratos tipados e cobertura mensurável.
 - [ ] Testar integração entre contextos.
@@ -1100,7 +1109,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 
 ## 19. Ordem de prioridade consolidada
 
-| Ordem | Entrega | Versão proposta |
+| Ordem | Entrega | Escopo original |
 |---:|---|---|
 | 1 | Persistência concorrente de preferências | 5.2.0 |
 | 2 | Proteção dos perfis ativos | 5.2.0 |

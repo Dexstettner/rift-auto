@@ -66,6 +66,12 @@ Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário*
 
 ## Perfis e backup
 
+Ao abrir as configurações na beta.5, os modelos antigos recebem identificadores únicos. Em **Revisar cópia anterior à migração**, é possível recuperar as preferências anteriores. A restauração mantém o formato atual.
+
+Use **Duplicar** para criar uma cópia manual independente. **Exportar** na linha do perfil gera um JSON sem vínculo de classe, escala ou DEBUG. Em **Importar JSON**, nomes repetidos ganham um sufixo, sem substituir o modelo existente.
+
+**Exportar preferências** salva o conjunto completo no formato V2. A importação completa substitui o conjunto após confirmação. **Revisar cópia anterior à importação** recupera o último estado substituído. Esse backup é independente dos backups de migração e atualização. O formato V1 continua aceito. Guarde um arquivo V1 se precisar voltar à beta.4.
+
 Salve as preferências atuais como um modelo manual ou vincule o modelo a uma classe. A aba principal aguarda a confirmação da classe pelo jogo. Personagens da mesma classe compartilham o perfil no mesmo navegador. Ao mudar para uma classe sem vínculo, o bot recupera as preferências gerais.
 
 Ao aplicar outro modelo sobre um perfil ativo, confira a prévia. A versão anterior fica salva como cópia manual e pode ser reaplicada. Reserve uma das 40 vagas para essa cópia. A escala e o modo DEBUG permanecem globais ao aplicar modelos. Se o JSON trouxer configurações diferentes para o perfil ativo e para a seção principal, a importação será interrompida.

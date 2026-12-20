@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.5
+
+Primeira beta da Onda 2. As próximas entregas continuam no canal beta até a conclusão das três ondas.
+
+- Abra as configurações para migrar os perfis existentes. A cópia anterior fica em **Perfis e backup**.
+- **Duplicar** cria um modelo manual independente. **Exportar** salva apenas o modelo selecionado.
+- **Importar JSON** aceita um perfil individual ou um backup completo. Revise a prévia antes de confirmar. A confirmação desliga o bot e guarda a cópia anterior à importação.
+- O backup completo usa o formato V2. Backups V1 continuam legíveis. Antes de atualizar, exporte um backup com a beta.4 se pretender voltar a ela.
+
 # Rift Auto 5.2.0-beta.4
 
 Quarta beta da Onda 1. Pause o bot, aguarde o fim das operações e recarregue as abas do jogo e das configurações após atualizar.

@@ -328,3 +328,150 @@ test("Edição avançada iniciada antes da troca de classe restaura o valor conf
   assert.equal(Number(field.value), 4);
   assert.equal(warnings[0].conflict, true);
 });
+
+const V2 = load(["constants", "helpers-core", "profiles"], { crypto: globalThis.crypto }).RiftProfiles;
+/** @returns {object} Perfil legado com opções efetivas mais recentes que o modelo salvo. */
+function legacyFarm() {
+  const data = V2.snapshot({ advanced: { reserve: 100 }, settingsScale: 110, debug: true });
+  data.book.items.push({
+    name: "Farm",
+    cls: "warrior",
+    settings: V2.snapshot({ autoFuse: true, maxFuseRarity: 2 }).settings
+  });
+  return V2.snapshot({
+    ...V2.transition(data, "warrior"),
+    advanced: { reserve: 620, lossLimit: 3, conservative: true }
+  });
+}
+test("migração concorrente preserva uma cópia recuperável e não regrava o estado de execução", async () => {
+  const { a, b, db } = clients();
+  const live = legacyFarm();
+  Object.assign(db, live.settings, { riftProfiles: live.book, masterEnabled: true });
+  const attempts = await Promise.allSettled([a, b].map((c) => c.commit(V2.migration(live, null), 0)));
+  assert.equal(attempts.filter((r) => r.reason?.conflict).length, 1);
+  assert.equal(db.masterEnabled, true);
+  assert.equal(db.riftPrefRevision, 1);
+  assert.equal(V2.unpack(db.riftMigrationBackup).settings.advanced.reserve, 620);
+  assert.equal(V2.migration(V2.snapshot(db), db.riftMigrationBackup), null);
+  assert.ok(!("riftMigrationBackup" in V2.migration(live, db.riftMigrationBackup)));
+  assert.equal(live.book.items[0].id, undefined);
+});
+test("V2 restaura classe, limites e configuração geral sem duplicar o perfil ativo", () => {
+  const doc = V2.exportV2(legacyFarm());
+  assert.equal(doc.schemaVersion, 2);
+  assert.equal(doc.activeId, doc.profiles[0].id);
+  assert.equal(doc.bindings[0].profileId, doc.activeId);
+  assert.equal(doc.profiles[0].settings.settingsScale, undefined);
+  assert.equal(doc.settings, undefined);
+  doc.appVersion = "6.0.0";
+  const state = V2.unpack(JSON.parse(JSON.stringify(doc)));
+  assert.equal(state.settings.advanced.lossLimit, 3);
+  assert.equal(state.settings.advanced.conservative, true);
+  assert.equal(state.settings.maxFuseRarity, 2);
+  const base = V2.transition(state, "cleric");
+  assert.equal(base.advanced.reserve, 100);
+  assert.equal(base.debug, true);
+  assert.equal(base.settingsScale, 110);
+  assert.equal(V2.exportV2(V2.snapshot(base)).profiles[0].id, doc.activeId);
+});
+test("V2 rejeita UUIDs repetidos, vínculos quebrados, campos extras e limites inválidos", () => {
+  for (const edit of [
+    (d) => d.profiles.push({ ...d.profiles[0], name: "Outro" }),
+    (d) => (d.activeId = "inexistente"),
+    (d) => (d.bindings[0].profileId = null),
+    (d) => d.bindings.push(d.bindings[0]),
+    (d) => (d.global.token = "EXEMPLO"),
+    (d) => (d.profiles[0].settings.debug = true),
+    (d) => (d.profiles[0].settings.advanced.reserve = -1),
+    (d) => (d.schemaVersion = 3)
+  ]) {
+    const raw = V2.exportV2(legacyFarm());
+    edit(raw);
+    assert.throws(() => V2.unpack(raw));
+  }
+});
+test("perfil individual entra como cópia independente, manual e com globais locais", () => {
+  const state = V2.identify(legacyFarm());
+  const raw = V2.single(state.book.items[0]);
+  assert.doesNotMatch(JSON.stringify(raw), /"(id|debug|settingsScale|cls|activeId|bindings)"/);
+  const next = V2.appendModel(state, raw);
+  const [original, copy] = next.book.items;
+  assert.equal(copy.name, "Farm (cópia 1)");
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.cls, "");
+  assert.equal(copy.settings.settingsScale, 110);
+  copy.settings.advanced.reserve = 0;
+  assert.equal(original.settings.advanced.reserve, 620);
+  assert.equal(raw.settings.advanced.reserve, 620);
+  assert.equal(next.book.active, "Farm");
+  assert.equal(state.book.items.length, 1);
+  assert.throws(() => V2.appendModel(state, { ...raw, cls: "cleric" }));
+});
+test("falha de armazenamento na migração mantém o legado e permite nova tentativa", async () => {
+  const { a, db, local } = clients();
+  const live = legacyFarm();
+  db.riftProfiles = live.book;
+  const save = local.set;
+  local.set = async () => {
+    throw Error("quota");
+  };
+  await assert.rejects(a.commit(V2.migration(live, null), 0));
+  assert.equal(db.riftMigrationBackup, undefined);
+  assert.equal(db.riftProfiles.items[0].id, undefined);
+  local.set = save;
+  await a.commit(V2.migration(live, null), 0);
+  assert.ok(db.riftProfiles.items[0].id);
+});
+
+test("painel migra, revisa importação sem gravar e restaura a cópia anterior", async () => {
+  const { a, db } = clients();
+  const data = legacyFarm();
+  Object.assign(db, data.settings, { riftProfiles: data.book, masterEnabled: true });
+  const nodes = new Map();
+  const element = () => ({
+    dataset: {},
+    append() {},
+    replaceChildren() {},
+    scrollIntoView() {},
+    add() {},
+    querySelector: () => ({ textContent: "Seção" })
+  });
+  const get = (id) => {
+    if (!nodes.has(id)) nodes.set(id, element());
+    return nodes.get(id);
+  };
+  let notify;
+  load(["constants", "helpers-core", "profiles", "profile-panel"], {
+    crypto: globalThis.crypto,
+    RiftStreamStorage: {
+      ...a,
+      onChanged(fn) {
+        notify = fn;
+      }
+    },
+    document: { getElementById: get, createElement: element, querySelector: element },
+    Option: class {}
+  });
+  await require("node:timers/promises").setImmediate();
+  assert.ok(db.riftMigrationBackup);
+  assert.ok(db.riftProfiles.items[0].id);
+  const raw = V2.single(db.riftProfiles.items[0]);
+  const input = { target: { files: [{ size: 512, text: async () => JSON.stringify(raw) }] } };
+  await get("profileFile").onchange(input);
+  assert.equal(get("reviewBox").hidden, false);
+  assert.equal(db.riftProfiles.items.length, 1);
+  assert.equal(db.masterEnabled, true);
+  await get("applyPrefs").onclick();
+  assert.equal(db.riftProfiles.items.length, 2);
+  assert.equal(db.masterEnabled, false);
+  assert.equal(db.riftImportBackup.profiles.length, 1);
+  notify({ riftImportBackup: {} });
+  await require("node:timers/promises").setImmediate();
+  assert.equal(get("restoreImport").hidden, false);
+  await get("restoreImport").onclick();
+  await get("applyPrefs").onclick();
+  assert.equal(db.riftProfiles.items.length, 1);
+  assert.equal(db.riftImportBackup.profiles.length, 2);
+  assert.equal(db.advanced.reserve, 620);
+  assert.equal(db.riftProfiles.active, "Farm");
+});

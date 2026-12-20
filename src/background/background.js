@@ -19,6 +19,13 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
     if (msg?.channel === "rift-preferences" && sender.id === api.runtime.id) {
       const settings = sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html");
       const game = sender.tab && sender.frameId === 0 && sender.url?.startsWith("https://riftstream.com.br/");
+      if (
+        !settings &&
+        msg.patch &&
+        typeof msg.patch === "object" &&
+        ("riftMigrationBackup" in msg.patch || "riftImportBackup" in msg.patch)
+      )
+        return;
       if (!settings && !(game && msg.patch?.riftProfiles && !("masterEnabled" in msg.patch))) return;
       writePreferences(msg).then(reply, () => reply({ ok: false }));
       return true;

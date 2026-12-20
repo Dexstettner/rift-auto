@@ -1,3 +1,4 @@
+import { profileFormat, validUUID } from "./modules/profile-format.js";
 import { actions } from "./modules/policy.js";
 /** @fileoverview Esquema portátil de preferências e modelos. Nunca inclui sessão, credenciais ou inventário. */
 (() => {
@@ -123,10 +124,16 @@ import { actions } from "./modules/policy.js";
   function validateBook(book) {
     shape(book, empty());
     check(Array.isArray(book.items) && book.items.length <= 40, "até 40 perfis");
-    const names = new Set(),
+    const ids = new Set(),
+      names = new Set(),
       bindings = new Set();
     for (const item of book.items) {
-      shape(item, { name: 1, cls: 1, settings: 1 });
+      const identified = Object.hasOwn(item, "id");
+      shape(item, { name: 1, cls: 1, settings: 1, ...(identified ? { id: 1 } : {}) });
+      if (identified) {
+        check(validUUID(item.id) && !ids.has(item.id), "UUID do perfil");
+        ids.add(item.id);
+      }
       check(validName(item.name) && !names.has(item.name.toLowerCase()), "nome do perfil");
       names.add(item.name.toLowerCase());
       if (item.cls !== "") {
@@ -236,6 +243,7 @@ import { actions } from "./modules/policy.js";
   }
   /** @param {object} raw Documento JSON. @returns {object} Dados selecionados para prévia. */
   function unpack(raw) {
+    if (raw?.schemaVersion === 2) return format.decodeV2(raw);
     shape(raw, { format: 1, schema: 1, version: 1, created: 1, settings: 1, book: 1 });
     check(
       raw.format === "rift-auto-preferences" &&
@@ -250,7 +258,17 @@ import { actions } from "./modules/policy.js";
     consistent(raw);
     return { settings: raw.settings, book: raw.book };
   }
+  const format = profileFormat({ check, shape, validate, validateBook, consistent, defaults });
+  /** @param {object} live Leitura validada. @param {object|null} previous Cópia original opcional.
+   * @returns {object|null} Alteração única, protegida pela revisão do escritor. */
+  function migration(live, previous) {
+    if (!live.book.items.some((i) => !i.id)) return null;
+    const { book } = format.identify(live);
+    return { riftProfiles: book, ...(previous ? {} : { riftMigrationBackup: pack(live) }) };
+  }
   window.RiftProfiles = {
+    migration,
+    ...format,
     actions,
     goals,
     slots,

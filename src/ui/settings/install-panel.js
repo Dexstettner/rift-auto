@@ -117,7 +117,7 @@ import { capabilities } from "../../shared/modules/capabilities.js";
     await I.verifyFolder(folder, current);
     report(45, "Pausando a automação e preparando o backup…");
     const prefs = globalThis.RiftProfiles;
-    const backup = prefs.pack(prefs.snapshot(await api.storage.local.get(prefs.keys)));
+    const backup = prefs.exportV2(prefs.snapshot(await api.storage.local.get(prefs.keys)));
     await api.storage.local.set({ masterEnabled: false, riftUpdateBackup: backup });
 
     writing = true;

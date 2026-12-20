@@ -35,11 +35,29 @@
   const names = Object.fromEntries(
     Object.keys(sections).map((key) => [key, el(key).querySelector("h2").textContent])
   );
-  const read = async () => P.snapshot(await store.get(P.keys));
+  /** @returns {Promise<object>} Migra ao abrir as configurações, sem regravar opções de execução. */
+  async function read() {
+    const data = await store.get(P.keys);
+    const live = P.snapshot(data);
+    if (!live.book.items.some((i) => !i.id)) return live;
+    const { riftMigrationBackup } = await store.get({ riftMigrationBackup: null });
+    const patch = P.migration(live, riftMigrationBackup);
+    if (!patch) return live;
+    try {
+      await store.commit(patch, live.revision);
+    } catch (error) {
+      if (!error.conflict) throw error;
+    }
+    const fresh = P.snapshot(await store.get(P.keys));
+    if (fresh.book.items.some((i) => !i.id))
+      throw Error("Os perfis mudaram durante a migração. Reabra as configurações.");
+    return fresh;
+  }
   const text = (msg) => {
     el("modelStatus").textContent = msg;
   };
-  let preview,
+  let renderedItems,
+    preview,
     revision = 0;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const node = (tag, value) => {
@@ -98,8 +116,8 @@
         : typeof x === "number"
           ? x.toLocaleString("pt-BR")
           : x || "—";
-  /** @param {object} before Estado antes da alteração. @param {object} next Proposta. @param {string} title Ação em revisão. */
-  function review(before, next, title) {
+  /** @param {object} before Estado antes da alteração. @param {object} next Proposta. @param {string} title Ação em revisão. @param {boolean} [backup] Guardar cópia antes de substituir. */
+  function review(before, next, title, backup = false) {
     P.validate(next.settings);
     P.validateBook(next.book);
     const lines = diff(before, next);
@@ -109,7 +127,7 @@
       return;
     }
     text("");
-    preview = { before, next };
+    preview = { before, next, backup };
     el("reviewTitle").textContent =
       title + " · " + lines.length + (lines.length === 1 ? " alteração" : " alterações");
     el("reviewRows").replaceChildren(
@@ -165,7 +183,12 @@
       throw Error("As preferências mudaram. Refaça a prévia.");
     }
     await store.commit(
-      { ...plan.next.settings, riftProfiles: plan.next.book, masterEnabled: false },
+      {
+        ...plan.next.settings,
+        riftProfiles: P.identify(plan.next).book,
+        masterEnabled: false,
+        ...(plan.backup ? { riftImportBackup: P.exportV2(live) } : {})
+      },
       live.revision
     );
     cancel();
@@ -194,7 +217,7 @@
     if (item) Object.assign(item, { cls, settings: data.settings });
     else data.book.items.push({ name, cls, settings: data.settings });
     P.validateBook(data.book);
-    await store.commit({ riftProfiles: data.book }, data.revision);
+    await store.commit({ riftProfiles: P.identify(data).book }, data.revision);
     el("modelName").value = "";
     el("modelClass").value = "";
     text("Perfil salvo.");
@@ -208,7 +231,7 @@
     box.append(
       label,
       button("Aplicar", async () => {
-        const live = await read();
+        const { live } = await selectedModel();
         const next = P.applyModel(live, item.name);
         if (
           next.book.items.length > live.book.items.length &&
@@ -226,15 +249,38 @@
         review(live, next, "Aplicar " + item.name + (next.book.active ? " sobre " + next.book.active : ""));
       })
     );
+    const selectedModel = async () => {
+      const live = await read();
+      const selected = live.book.items.find((i) => i.id === item.id);
+      if (!selected || !same(selected, item))
+        throw Error("O perfil mudou. Confira os dados e tente novamente.");
+      return { live, selected };
+    };
+    box.append(
+      button("Duplicar", async () => {
+        const { live, selected } = await selectedModel();
+        const next = P.appendModel(live, P.single(selected));
+        await store.commit({ riftProfiles: next.book }, live.revision);
+        text("Cópia manual criada · " + next.book.items.at(-1).name);
+      }),
+      button("Exportar", async () => {
+        const { selected } = await selectedModel();
+        download("perfil", P.single(selected));
+      })
+    );
     for (const action of item.cls ? ["Desvincular", "Excluir"] : ["Excluir"])
       box.append(
         button(action, async () => {
-          const live = await read(),
+          const { live } = await selectedModel(),
             next = globalThis.structuredClone(live);
           const selected = next.book.items.find((i) => i.name === item.name);
           if (!selected) return;
           if (next.book.active === item.name) {
-            next.settings = next.book.base;
+            next.settings = {
+              ...next.book.base,
+              settingsScale: live.settings.settingsScale,
+              debug: live.settings.debug
+            };
             next.book.active = "";
             next.book.base = null;
           }
@@ -245,7 +291,7 @@
       );
     return box;
   }
-  bind(el("exportPrefs"), async () => download("preferencias", P.pack(await read())));
+  bind(el("exportPrefs"), async () => download("preferencias", P.exportV2(await read())));
   bind(el("exportStats"), async () => {
     const rows = await window.RiftHistory.transact("read", undefined, undefined, 168);
     const { riftLedger } = await store.get({ riftLedger: { hours: [] } });
@@ -266,15 +312,32 @@
     if (!file) return;
     try {
       if (file.size > 1048576) throw Error("O arquivo excede 1 MB.");
-      const next = P.unpack(JSON.parse(await file.text()));
-      review(await read(), next, "Importar preferências");
+      const raw = JSON.parse(await file.text());
+      const live = await read();
+      const individual = raw?.format === "rift-auto-profile";
+      const next = individual ? P.appendModel(live, raw) : P.identify(P.unpack(raw));
+      review(
+        live,
+        next,
+        individual ? "Importar como perfil manual · " + next.book.items.at(-1).name : "Importar preferências",
+        true
+      );
     } catch (error) {
       text(error instanceof SyntaxError ? "JSON inválido. Nenhuma alteração aplicada." : error.message);
     }
   };
+  for (const [buttonId, key] of [
+    ["restoreMigration", "riftMigrationBackup"],
+    ["restoreImport", "riftImportBackup"]
+  ]) {
+    bind(el(buttonId), async () => {
+      const saved = await store.get({ [key]: null });
+      review(await read(), P.identify(P.unpack(saved[key])), "Restaurar preferências", true);
+    });
+  }
   bind(el("restoreBackup"), async () => {
     const { riftUpdateBackup } = await store.get({ riftUpdateBackup: null });
-    review(await read(), P.unpack(riftUpdateBackup), "Restaurar backup");
+    review(await read(), P.identify(P.unpack(riftUpdateBackup)), "Restaurar backup", true);
   });
   for (const [key, label] of Object.entries(names)) el("resetArea").add(new Option(label, key));
   bind(el("resetDefaults"), async () => {
@@ -357,36 +420,55 @@
       else delete link.dataset.warnings;
     }
   }
+  /** @param {object} data Cópias disponíveis, lidas só na abertura e após mudanças. */
+  function backups(data) {
+    el("restoreMigration").hidden = !data.riftMigrationBackup;
+    el("restoreImport").hidden = !data.riftImportBackup;
+    el("backupDate").textContent = data.riftUpdateBackup
+      ? "Backup antes da atualização · " +
+        new Date(data.riftUpdateBackup.created ?? data.riftUpdateBackup.exportedAt).toLocaleString("pt-BR")
+      : "O primeiro backup será salvo antes da próxima atualização pelo instalador.";
+    el("restoreBackup").hidden = !data.riftUpdateBackup;
+  }
+  const backupKeys = { riftUpdateBackup: null, riftMigrationBackup: null, riftImportBackup: null };
+  let backupRevision = 0;
+  /** Atualiza indicadores sem carregar os backups a cada amostra do monitor. */
+  async function refreshBackups() {
+    const rev = ++backupRevision;
+    try {
+      const data = await store.get(backupKeys);
+      if (rev === backupRevision) backups(data);
+    } catch {
+      text("Não foi possível consultar as cópias locais.");
+    }
+  }
   /** Recarrega somente as preferências reconhecidas e a última leitura do monitor. */
   async function render() {
     const rev = ++revision;
     try {
-      const data = await store.get({ ...P.keys, riftMonitor: null, riftUpdateBackup: null });
+      const [state, data] = await Promise.all([read(), store.get({ riftMonitor: null })]);
       if (rev !== revision) return;
-      const { settings, book } = P.snapshot(data),
+      const { settings, book } = state,
         m = data.riftMonitor;
       el("activeModel").textContent =
         (m?.profilePending
           ? "Aguardando confirmação da classe"
           : "Em uso · " + (book.active || "Configuração geral")) +
         (m?.cls && P.classes[m.cls] ? " · " + P.classes[m.cls] : "");
-      el("modelList").replaceChildren(...book.items.map(model));
-      el("backupDate").textContent = data.riftUpdateBackup
-        ? "Backup antes da atualização · " + new Date(data.riftUpdateBackup.created).toLocaleString("pt-BR")
-        : "O primeiro backup será salvo antes da próxima atualização pelo instalador.";
-      el("restoreBackup").hidden = !data.riftUpdateBackup;
+      if (!same(renderedItems, book.items)) {
+        el("modelList").replaceChildren(...book.items.map(model));
+        renderedItems = book.items;
+      }
       warnings(settings, m);
     } catch (e) {
       text(e.message);
     }
   }
   window.RiftStreamStorage.onChanged((changes) => {
-    if (
-      Object.keys(changes).some(
-        (k) => Object.hasOwn(P.keys, k) || k === "riftMonitor" || k === "riftUpdateBackup"
-      )
-    )
-      void render();
+    const keys = Object.keys(changes);
+    if (keys.some((k) => Object.hasOwn(backupKeys, k))) void refreshBackups();
+    if (keys.some((k) => Object.hasOwn(P.keys, k) || k === "riftMonitor")) void render();
   });
+  void refreshBackups();
   void render();
 })();

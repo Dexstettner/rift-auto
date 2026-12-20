@@ -27,6 +27,8 @@ const keys = new Set([
   "duelClasses",
   "duelStrategy",
   "riftProfiles",
+  "riftMigrationBackup",
+  "riftImportBackup",
   "masterEnabled"
 ]);
 /** @typedef {{patch: Record<string,unknown>,revision:number}} Change */

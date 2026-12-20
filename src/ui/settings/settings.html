@@ -180,6 +180,14 @@
               <input type="file" id="profileFile" accept=".json,application/json" hidden />
               <button id="exportStats">Exportar estatísticas · 7 dias</button>
             </div>
+            <p>
+              Um perfil individual entra como cópia manual, sem alterar os vínculos, a escala ou o DEBUG. Um
+              backup completo substitui as preferências após confirmação.
+            </p>
+            <div class="profileButtons">
+              <button id="restoreMigration" hidden>Revisar cópia anterior à migração</button>
+              <button id="restoreImport" hidden>Revisar cópia anterior à importação</button>
+            </div>
             <p id="backupDate"></p>
             <button id="restoreBackup" hidden>Revisar backup da atualização</button>
           </div>
