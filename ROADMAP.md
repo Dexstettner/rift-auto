@@ -1064,18 +1064,26 @@ Testes automatizados cobrem edição, conflito por UUID e nome, proteção, impo
 - [x] Salvar backup antes da importação.
 - [x] Preservar referências de metas e permitir recuperar exclusões.
 
+#### 5.2.0-beta.8 · Execução e energia
+
+O modo Equilibrado é o padrão. A aba usa a política global para agendar consultas e a verificação local. O alarme independente consulta as abas sem enviar operações ao jogo. Somente a executora pode solicitar a leitura de recuperação. Abas descartadas e congeladas são identificadas quando a API expõe seu estado. As medições manuais não alteram a disponibilidade amostral.
+
+O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. Dois atrasos acima de 40 segundos nas últimas cinco observações indicam possível limitação local. Falta de conexão, erros de transporte e HTTP 429 recebem diagnósticos próprios. Testes com relógio e abas simulados cobrem transferência, atraso, descarte, retorno e reconciliação. Continuam pendentes a validação com navegadores reais e o ensaio de 24 horas.
+
+**Próxima etapa** · Avaliar a permissão opcional power em beta separada. Antes da instalação manual, exportar preferências, parar a automação e aguardar a fila. Baixar a release, verificar o SHA-256 e substituir os arquivos na mesma pasta. Recarregar a extensão e as abas, confirmar os dados anteriores e verificar a recusa e a revogação da permissão. Manter o bloqueio do atualizador para novas permissões. A beta.8 permanece compatível com a atualização assistida a partir da beta.7.
+
 #### Execução prolongada
 
-- [ ] Criar a área Execução e energia e os três modos propostos.
-- [ ] Introduzir watchdog independente no background.
-- [ ] Proteger contra descarte apenas a aba executora e restaurar estados anteriores.
-- [ ] Planejar a instalação manual exigida por novas permissões.
+- [x] Criar a área Execução e energia e os três modos propostos.
+- [x] Introduzir watchdog independente no background.
+- [x] Proteger contra descarte apenas a aba executora e restaurar estados anteriores.
+- [x] Planejar a instalação manual exigida por novas permissões.
 - [ ] Oferecer integração opcional com power quando suportada.
-- [ ] Registrar operações pendentes entre abas.
-- [ ] Garantir transferência segura do executor.
-- [ ] Detectar atrasos e distinguir possível throttling de falhas de rede.
-- [ ] Diagnosticar congelamento e recuperar após suspensão.
-- [ ] Manter histórico de interrupções e relatório de disponibilidade.
+- [x] Registrar operações pendentes entre abas.
+- [x] Garantir transferência segura do executor.
+- [x] Detectar atrasos e distinguir possível throttling de falhas de rede.
+- [x] Diagnosticar congelamento e recuperar após suspensão.
+- [x] Manter histórico de interrupções e relatório de disponibilidade.
 
 #### Aceite da onda 2
 

@@ -1,3 +1,13 @@
+# Rift Auto 5.2.0-beta.8
+
+Onda 2 · Execução prolongada. Pause o bot e recarregue as abas do jogo e das configurações após atualizar.
+
+- Em **Sistema → Execução e energia**, escolha Econômico, Equilibrado ou Prolongado. Equilibrado mantém a frequência anterior.
+- Um alarme independente acompanha a executora. A recuperação pede leituras e respeita a reconciliação de operações pendentes.
+- A proteção contra descarte segue a aba principal quando disponível e pode ser desligada.
+- A Visão geral mostra a saúde da execução. O histórico distingue atrasos locais, falhas de rede e interrupções observadas.
+- A extensão mantém as mesmas permissões. O sistema operacional ainda pode suspender o computador.
+
 # Rift Auto 5.2.0-beta.7
 
 Onda 2 · Gerenciamento de perfis. Pause o bot e recarregue o jogo e as configurações após a atualização.

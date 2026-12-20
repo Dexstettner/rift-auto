@@ -1,7 +1,9 @@
 /** @fileoverview Estado das abas por mensagem local, sem acordar páginas descartadas. */
+import { energyPanel } from "./modules/energy-panel.js";
 import { describeCapabilities } from "../../shared/modules/capabilities.js";
 (() => {
   const api = globalThis.browser || chrome;
+  if (document.getElementById("energyMode")?.tagName === "SELECT") energyPanel(api);
   const root = document.getElementById("healthTabs"),
     feedback = document.getElementById("healthFeedback");
   const notice = document.getElementById("browserCapabilities");

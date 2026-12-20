@@ -1,3 +1,4 @@
+import { energy } from "../shared/modules/energy.js";
 import { capabilities } from "../shared/modules/capabilities.js";
 import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
@@ -88,9 +89,23 @@ import { timing } from "../shared/modules/policy.js";
     if (Date.now() - (s.lastUpdate || s.startedAt) > timing.stale && polls.request("CHARACTER"))
       s.lastRecovery = Date.now();
   }
+  /** Informa a troca de executora. O serviço confirma o papel por mensagem antes de proteger. */
+  function changed() {
+    try {
+      api.runtime.sendMessage?.({ channel: "rift-farm-check" })?.catch(() => {});
+    } catch {
+      /* Contexto encerrado. */
+    }
+  }
+  /** Reagenda só o monitor da aba que possui a trava. */
+  function configureWatch() {
+    clearInterval(watch);
+    if (!s.observer) watch = setInterval(inspect, energy(s.energy).watch);
+  }
   /** Interrompe a fila local e aguarda o prazo da solicitação já enviada antes de ceder a trava. */
   function relinquish() {
     s.observer = true;
+    changed();
     clearInterval(watch);
     clearTimeout(recoveryTimer);
     s.reconciling = null;
@@ -128,6 +143,7 @@ import { timing } from "../shared/modules/policy.js";
         if (riftPendingWrite) recover(riftPendingWrite);
         if (preference?.id === id && preference.until > Date.now())
           void storage.set({ riftHandoff: null }).catch(() => {});
+        s.energyDelays = [];
         s.startedAt = Date.now();
         s.lastCycle = 0;
         s.lastSuccess = 0;
@@ -136,7 +152,8 @@ import { timing } from "../shared/modules/policy.js";
         window.RiftStreamContentPolling.applyBackgroundPollingState({ masterEnabled: true });
         if (!s.reconciling && !document.hidden) polls.request("MISSIONS");
         window.RiftControl.publish();
-        watch = setInterval(inspect, timing.watch);
+        configureWatch();
+        changed();
         await held;
       })
       .catch((e) => {
@@ -179,6 +196,10 @@ import { timing } from "../shared/modules/policy.js";
       canTake: eligible() && s.observer && !failed,
       online: navigator.onLine !== false,
       stalled,
+      idle: !polls.usesCharacter(),
+      lastReading: s.lastUpdate || s.startedAt,
+      delay: s.energyDelays?.at(-1) ?? null,
+      lateCount: s.energyDelays?.filter((ms) => ms > 40000).length ?? 0,
       queue,
       lastCycle: s.lastCycle,
       lastResponse: s.lastResponse,
@@ -190,6 +211,7 @@ import { timing } from "../shared/modules/policy.js";
   }
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== api.runtime.id || msg?.channel !== "rift-health") return;
+    if (msg.action === "watchdog" && !s.observer && eligible() && navigator.onLine !== false) inspect();
     if (msg.action === "take" && health().canTake) {
       storage.set({ riftHandoff: { id, until: Date.now() + timing.handoff } }).then(
         () => reply({ requested: true }),
@@ -305,6 +327,7 @@ import { timing } from "../shared/modules/policy.js";
   });
   window.RiftExecutor = {
     sync,
+    configureWatch,
     health,
     recover,
     reconcile,

@@ -55,7 +55,8 @@
           ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a>
         </div>
         <div class="navGroup" role="group" aria-label="Sistema">
-          <span aria-hidden="true">Sistema</span><a href="#perfis">Perfis e backup</a
+          <span aria-hidden="true">Sistema</span><a href="#energia">Execução e energia</a
+          ><a href="#perfis">Perfis e backup</a
           ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
         </div>
         <div class="navGroup" role="group" aria-label="Ferramentas">
@@ -82,6 +83,11 @@
           <h2>Visão geral</h2>
           <p id="liveInfo" role="status">Lendo a aba selecionada…</p>
           <div id="liveGrid"></div>
+          <div class="card">
+            <h3>Execução e energia</h3>
+            <p id="farmSummary" role="status">Aguardando verificação</p>
+            <a href="#energia">Ver disponibilidade e ajustar consumo</a>
+          </div>
           <div class="card">
             <div class="scale-header">
               <span class="label-with-info">
@@ -133,6 +139,45 @@
               <span id="reportCount" role="status"></span><button id="reportBack">Anterior</button
               ><button id="reportNext">Próxima</button>
             </div>
+          </div>
+        </section>
+        <section id="energia" hidden>
+          <h2>Execução e energia</h2>
+          <div class="card">
+            <h3>Ritmo de execução</h3>
+            <label for="energyMode">Modo neste navegador</label>
+            <select id="energyMode" aria-describedby="energyPolicy">
+              <option value="eco">Econômico</option>
+              <option value="balanced" selected>Equilibrado</option>
+              <option value="long">Prolongado</option>
+            </select>
+            <p id="energyPolicy"></p>
+            <p>
+              O modo Econômico reduz as consultas. O Prolongado verifica a saúde da aba com mais frequência.
+              As missões em segundo plano mantêm o intervalo de 10 minutos e respeitam o horário de renovação.
+            </p>
+            <label class="energyToggle"
+              ><input type="checkbox" id="protectOwner" />Proteger apenas a aba executora contra descarte
+              automático</label
+            >
+            <p>
+              Ao mudar de modo, a proteção fica desligada no Econômico e ligada nos demais. Pode aumentar o
+              uso de memória. O navegador e o sistema ainda podem suspender a execução.
+            </p>
+            <p id="energyNotice" role="status"></p>
+          </div>
+          <div class="card">
+            <h3>Saúde da execução</h3>
+            <div id="energyMetrics"></div>
+            <p>
+              A disponibilidade conta verificações agendadas com a executora operacional, inclusive ociosa.
+              Períodos sem amostras não entram no cálculo. Atraso local não mede latência da rede.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Mudanças de estado · 24 horas</h3>
+            <p id="energyEmpty">Nenhuma mudança registrada.</p>
+            <ol id="energyHistory"></ol>
           </div>
         </section>
         <section id="perfis" hidden>

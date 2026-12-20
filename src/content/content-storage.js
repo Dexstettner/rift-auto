@@ -26,6 +26,10 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
+    if (changes.riftEnergy) {
+      state.energy = changes.riftEnergy.newValue;
+      window.RiftExecutor?.configureWatch?.();
+    }
     if (changes.riftPresetChange) window.RiftWorkshop?.presetChange(changes.riftPresetChange.newValue);
     if (changes.riftRateUntil) window.RiftRecovery?.restore(changes.riftRateUntil.newValue);
     if (changes.riftHandoff) window.RiftExecutor?.handoff(changes.riftHandoff.newValue);
@@ -42,6 +46,7 @@
     if (changes.riftProfiles) state.profileBook = changes.riftProfiles.newValue;
     const keys = Object.keys(changes).filter((key) => Object.hasOwn(DEFAULT_SETTINGS, key));
     if (
+      !changes.riftEnergy &&
       !changes.riftTemporary &&
       !changes.riftProfiles &&
       !keys.length &&
@@ -63,6 +68,7 @@
     if (keys.length) logInfo("Preferências atualizadas:", keys);
     if (changes.riftProfiles || changes.riftTemporary) window.RiftClassProfile?.evaluate();
     if (
+      !changes.riftEnergy &&
       !keys.length &&
       !changes.advanced &&
       !changes.masterEnabled &&
@@ -71,6 +77,15 @@
     )
       return;
     applyBackgroundPollingState(changes);
+    if (
+      changes.riftEnergy &&
+      !keys.length &&
+      !changes.masterEnabled &&
+      !changes.riftTemporary &&
+      !changes.riftProfiles &&
+      !changes.advanced
+    )
+      return;
     window.RiftControl?.publish();
     if (state.masterEnabled && state.lastCharacterSnapshot)
       void window.RiftStreamContentMain?.runCharacterCycle();
@@ -88,6 +103,7 @@
       riftHandoff: null,
       riftProfiles: null,
       riftTemporary: null,
+      riftEnergy: null,
       riftGoals: {},
       riftPrefRevision: 0,
       riftForgeStreaks: {},
@@ -119,6 +135,7 @@
         state.ledger = current.riftLedger;
         state.profileBook = current.riftProfiles;
         state.temporary = current.riftTemporary;
+        state.energy = current.riftEnergy;
         state.options = { tier: 3, ...current.advanced };
         window.RiftRecovery?.restore(current.riftRateUntil);
         window.RiftExecutor?.handoff(current.riftHandoff);

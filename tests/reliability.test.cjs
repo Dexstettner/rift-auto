@@ -212,3 +212,18 @@ test("nova aba em espera não dispara consultas de missão antes do prazo", asyn
   assert.equal(second.health().reconciling, true);
   assert.deepEqual(second.polls, []);
 });
+
+test("alarme independente recupera só leitura vencida da principal e respeita a reconciliação", async () => {
+  const { first, second } = tabs();
+  await flush();
+  for (const page of [first, second]) {
+    page.state.startedAt = Date.now() - 100000;
+    page.polls.length = 0;
+    page.listeners.message({ channel: "rift-health", action: "watchdog" }, { id: "local" }, () => {});
+  }
+  assert.deepEqual(first.polls, ["CHARACTER"]);
+  assert.deepEqual(second.polls, []);
+  first.state.reconciling = { id: "pendente", until: Date.now() + 10000 };
+  first.listeners.message({ channel: "rift-health", action: "watchdog" }, { id: "local" }, () => {});
+  assert.deepEqual(first.polls, ["CHARACTER"]);
+});

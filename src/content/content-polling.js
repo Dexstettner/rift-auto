@@ -1,3 +1,4 @@
+import { energy } from "../shared/modules/energy.js";
 import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Agenda leituras conforme visibilidade, foco e ciclo de vida da aba. */
 (() => {
@@ -18,6 +19,10 @@ import { timing } from "../shared/modules/policy.js";
   function schedule(job, enabled, immediate) {
     clearTimeout(job.timer);
     const now = Date.now();
+    if (job === character && enabled && !immediate && job.next && job.next <= now) {
+      const delay = Math.max(0, now - job.next);
+      state.energyDelays = [...(state.energyDelays ?? []).slice(-4), delay];
+    }
     if (immediate || (enabled && !(job.next > now))) {
       const freshUntil = job === character && state.lastCharacterSnapshot ? state.lastUpdate + job.period : 0;
       if (freshUntil > now) {
@@ -54,6 +59,12 @@ import { timing } from "../shared/modules/policy.js";
 
   /** @param {object} [changes] Preferências alteradas pelo usuário. */
   function applyBackgroundPollingState(changes = {}) {
+    const period = state.energy ? energy(state.energy).character : BACKGROUND_POLL_INTERVAL_MS;
+    if (period !== character.period) {
+      character.period = period;
+      character.next = state.lastUpdate ? Math.max(Date.now(), state.lastUpdate + period) : 0;
+      state.energyDelays = [];
+    }
     const active = !state.observer && state.masterEnabled && !state.sessionExpired;
     const enabled = active && !frozen;
     const background = enabled && document.hidden;

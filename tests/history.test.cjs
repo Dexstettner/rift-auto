@@ -230,9 +230,10 @@ test("proteção contra descarte respeita abas já protegidas ao pausar o bot", 
   const ignore = { addListener() {} };
   const chrome = {
     runtime: { onMessage: ignore },
-    alarms: { onAlarm: ignore, get: async () => true },
+    alarms: { onAlarm: ignore, get: async () => ({ periodInMinutes: 2 }), clear: async () => {} },
     tabs: {
       query: async () => games,
+      sendMessage: async (id) => ({ role: id === 0 ? "Principal" : "Observadora", online: true }),
       get: async (id) => games[id],
       onUpdated: ignore,
       onRemoved: ignore,
@@ -247,7 +248,7 @@ test("proteção contra descarte respeita abas já protegidas ao pausar o bot", 
           changed = f;
         }
       },
-      local: { get: async () => ({ masterEnabled: enabled }) },
+      local: { get: async () => ({ masterEnabled: enabled }), set: async () => {} },
       session: {
         get: async () => data,
         set: async (o) => Object.assign(data, o),
@@ -255,7 +256,12 @@ test("proteção contra descarte respeita abas já protegidas ao pausar o bot", 
       }
     }
   };
-  vm.runInNewContext(read("background.js"), { chrome, RiftHistory: { ...H, transact: async () => {} } });
+  vm.runInNewContext(read("background.js"), {
+    chrome,
+    setTimeout,
+    clearTimeout,
+    RiftHistory: { ...H, transact: async () => {} }
+  });
   await new Promise(setImmediate);
   enabled = false;
   changed({ masterEnabled: { newValue: false } }, "local");
@@ -539,7 +545,7 @@ test("serviço agrupa notificações da mesma aba durante a primeira consulta", 
     notify;
   const chrome = {
     runtime: { onMessage: ignore },
-    alarms: { onAlarm: ignore, get: async () => true },
+    alarms: { onAlarm: ignore, get: async () => ({ periodInMinutes: 2 }), clear: async () => {} },
     tabs: {
       onRemoved: ignore,
       onUpdated: {
@@ -547,19 +553,26 @@ test("serviço agrupa notificações da mesma aba durante a primeira consulta", 
           notify = f;
         }
       },
-      query: async () => [],
-      get: async () => {
+      query: async () => {
         count++;
         return first.promise;
       }
     },
-    storage: { onChanged: ignore, session: { get: async () => ({}) } }
+    storage: {
+      local: { get: async () => ({ masterEnabled: true }), set: async () => {} },
+      onChanged: ignore,
+      session: { get: async () => ({}) }
+    }
   };
-  vm.runInNewContext(read("background.js"), { chrome, RiftHistory: { ...H, transact: async () => {} } });
-  notify(5, { status: "complete" });
+  vm.runInNewContext(read("background.js"), {
+    chrome,
+    setTimeout,
+    clearTimeout,
+    RiftHistory: { ...H, transact: async () => {} }
+  });
   await new Promise(setImmediate);
-  for (let n = 0; n < 100; n++) notify(5, { status: "complete" });
-  first.resolve({ url: "https://example.org/" });
+  for (let n = 0; n < 100; n++) notify(5, { status: "complete" }, { url: "https://riftstream.com.br/" });
+  first.resolve([]);
   await new Promise(setImmediate);
   assert.equal(count, 2);
 });

@@ -1,0 +1,162 @@
+/** @fileoverview Monitor independente de timers do jogo. Não envia comandos de escrita ao servidor. */
+import { energy, classify, record } from "../../shared/modules/energy.js";
+const alarm = "rift-farm-health",
+  prefix = "rift-protected-";
+/** @param {object} api API de extensão. @param {object} tab Aba candidata. @param {boolean} recover Permitir inspeção de leitura.
+ * @returns {Promise<object>} Resultado mesmo se o documento não responder. */
+async function probe(api, tab, recover) {
+  const info = { id: tab.id, discarded: !!tab.discarded, frozen: !!tab.frozen };
+  if (info.discarded || info.frozen) return info;
+  let timer;
+  try {
+    info.health = await Promise.race([
+      api.tabs.sendMessage(
+        tab.id,
+        { channel: "rift-health", action: recover ? "watchdog" : "status" },
+        { frameId: 0 }
+      ),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), 2500);
+      })
+    ]);
+  } catch {
+    info.health = null;
+  } finally {
+    clearTimeout(timer);
+  }
+  return info;
+}
+/** @param {object} api API local. @param {number|null} target Única aba elegível.
+ * @returns {Promise<string>} Estado efetivo da proteção. */
+export async function protectTab(api, target) {
+  const area = api.storage.session;
+  if (!area?.get || !area.set || !area.remove || !api.tabs.update) return "Indisponível";
+  const owned = await area.get(null);
+  for (const key of Object.keys(owned)) {
+    if (!key.startsWith(prefix) || !owned[key]) continue;
+    const id = Number(key.slice(prefix.length));
+    if (id === target) continue;
+    let tab;
+    try {
+      tab = await api.tabs.get(id);
+    } catch {
+      await area.remove(key);
+      continue;
+    }
+    if (tab.autoDiscardable === false) await api.tabs.update(id, { autoDiscardable: true });
+    await area.remove(key);
+  }
+  if (target === null) return "Inativa";
+  const tab = await api.tabs.get(target);
+  if (!tab.url?.startsWith("https://riftstream.com.br/") || tab.discarded) return "Inativa";
+  const key = prefix + target;
+  if (tab.autoDiscardable === false) return owned[key] ? "Ativa" : "Já protegida pelo navegador";
+  if (tab.autoDiscardable !== true) return "Indisponível";
+  await area.set({ [key]: true });
+  try {
+    await api.tabs.update(target, { autoDiscardable: false });
+  } catch (error) {
+    await area.remove(key);
+    throw error;
+  }
+  return "Ativa";
+}
+/** @param {object} api APIs da extensão. @returns {Function} Solicita verificação agrupada. */
+export function farmHealth(api) {
+  if (!api.tabs?.query || !api.storage?.local?.get || !api.storage.local.set) return () => {};
+  const local = api.storage.local;
+  let known = new Set();
+  let dirty = false,
+    running = false,
+    sample = false;
+  const config = () => local.get({ masterEnabled: false, riftEnergy: null });
+  /** @param {boolean} scheduled Alarme independente. */
+  async function check(scheduled) {
+    const data = await config(),
+      mode = energy(data.riftEnergy);
+    const current = await api.alarms.get(alarm);
+    if (!data.masterEnabled) {
+      if (current) await api.alarms.clear(alarm);
+      known.clear();
+      await protectTab(api, null);
+      return;
+    }
+    if (current?.periodInMinutes !== mode.minutes)
+      await api.alarms.create(alarm, { periodInMinutes: mode.minutes });
+    const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
+    known = new Set(tabs.map((t) => t.id));
+    const results = await Promise.all(tabs.map((t) => probe(api, t, scheduled)));
+    const latest = await local.get({
+      masterEnabled: false,
+      riftEnergy: null,
+      riftFarmHealth: null,
+      riftPendingWrite: null
+    });
+    if (
+      !latest.masterEnabled ||
+      dirty ||
+      JSON.stringify(latest.riftEnergy) !== JSON.stringify(data.riftEnergy)
+    ) {
+      dirty = true;
+      sample ||= scheduled;
+      return;
+    }
+    const now = Date.now();
+    const state = classify(results, latest.riftPendingWrite, now);
+    try {
+      state.protection = await protectTab(api, mode.protect ? state.tab : null);
+    } catch {
+      state.protection = "Não foi possível alterar a proteção";
+    }
+    await local.set({ riftFarmHealth: record(latest.riftFarmHealth, state, scheduled) });
+  }
+  /** @param {boolean} [scheduled] Chamado pelo alarme de saúde. */
+  async function refresh(scheduled = false) {
+    dirty = true;
+    sample ||= scheduled;
+    if (running) return;
+    running = true;
+    try {
+      while (dirty) {
+        dirty = false;
+        const tick = sample;
+        sample = false;
+        try {
+          await check(tick);
+        } catch {
+          console.warn("Verificação de execução pendente.");
+        }
+      }
+    } finally {
+      running = false;
+    }
+  }
+  api.alarms.onAlarm.addListener((a) => {
+    if (a.name === alarm) void refresh(true);
+  });
+  api.storage.onChanged.addListener((changes, area) => {
+    if (
+      area === "local" &&
+      (changes.masterEnabled || changes.riftEnergy) &&
+      [changes.masterEnabled, changes.riftEnergy].some(
+        (c) => c && JSON.stringify(c.oldValue) !== JSON.stringify(c.newValue)
+      )
+    )
+      void refresh();
+  });
+  api.tabs.onRemoved.addListener((id) => {
+    if (known.has(id)) void refresh();
+  });
+  api.tabs.onUpdated.addListener((id, change, tab) => {
+    if (
+      (change.status === "complete" ||
+        change.discarded !== undefined ||
+        change.frozen !== undefined ||
+        change.url) &&
+      (known.has(id) || tab?.url?.startsWith("https://riftstream.com.br/"))
+    )
+      void refresh();
+  });
+  void refresh();
+  return refresh;
+}

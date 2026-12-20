@@ -34,6 +34,22 @@ O ouro por hora usa a variação líquida entre leituras próximas do mesmo pers
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Execução e energia
+
+Em **Sistema → Execução e energia**, escolha a política desta instalação. A escolha é independente dos perfis de personagem.
+
+| Modo | Personagem | Monitor da aba | Monitor independente | Proteção inicial |
+|---|---:|---:|---:|---|
+| Econômico | 60 s | 60 s | 5 min | Desligada |
+| Equilibrado (padrão) | 20 s | 15 s | 2 min | Ligada |
+| Prolongado | 20 s | 15 s | 1 min | Ligada |
+
+Os intervalos de consulta são de referência. O bot pode aproveitar respostas recentes, reduzir leituras ociosas e esperar após erros. As missões em segundo plano mantêm 10 minutos e respeitam o reset informado pelo jogo. Ao trocar de modo, a proteção volta ao padrão da tabela. Você pode ajustá-la separadamente.
+
+Quando o navegador permite, a extensão protege somente a executora contra descarte automático. Ao pausar ou transferir o controle, ela desfaz apenas a proteção que aplicou. Isso pode aumentar o uso de memória. Nenhum modo impede a suspensão do computador. A beta.8 não solicita novas permissões.
+
+A Visão geral mostra o último diagnóstico. O painel de energia guarda até 100 mudanças de estado e 1.440 verificações das últimas 24 horas. O percentual representa a fração de verificações agendadas em que a executora respondeu em condição operacional, inclusive ociosa. Leituras manuais e períodos sem medições não entram no percentual. Atrasos locais repetidos sugerem limitação de temporizadores. Eles não comprovam a causa nem o progresso do personagem.
+
 ## Execução em várias abas
 
 Com o bot ligado, uma aba autenticada por perfil e origem do jogo assume as automações. As demais ficam em observação. Em **Debug → Integridade das automações**, confira a aba principal ou clique em **Assumir controle**. A transferência interrompe a sessão de duelos anterior. Se a aba fechar, outra elegível pode assumir. Sem suporte a Web Locks o bot mantém a execução bloqueada.
