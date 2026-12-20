@@ -34,6 +34,12 @@ O ouro por hora usa a variação líquida entre leituras próximas do mesmo pers
 
 Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho da Biblioteca. Para proteger itens, ative o pergaminho e escolha pelo menos uma raridade de destino e um tipo de item. A forja de auras é independente.
 
+## Navegação
+
+Clique na estrela ao lado de uma seção para movê-la para **Favoritos**. Clique de novo para devolvê-la à categoria original. **Recolher menu** mantém os favoritos acessíveis e amplia a área de conteúdo. Use **Abrir menu** para recuperar a busca e as categorias.
+
+**Compacto** reduz os espaçamentos sem mudar a escala. O botão **↑ Topo** aparece ao rolar a página. Essas preferências de navegação são locais, compartilhadas entre as abas de configurações e independentes dos perfis e backups.
+
 ## Salvamento
 
 O indicador abaixo de **Rift Auto** acompanha as gravações iniciadas nesta página. Aguarde **Alterações salvas** antes de fechar. O indicador descreve o último lote de gravações. Rascunhos de perfis continuam exigindo confirmação pelo botão correspondente.

@@ -1,3 +1,4 @@
+import { setupLayout } from "./modules/layout.js";
 /** @fileoverview Navegação persistente, versão e confirmação da atualização. */
 (() => {
   const api = globalThis.browser || chrome;
@@ -29,7 +30,7 @@
       if (link.hash === "#" + active.id) {
         link.setAttribute("aria-current", "page");
         const nav = link.closest("nav");
-        if (nav.scrollHeight > nav.clientHeight) {
+        if (link.getClientRects().length && nav.scrollHeight > nav.clientHeight) {
           const edge = link.getBoundingClientRect(),
             top = el("settingFinder").getBoundingClientRect().bottom;
           if (edge.top < top || edge.bottom > nav.getBoundingClientRect().bottom)
@@ -85,6 +86,7 @@
       banner.hidden = true;
     };
   }
+  setupLayout(document, window);
   restore();
   if (!sections.some((s) => "#" + s.id === canonical(location.hash)) && sections[0]?.id === "visao")
     location.replace("#visao");

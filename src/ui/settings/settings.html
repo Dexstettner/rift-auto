@@ -31,6 +31,13 @@
     </header>
     <div class="layout">
       <nav aria-label="Configurações">
+        <div class="navTools">
+          <button id="menuToggle" type="button" aria-expanded="true" aria-controls="menuGroups settingFinder">
+            Recolher menu
+          </button>
+          <label><input id="compactMode" type="checkbox" /> Compacto</label>
+        </div>
+        <small id="layoutNotice" role="status" hidden></small>
         <div id="settingFinder" role="search">
           <input
             type="search"
@@ -42,28 +49,35 @@
           />
           <div id="settingResults" hidden></div>
         </div>
-        <div class="navGroup" role="group" aria-label="Início">
-          <span aria-hidden="true">Início</span><a href="#visao">Visão geral</a>
+        <div class="navGroup" role="group" id="navFavorites" aria-label="Favoritos" hidden>
+          <span aria-hidden="true">Favoritos</span>
         </div>
-        <div class="navGroup" role="group" aria-label="Personagem">
-          <span aria-hidden="true">Personagem</span><a href="#atributos">Atributos</a
-          ><a href="#duelos">Duelos</a>
-        </div>
-        <div class="navGroup" role="group" aria-label="Equipamentos">
-          <span aria-hidden="true">Equipamentos</span><a href="#aprimoramento">Aprimoramento</a
-          ><a href="#forja">Forja</a><a href="#gemas">Gemas</a><a href="#inventario">Inventário e alquimia</a>
-        </div>
-        <div class="navGroup" role="group" aria-label="Estratégia e dados">
-          <span aria-hidden="true">Estratégia e dados</span><a href="#estrategias">Orçamento e estratégias</a
-          ><a href="#monitor">Monitor e finanças</a><a href="#estatisticas">Estatísticas</a>
-        </div>
-        <div class="navGroup" role="group" aria-label="Sistema">
-          <span aria-hidden="true">Sistema</span><a href="#energia">Execução e energia</a
-          ><a href="#perfis">Perfis e backup</a
-          ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
-        </div>
-        <div class="navGroup" role="group" aria-label="Ferramentas">
-          <span aria-hidden="true">Ferramentas</span><a href="#debug">Debug e diagnóstico</a>
+        <div id="menuGroups">
+          <div class="navGroup" role="group" aria-label="Início">
+            <span aria-hidden="true">Início</span><a href="#visao">Visão geral</a>
+          </div>
+          <div class="navGroup" role="group" aria-label="Personagem">
+            <span aria-hidden="true">Personagem</span><a href="#atributos">Atributos</a
+            ><a href="#duelos">Duelos</a>
+          </div>
+          <div class="navGroup" role="group" aria-label="Equipamentos">
+            <span aria-hidden="true">Equipamentos</span><a href="#aprimoramento">Aprimoramento</a
+            ><a href="#forja">Forja</a><a href="#gemas">Gemas</a
+            ><a href="#inventario">Inventário e alquimia</a>
+          </div>
+          <div class="navGroup" role="group" aria-label="Estratégia e dados">
+            <span aria-hidden="true">Estratégia e dados</span
+            ><a href="#estrategias">Orçamento e estratégias</a><a href="#monitor">Monitor e finanças</a
+            ><a href="#estatisticas">Estatísticas</a>
+          </div>
+          <div class="navGroup" role="group" aria-label="Sistema">
+            <span aria-hidden="true">Sistema</span><a href="#energia">Execução e energia</a
+            ><a href="#perfis">Perfis e backup</a
+            ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
+          </div>
+          <div class="navGroup" role="group" aria-label="Ferramentas">
+            <span aria-hidden="true">Ferramentas</span><a href="#debug">Debug e diagnóstico</a>
+          </div>
         </div>
       </nav>
       <main>
@@ -3062,6 +3076,7 @@
         </section>
       </main>
     </div>
+    <button type="button" id="backToTop" hidden aria-label="Voltar ao topo">↑ Topo</button>
     <script src="constants.js"></script>
     <script src="helpers-core.js"></script>
     <script src="storage.js"></script>

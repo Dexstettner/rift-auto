@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.11
+
+Onda 3 · Navegação e controles de energia
+
+- Recolha o menu, marque seções favoritas e reduza espaçamentos com o modo compacto. O painel lembra as escolhas neste navegador.
+- Volte ao topo com o botão que aparece durante a rolagem. A transição respeita a preferência por movimento reduzido.
+- Os botões de ativação, encerramento e revogação em Execução e energia seguem o estilo do painel e a altura do seletor de duração.
+- O pacote mantém as permissões da beta.10.
+
 # Rift Auto 5.2.0-beta.10
 
 Onda 3 · Formulários e salvamento

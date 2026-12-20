@@ -1112,13 +1112,19 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Exibir o resultado das gravações da página no cabeçalho, incluindo falhas concorrentes, conflitos e bloqueios.
 - [ ] Conferir o painel em Firefox e Opera GX com os perfis de uso diário.
 
-**Próxima etapa** · Beta.11 com navegação recolhível, favoritos, modo compacto e acesso ao topo.
+#### 5.2.0-beta.11 · Navegação e controles de energia
+
+- [x] Recolher categorias mantendo favoritos acessíveis, sincronizar preferências locais e oferecer modo compacto.
+- [x] Voltar ao topo respeitando a preferência de movimento reduzido.
+- [x] Padronizar os três botões da proteção de energia.
+
+**Próxima etapa** · Beta.12 com atalhos de teclado e abertura das seções recolhidas nos resultados de busca.
 
 #### Experiência do usuário
 
 - [x] Completar variáveis de design e componentes de formulário.
 - [x] Adicionar indicador global de salvamento.
-- [ ] Menu recolhível, favoritos, modo compacto e acesso ao topo.
+- [x] Menu recolhível, favoritos, modo compacto e acesso ao topo.
 - [ ] Implementar atalhos respeitando campos editáveis e comandos nativos.
 - [ ] Abrir seções recolhidas ao selecionar resultados de busca.
 - [ ] Padronizar carregamento, estados vazios e erros.
