@@ -72,3 +72,32 @@ test("CSV inclui colunas opcionais, escapa aspas e neutraliza fórmulas", () => 
   const csv = M.csv([{ a: '=1+"2"' }, { b: -4 }]);
   assert.equal(csv, '\ufeff"a";"b"\r\n"\'=1+""2""";""\r\n"";"-4"');
 });
+
+test("relatório isola HTTP, roletas e intervalos observados de sessões antigas", () => {
+  const [r, legacy] = M.sessions(
+    [
+      { start: 1, end: 50 },
+      {
+        start: 60,
+        health: { operational: 60000, recovering: 30000, unavailable: 10000, checks: 4, recoveries: 1 }
+      }
+    ],
+    [
+      row({ op: "FORGE" }),
+      row({ lost: true }),
+      row({ lost: true, kept: true }),
+      row({ status: 500 }),
+      row({ status: 0 }),
+      row({ source: "game" })
+    ],
+    200060
+  );
+  assert.deepEqual(
+    [r.operational, r.recovering, r.unavailable, r.unknown, r.coverage, r.availability],
+    [60, 30, 10, 100, 50, 60]
+  );
+  assert.deepEqual([r.forges, r.highForges, r.rolls, r.losses, r.errors, r.httpErrors], [1, 2, 2, 1, 2, 1]);
+  assert.equal(legacy.availability, null);
+  assert.equal(legacy.operational, null);
+  assert.match(M.csv([r]), /highForges/);
+});

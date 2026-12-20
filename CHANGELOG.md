@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.15
+
+Onda 3 · Relatórios de sessão e saúde
+
+- Seletor de sessão na Visão geral, com indicadores de disponibilidade, cobertura e resultados.
+- Tempos estimados entre alarmes. Lacunas ficam separadas do tempo indisponível.
+- CSV e JSON incluem as novas colunas de saúde, forjas, perdas e erros HTTP.
+- Sem novas permissões ou chamadas ao jogo.
+
 # Rift Auto 5.2.0-beta.14
 
 Onda 3 · Acessibilidade do painel e do popup

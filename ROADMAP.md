@@ -1138,7 +1138,13 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Oferecer navegação horizontal nos gráficos, preservando a posição durante atualizações.
 - [ ] Validar com leitor de tela e em Firefox e Opera GX. A verificação automatizada cobre apenas os estados exercitados.
 
-**Próxima etapa** · Beta.15 com relatórios de sessão e indicadores de saúde.
+#### 5.2.0-beta.15 · Relatórios de sessão e saúde
+
+- [x] Consultar a execução atual e anteriores, com tempos estimados, cobertura, tentativas de recuperação e atraso máximo observado.
+- [x] Exportar as métricas e separar forjas comuns, superiores, perdas efetivas e erros HTTP.
+- [ ] Conferir em sessão real prolongada os intervalos de suspensão, a troca de ritmo e o encerramento em cada navegador.
+
+**Próxima etapa** · Beta.16 com contratos tipados e cobertura mensurável.
 
 #### Experiência do usuário
 
@@ -1149,7 +1155,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Abrir seções recolhidas ao selecionar resultados de busca.
 - [x] Padronizar carregamento, estados vazios e erros.
 - [x] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
-- [ ] Entregar relatórios de sessão e indicadores de saúde.
+- [x] Entregar relatórios de sessão e indicadores de saúde.
 
 #### Engenharia e manutenção
 

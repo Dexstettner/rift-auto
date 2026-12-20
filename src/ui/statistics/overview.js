@@ -32,6 +32,19 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       {
         start: "Início",
         seconds: "Duração",
+        coverage: "Cobertura %",
+        availability: "Disponibilidade %",
+        operational: "Operacional",
+        recovering: "Recuperação",
+        unavailable: "Indisponível",
+        unknown: "Sem dados",
+        checks: "Leituras",
+        recoveries: "Recuperações",
+        maxDelay: "Atraso máx. (ms)",
+        forges: "Forjas comuns",
+        highForges: "Forjas superiores",
+        losses: "Perdas na roleta",
+        httpErrors: "Erros HTTP",
         net: "Ouro líquido",
         perHour: "Ouro/h",
         consumed: "Peças usadas",
@@ -106,7 +119,7 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
     if (k === "end") return v ? time(v) + (r.interrupted ? " *" : "") : "Em curso";
     if (v == null || v === "") return "—";
     if (k === "at" || k === "start") return time(v);
-    if (k === "seconds") return duration(v);
+    if (["seconds", "operational", "recovering", "unavailable", "unknown"].includes(k)) return duration(v);
     if (k === "op") return M.label(v);
     if (k === "tier") return window.RiftStreamConstants.RARITY_LABELS[v];
     if (k === "slot") return window.RiftProfiles.slots[v];
@@ -134,6 +147,47 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       luck: () => M.luck(events),
       duels: () => events.filter((e) => e.op === "DUEL_FIGHT")
     })[kind()]();
+  /** @param {object[]} data Sessões da mais recente à mais antiga. */
+  function summary(data) {
+    const pick = el("sessionPick"),
+      grid = el("sessionMetrics");
+    el("sessionSummary").hidden = !data.length;
+    if (!data.length) return;
+    const selected = pick.value;
+    if (
+      pick.options.length !== data.length + 1 ||
+      data.some((r, i) => pick.options[i + 1]?.value !== String(r.start))
+    ) {
+      pick.replaceChildren(
+        node("option", "Mais recente"),
+        ...data.map((r) => {
+          const opt = node("option", time(r.start));
+          opt.value = String(r.start);
+          return opt;
+        })
+      );
+      pick.options[0].value = "";
+      pick.value = data.some((r) => String(r.start) === selected) ? selected : "";
+    }
+    const r = data.find((row) => String(row.start) === pick.value) ?? data[0];
+    const value = (k) => format(k, r);
+    const percent = (k) => (r[k] == null ? "—" : value(k) + "%");
+    grid.replaceChildren();
+    const metric = (title, main, detail) => {
+      const card = node("article", "");
+      card.append(node("small", title), node("strong", main), node("small", detail));
+      grid.append(card);
+    };
+    metric("Duração", value("seconds"), value("start") + " · " + value("end"));
+    metric("Disponibilidade", percent("availability"), "Operacional · " + value("operational"));
+    metric("Cobertura", percent("coverage"), "Sem dados · " + value("unknown"));
+    metric("Em recuperação", value("recovering"), "Indisponível · " + value("unavailable"));
+    metric("Ouro líquido", value("net"), "Por hora · " + value("perHour"));
+    metric("Chamadas", value("calls"), "Erros · " + value("errors") + " · HTTP " + value("httpErrors"));
+    metric("Forjas comuns", value("forges"), "Superiores · " + value("highForges"));
+    metric("Perdas na roleta", value("losses"), "Roletas · " + value("rolls"));
+  }
+  el("sessionPick").onchange = () => summary(rows());
   /** Monta apenas a página exibida. */
   function render() {
     const data = rows(),
@@ -141,6 +195,7 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       total = Math.max(1, Math.ceil(data.length / size));
     page = Math.max(0, Math.min(page, total - 1));
     el("reportHint").textContent = hint;
+    summary(kind() === "sessions" ? data : []);
     const grid = el("reportGrid"),
       table = document.createElement("table"),
       head = table.createTHead().insertRow(),
@@ -326,6 +381,7 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
       await live();
     } catch {
       if (rev !== revision) return;
+      el("sessionSummary").hidden = true;
       el("liveGrid").replaceChildren();
       el("liveRules").replaceChildren();
       el("liveAlerts").replaceChildren();
@@ -357,7 +413,10 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
     if (
       location.hash === "#visao" &&
       !document.hidden &&
-      ((area === "local" && changes.masterEnabled) || (area === "session" && changes.riftStartedAt))
+      ((area === "local" &&
+        (changes.masterEnabled ||
+          changes.riftSessions?.newValue?.at(-1)?.end !== changes.riftSessions?.oldValue?.at(-1)?.end)) ||
+        (area === "session" && changes.riftStartedAt))
     )
       void refresh();
   });

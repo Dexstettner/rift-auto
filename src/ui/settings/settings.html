@@ -169,6 +169,16 @@
               <button id="saveCsv">CSV</button><button id="saveJson">JSON</button>
             </div>
             <p id="reportHint"></p>
+            <div id="sessionSummary" hidden>
+              <label for="sessionPick">Detalhes da sessão</label>
+              <select id="sessionPick"></select>
+              <div id="sessionMetrics"></div>
+              <small
+                >Disponibilidade considera apenas o período observado e inclui espera normal. Cobertura indica
+                a parcela da duração com leituras consecutivas. Intervalos longos e períodos sem leituras
+                ficam sem dados. Recuperações contam tentativas observadas.</small
+              >
+            </div>
             <div id="reportGrid" tabindex="0" role="region" aria-label="Resultados"></div>
             <div class="reportActions">
               <span id="reportCount" role="status"></span><button id="reportBack">Anterior</button

@@ -28,8 +28,43 @@
       runs.push({ start, last: at, net: 0, samples: 0 });
     await api.storage.local.set({ riftSessions: runs.slice(-200) });
   }
+  /**
+   * Acumula intervalos entre alarmes consecutivos, inclusive após reinício do worker.
+   * @param {object} state Leitura de saúde gravada pelo monitor.
+   */
+  async function observe(state) {
+    const { riftSessions = [] } = await api.storage.local.get("riftSessions");
+    const run = riftSessions.at(-1);
+    if (!run || run.end || !Number.isFinite(state.at) || state.at < run.start) return;
+    const h = (run.health ??= { operational: 0, recovering: 0, unavailable: 0, checks: 0, recoveries: 0 });
+    if (state.at <= (h.at ?? 0)) return;
+    const recovery = state.lastRecovery;
+    const fresh = recovery >= run.start && recovery <= state.at && recovery > (h.lastRecovery ?? 0);
+    if (fresh) {
+      h.lastRecovery = recovery;
+      h.recoveries++;
+    }
+    const period = state.periodMs;
+    if ([60000, 120000, 300000].includes(period)) {
+      const elapsed = state.at - h.at;
+      if (period === h.period && elapsed <= period * 1.5) h[h.bucket] += elapsed;
+      h.bucket = state.ok
+        ? "operational"
+        : ["Recuperando leitura", "Reconciliando operação"].includes(state.status)
+          ? "recovering"
+          : "unavailable";
+      h.period = period;
+      h.at = state.at;
+      h.checks++;
+      if (Number.isFinite(state.delay)) h.maxDelay = Math.max(h.maxDelay ?? 0, state.delay);
+    } else if (!fresh) return;
+    run.last = Math.max(run.last, state.at);
+    await api.storage.local.set({ riftSessions });
+  }
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
+    const health = changes.riftFarmHealth?.newValue;
+    if (health?.periodMs || health?.lastRecovery) enqueue(() => observe(health));
     const balance = changes.riftLedger?.newValue?.last,
       old = changes.riftLedger?.oldValue?.last;
     if (balance && (balance.at !== old?.at || balance.gold !== old?.gold || balance.owner !== old?.owner))
@@ -37,11 +72,17 @@
         const { riftSessions = [] } = await api.storage.local.get("riftSessions");
         const run = riftSessions.at(-1);
         if (!run || run.end || balance.at < run.start) return;
-        if (old?.owner === balance.owner && old.at >= run.start && balance.at - old.at < 300000) {
+        if (
+          old &&
+          old.owner === balance.owner &&
+          balance.at >= old.at &&
+          old.at >= run.start &&
+          balance.at - old.at < 300000
+        ) {
           run.net += balance.gold - old.gold;
           run.samples++;
         }
-        run.last = balance.at;
+        run.last = Math.max(run.last, balance.at);
         await api.storage.local.set({ riftSessions });
       });
     if (!changes.masterEnabled) return;

@@ -110,6 +110,7 @@ export function farmHealth(api, onOwner) {
     }
     const now = Date.now();
     const state = classify(results, latest.riftPendingWrite, now);
+    state.periodMs = scheduled ? mode.minutes * 60000 : 0;
     await onOwner?.(state.tab);
     try {
       state.protection = await protectTab(api, mode.protect ? state.tab : null);

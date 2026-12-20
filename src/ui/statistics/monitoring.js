@@ -83,8 +83,26 @@
       .map((r) => {
         const end = r.end ?? now,
           seconds = Math.max(0, Math.floor((end - r.start) / 1000));
+        const h = r.health;
+        const covered = h ? h.operational + h.recovering + h.unavailable : 0;
+        const operational = covered ? Math.floor(h.operational / 1000) : null;
+        const recovering = covered ? Math.floor(h.recovering / 1000) : null;
+        const measured = Math.floor(covered / 1000);
         const totals = {
           start: r.start,
+          operational,
+          recovering,
+          unavailable: covered ? measured - operational - recovering : null,
+          unknown: Math.max(0, seconds - measured),
+          coverage: end > r.start ? round((100 * covered) / (end - r.start)) : null,
+          availability: covered ? round((100 * h.operational) / covered) : null,
+          checks: h?.checks ?? null,
+          recoveries: h?.recoveries ?? null,
+          maxDelay: h?.maxDelay ?? null,
+          forges: 0,
+          highForges: 0,
+          losses: 0,
+          httpErrors: 0,
           end: r.end ?? null,
           interrupted: !!r.interrupted,
           seconds,
@@ -106,10 +124,16 @@
           totals.calls++;
           if (e.result === "error") {
             totals.errors++;
+            if (e.status >= 400 && e.status < 600) totals.httpErrors++;
             continue;
           }
           for (const k of ["consumed", "created", "gems"]) totals[k] += e[k] ?? 0;
-          if (H.rolls(e.op)) totals.rolls++;
+          if (H.rolls(e.op)) {
+            totals.rolls++;
+            if (e.result === "loss") totals.losses++;
+          }
+          if (e.op === "FORGE") totals.forges++;
+          if (e.op === "HIGH_FORGE") totals.highForges++;
           if (e.op === "MISSIONS_CLAIM") totals.missions++;
           if (e.op === "DUEL_FIGHT") totals.duels++;
         }

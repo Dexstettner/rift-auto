@@ -442,3 +442,41 @@ test("menu cobre cada seção e os controles preservam IDs únicos nas novas pá
   }
   assert.doesNotMatch(sections.get("visao"), /diagnosis|Diagnóstico/);
 });
+
+test("saúde preserva lacunas, ignora consultas manuais e separa recuperações", async () => {
+  const f = fixture();
+  f.local.masterEnabled = true;
+  run(f.env, "updates", "session");
+  await flush();
+  const sample = (t, periodMs = 60000, status = "Normal") =>
+    f.changed(
+      {
+        riftFarmHealth: {
+          newValue: {
+            at: f.now + t,
+            periodMs,
+            status,
+            ok: status === "Normal",
+            lastRecovery: f.now + 500,
+            delay: t
+          }
+        }
+      },
+      "local"
+    );
+  sample(1000);
+  sample(5000, 0);
+  sample(61000, 60000, "Recuperando leitura");
+  sample(61000);
+  sample(121000, 60000, "Sem conexão");
+  sample(181000);
+  sample(400000);
+  sample(460000, 120000);
+  sample(430000);
+  await flush();
+  const h = f.local.riftSessions[0].health;
+  assert.deepEqual(
+    [h.operational, h.recovering, h.unavailable, h.checks, h.recoveries, h.maxDelay],
+    [60000, 60000, 60000, 6, 1, 460000]
+  );
+});
