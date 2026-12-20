@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
+    <button id="skipToPanel" type="button">Ir para a seção atual</button>
     <header>
       <div class="brandBlock">
         <div class="brand">
@@ -27,7 +28,7 @@
         <button type="button" id="gameRefresh">Atualizar</button>
         <small role="status" id="gameNotice" hidden></small>
       </div>
-      <button type="button" id="power" class="header-badge" aria-label="Bot" disabled></button>
+      <button type="button" id="power" class="header-badge" disabled>Bot</button>
     </header>
     <div class="layout">
       <nav aria-label="Configurações">
@@ -133,7 +134,15 @@
               </span>
               <span class="scale-value" id="settingsScaleValue">100%</span>
             </div>
-            <input type="range" id="settingsScaleRange" min="90" max="130" step="5" value="100" />
+            <input
+              type="range"
+              id="settingsScaleRange"
+              aria-describedby="tip-setting-1"
+              min="90"
+              max="130"
+              step="5"
+              value="100"
+            />
           </div>
 
           <div class="card">
@@ -381,12 +390,12 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoEnhanceToggle" />
+              <input type="checkbox" id="autoEnhanceToggle" aria-describedby="tip-setting-2" />
             </div>
 
             <div class="sub-block">
               <div class="sub-label-row">
-                <span class="sub-label">Equipamentos (Round Robin • mesmo slot)</span>
+                <span id="groupTitle3" class="sub-label">Equipamentos (Round Robin • mesmo slot)</span>
                 <span class="explain"
                   ><button
                     type="button"
@@ -400,7 +409,12 @@
                   ></span
                 >
               </div>
-              <div class="options-grid">
+              <div
+                role="group"
+                aria-labelledby="groupTitle3"
+                aria-describedby="tip-setting-3"
+                class="options-grid"
+              >
                 <label class="check-pill">
                   <span>Arma</span>
                   <input type="checkbox" data-slot="weapon" />
@@ -438,7 +452,7 @@
                   ></span
                 >
               </div>
-              <select id="maxDonorRaritySelect">
+              <select id="maxDonorRaritySelect" aria-describedby="tip-setting-4">
                 <option value="0">Comum</option>
                 <option value="1">Incomum</option>
                 <option value="2">Raro</option>
@@ -472,12 +486,12 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoStatToggle" />
+              <input type="checkbox" id="autoStatToggle" aria-describedby="tip-setting-5" />
             </div>
 
             <div class="sub-block">
               <div class="sub-label-row">
-                <span class="sub-label">Atributos (Round Robin)</span>
+                <span id="groupTitle6" class="sub-label">Atributos (Round Robin)</span>
                 <span class="explain"
                   ><button
                     type="button"
@@ -491,7 +505,12 @@
                   ></span
                 >
               </div>
-              <div class="options-grid">
+              <div
+                role="group"
+                aria-labelledby="groupTitle6"
+                aria-describedby="tip-setting-6"
+                class="options-grid"
+              >
                 <label class="check-pill">
                   <span>STR (Força)</span>
                   <input type="checkbox" data-stat="str" />
@@ -546,7 +565,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoFuseToggle" />
+              <input type="checkbox" id="autoFuseToggle" aria-describedby="tip-setting-7" />
             </div>
 
             <div class="field-group compact-group">
@@ -566,7 +585,7 @@
                   ></span
                 >
               </div>
-              <select id="maxFuseRaritySelect">
+              <select id="maxFuseRaritySelect" aria-describedby="tip-setting-8">
                 <option value="0">Pausar todas as fusões de itens</option>
                 <option value="1">Incomum</option>
                 <option value="2">Raro</option>
@@ -584,7 +603,7 @@
             </p>
             <div class="sub-block">
               <div class="sub-label-row">
-                <span class="sub-label">Equipamentos para forja</span>
+                <span id="groupTitle9" class="sub-label">Equipamentos para forja</span>
                 <span class="explain"
                   ><button
                     type="button"
@@ -598,7 +617,12 @@
                   ></span
                 >
               </div>
-              <div class="options-grid">
+              <div
+                role="group"
+                aria-labelledby="groupTitle9"
+                aria-describedby="tip-setting-9"
+                class="options-grid"
+              >
                 <label class="check-pill"
                   ><span>Arma</span><input type="checkbox" data-fuse-slot="weapon"
                 /></label>
@@ -632,7 +656,7 @@
                     ></span
                   >
                 </span>
-                <input type="checkbox" id="useLuckScrollToggle" />
+                <input type="checkbox" id="useLuckScrollToggle" aria-describedby="tip-setting-10" />
               </div>
 
               <div class="field-group compact-group">
@@ -651,7 +675,7 @@
                     ></span
                   >
                 </div>
-                <select id="minScrollRaritySelect">
+                <select id="minScrollRaritySelect" aria-describedby="tip-setting-11">
                   <option value="3" selected>Épico / Evento (3/5)</option>
                   <option value="4">Lendário (4)</option>
                   <option value="6">Imortal (6)</option>
@@ -679,12 +703,21 @@
                     ></span
                   >
                 </span>
-                <input type="checkbox" id="allowAnyScrollEverywhereToggle" />
+                <input
+                  type="checkbox"
+                  id="allowAnyScrollEverywhereToggle"
+                  aria-describedby="tip-setting-12"
+                />
               </div>
 
-              <div class="field-group compact-group">
+              <div
+                role="group"
+                aria-labelledby="groupTitle13"
+                aria-describedby="tip-setting-13"
+                class="field-group compact-group"
+              >
                 <div class="field-label-row">
-                  <span class="field-label">Mapeamento por tier elegível (itens)</span>
+                  <span id="groupTitle13" class="field-label">Mapeamento por tier elegível (itens)</span>
                   <span class="explain"
                     ><button
                       type="button"
@@ -748,7 +781,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoGemToggle" />
+              <input type="checkbox" id="autoGemToggle" aria-describedby="tip-setting-14" />
             </div>
           </div>
 
@@ -769,7 +802,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoSupremeGemToggle" />
+              <input type="checkbox" id="autoSupremeGemToggle" aria-describedby="tip-setting-15" />
             </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
@@ -781,7 +814,7 @@
                 <select id="gemScrollMapSupreme" data-gem-scroll-stage="supreme"></select>
               </div>
               <div class="sub-label-row group-spacing">
-                <span class="sub-label">Pedras (Round Robin)</span>
+                <span id="groupTitle16" class="sub-label">Pedras (Round Robin)</span>
                 <span class="explain"
                   ><button
                     type="button"
@@ -795,7 +828,12 @@
                   ></span
                 >
               </div>
-              <div class="options-grid">
+              <div
+                role="group"
+                aria-labelledby="groupTitle16"
+                aria-describedby="tip-setting-16"
+                class="options-grid"
+              >
                 <label class="check-pill"
                   ><span>Topázio</span><input type="checkbox" data-gem="topaz" data-gem-stage="supreme"
                 /></label>
@@ -833,7 +871,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoPrismaticGemToggle" />
+              <input type="checkbox" id="autoPrismaticGemToggle" aria-describedby="tip-setting-17" />
             </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
@@ -845,7 +883,7 @@
                 <select id="gemScrollMapPrismatic" data-gem-scroll-stage="prismatic"></select>
               </div>
               <div class="sub-label-row group-spacing">
-                <span class="sub-label">Pedras (Round Robin)</span>
+                <span id="groupTitle18" class="sub-label">Pedras (Round Robin)</span>
                 <span class="explain"
                   ><button
                     type="button"
@@ -859,7 +897,12 @@
                   ></span
                 >
               </div>
-              <div class="options-grid">
+              <div
+                role="group"
+                aria-labelledby="groupTitle18"
+                aria-describedby="tip-setting-18"
+                class="options-grid"
+              >
                 <label class="check-pill"
                   ><span>Topázio</span><input type="checkbox" data-gem="topaz" data-gem-stage="prismatic"
                 /></label>
@@ -2631,7 +2674,12 @@
               Lacunas acima de cinco minutos e mudanças de personagem iniciam outra referência.
             </p>
             <div id="cashTotals" class="cash"></div>
-            <div id="cashChart"></div>
+            <div
+              id="cashChart"
+              role="group"
+              aria-label="Fluxo de ouro por hora"
+              aria-describedby="graphKeys"
+            ></div>
             <details class="cash-details">
               <summary>Detalhamento por hora</summary>
               <div id="cashTable"></div>
@@ -2766,7 +2814,12 @@
             <p id="emptyChart">Aguardando chamadas do bot.</p>
             <div class="plot">
               <div id="grid" aria-hidden="true"></div>
-              <div id="timeline"></div>
+              <div
+                id="timeline"
+                role="group"
+                aria-labelledby="volumeTitle"
+                aria-describedby="graphKeys"
+              ></div>
             </div>
             <div class="axis" id="timeAxis"></div>
             <h3>Resultados por operação</h3>
@@ -2929,7 +2982,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="debugToggle" />
+              <input type="checkbox" id="debugToggle" aria-describedby="tip-setting-19" />
             </div>
           </div>
           <div class="card">
@@ -3093,6 +3146,10 @@
         <dd>Buscar configurações</dd>
         <dt>↑ e ↓</dt>
         <dd>Percorrer resultados</dd>
+        <dt>← e →</dt>
+        <dd>Percorrer intervalos nos gráficos de chamadas e ouro</dd>
+        <dt>Home e End</dt>
+        <dd>Primeiro e último intervalo do gráfico</dd>
         <dt>Enter</dt>
         <dd>Abrir o resultado</dd>
         <dt>Alt + Shift + 1</dt>
@@ -3116,6 +3173,10 @@
       >
       <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
     </dialog>
+    <span id="graphKeys" hidden
+      >Use as setas esquerda e direita para percorrer os intervalos. Home e End vão ao primeiro e ao
+      último.</span
+    >
     <span id="undoNotice" role="status"></span>
     <button type="button" id="backToTop" hidden aria-label="Voltar ao topo">↑ Topo</button>
     <script src="constants.js"></script>

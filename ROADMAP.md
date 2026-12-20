@@ -1131,7 +1131,14 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Aguardar consultas de estatísticas e leituras enfileiradas de inventário.
 - [x] Cobrir troca de aba, falha de confirmação e respostas de filtros superados em testes.
 
-**Próxima etapa** · Beta.14 com foco, contraste, navegação por teclado e acessibilidade da ajuda.
+#### 5.2.0-beta.14 · Acessibilidade
+
+- [x] Ajustar contraste, foco de teclado e nomes acessíveis no painel e no popup.
+- [x] Vincular ajuda às opções e permitir leitura por teclado e ponteiro.
+- [x] Oferecer navegação horizontal nos gráficos, preservando a posição durante atualizações.
+- [ ] Validar com leitor de tela e em Firefox e Opera GX. A verificação automatizada cobre apenas os estados exercitados.
+
+**Próxima etapa** · Beta.15 com relatórios de sessão e indicadores de saúde.
 
 #### Experiência do usuário
 
@@ -1141,7 +1148,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Implementar atalhos respeitando campos editáveis e comandos nativos.
 - [x] Abrir seções recolhidas ao selecionar resultados de busca.
 - [x] Padronizar carregamento, estados vazios e erros.
-- [ ] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
+- [x] Melhorar foco, contraste, teclado e acessibilidade da ajuda.
 - [ ] Entregar relatórios de sessão e indicadores de saúde.
 
 #### Engenharia e manutenção

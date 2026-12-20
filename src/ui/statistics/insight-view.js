@@ -1,3 +1,4 @@
+import { chartFocus } from "../modules/chart-focus.js";
 /** @fileoverview Gráficos de volume, taxas por operação e detalhes da amostra. */
 (() => {
   const el = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@
     track.title = caption;
     track.setAttribute("aria-label", caption);
     track.setAttribute("role", "img");
-    if (vertical && total(c)) track.tabIndex = 0;
+
     for (const k of keys) {
       if (!c[k]) continue;
       const part = node("span", "", k);
@@ -68,8 +69,11 @@
     const tick = base * [1, 2, 5, 10].find((n) => n * base * 4 >= peak);
     const max = tick * 4;
     el("volumeTitle").textContent = "Chamadas a cada " + unit;
-    el("peak").textContent =
-      "Pico de " + format(peak) + " chamadas por intervalo · Passe o mouse nas barras para ver os totais.";
+    const hint =
+      "Pico de " +
+      format(peak) +
+      " chamadas por intervalo · Use ← e → ou passe o mouse nas barras para ver os totais.";
+    el("peak").textContent = hint;
     el("emptyChart").hidden = data.total > 0;
     el("grid").replaceChildren(
       ...Array.from({ length: 5 }, (_, i) => {
@@ -87,17 +91,30 @@
       ),
       node("span", "Agora")
     );
-    el("timeline").replaceChildren(
-      ...data.buckets.map((c, i) => {
-        const start = now - (data.buckets.length - i) * step;
-        return bar(
-          c,
-          max,
-          date(start) + " – " + date(start + step) + " · " + description(c, c.roll === true),
-          true
-        );
-      })
-    );
+    const root = el("timeline");
+    const items = data.buckets.map((c, i) => {
+      const start = now - (data.buckets.length - i) * step;
+      return bar(
+        c,
+        max,
+        date(start) + " – " + date(start + step) + " · " + description(c, c.roll === true),
+        true
+      );
+    });
+    const show = (item) => {
+      el("peak").textContent = item.title;
+    };
+    for (const item of items) {
+      item.onmouseenter = () => show(item);
+      item.onmouseleave = () => {
+        const active = root.ownerDocument?.activeElement;
+        el("peak").textContent = items.includes(active) ? active.title : hint;
+      };
+      item.onblur = () => {
+        el("peak").textContent = hint;
+      };
+    }
+    chartFocus(root, items, items.length - 1, () => root.replaceChildren(...items), show);
   }
   /**
    * @param {object} c Contagens da Forja Superior. Erros sem resultado ficam fora da taxa.

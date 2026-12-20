@@ -46,7 +46,10 @@
     const factor = clamped / 100;
     document.documentElement.style.setProperty("--settings-scale", String(factor));
 
-    if (settingsScaleRange) settingsScaleRange.value = String(clamped);
+    if (settingsScaleRange) {
+      settingsScaleRange.value = String(clamped);
+      settingsScaleRange.setAttribute?.("aria-valuetext", clamped + "%");
+    }
     if (settingsScaleValue) settingsScaleValue.textContent = `${clamped}%`;
   }
 

@@ -1,3 +1,13 @@
+# Rift Auto 5.2.0-beta.14
+
+Onda 3 · Acessibilidade do painel e do popup
+
+- Foco de teclado mais visível, acesso direto ao conteúdo e maior contraste no indicador de escala.
+- Ajuda vinculada aos campos e grupos. É possível mover o ponteiro do ícone para a descrição e percorrer textos longos pelo teclado.
+- Os gráficos de chamadas e ouro usam uma parada de Tab por gráfico. As setas horizontais mudam o intervalo selecionado.
+- Os controles do bot no painel e no popup anunciam o texto visível. O popup ganhou título e região principal.
+- Nenhuma mudança nas permissões da beta.13.
+
 # Rift Auto 5.2.0-beta.13
 
 Onda 3 · Feedback das operações

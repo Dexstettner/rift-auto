@@ -11,7 +11,7 @@
   --radius-sm: 8px;
   --control-padding: 8px 12px;
   --control-bg: #101721;
-  --control-border: #516a8f;
+  --control-border: #647fa5;
   --focus-ring: #94c2ff;
   --success-text: #74e9bf;
   --error-text: #ff9da4;
@@ -203,7 +203,7 @@ main
     400 14px/1.4 system-ui,
     sans-serif;
 }
-:is(input, select, button, a, summary):focus-visible {
+:is(input, select, button, a, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -251,7 +251,7 @@ main
 .scale-value {
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent);
+  color: #a9ceff;
   background: var(--accent-soft);
   border: 1px solid rgba(79, 140, 255, 0.3);
   padding: 2px 7px;
@@ -541,13 +541,13 @@ main :is(#debug, #workshop, #strategyPanel, #estatisticas, section) .explain but
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  min-height: 20px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
   margin: 0;
   padding: 0;
-  border: 1px solid #506788;
+  border: 1px solid #7894ba;
   border-radius: 50%;
   background: #1b2b42;
   color: #bbd7ff;
@@ -754,7 +754,7 @@ main {
   margin-bottom: 14px;
 }
 #estatisticas #timeline:has(.hour:focus) .hour:focus {
-  outline: 2px solid #abc7ff;
+  outline: 2px solid var(--focus-ring);
 }
 #estatisticas .hour:hover {
   background: #ffffff0d;
@@ -792,7 +792,7 @@ main {
   border-color: #699ee7;
 }
 #estatisticas button:focus-visible {
-  outline: 2px solid #9ec6ff;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 #estatisticas #outcomes button {
@@ -901,7 +901,7 @@ main {
 }
 #eventHistory {
   scroll-margin-top: 20px;
-  outline: none;
+  scroll-margin-block-end: 12px;
 }
 #estatisticas td:nth-child(1),
 #estatisticas td:nth-child(4) {
@@ -1367,7 +1367,7 @@ main {
   justify-self: end;
 }
 .forge-panel :focus-visible {
-  outline: 2px solid #91bcff;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .forge-filters {
@@ -1596,7 +1596,7 @@ main {
 .cash-pair:hover,
 .cash-pair:focus-visible {
   background: var(--accent-soft);
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
 }
 .cash-pair span {
   flex: 1;
@@ -2256,7 +2256,7 @@ nav a[data-warnings]::after {
 }
 #power:focus-visible,
 #perfis button:focus-visible {
-  outline: 2px solid #83b3ff;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 main section .card > :is(p, h2, h3, h4):first-child {
@@ -3069,4 +3069,48 @@ main [data-feedback]:not(:empty) {
 #gameRefresh[aria-busy="true"] {
   cursor: progress;
   opacity: 0.9;
+}
+
+#skipToPanel {
+  position: fixed;
+  z-index: 100;
+  top: 10px;
+  left: 10px;
+  padding: 10px 16px;
+  background: var(--card);
+  border: 1px solid var(--focus-ring);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 600;
+}
+#skipToPanel:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+input::placeholder {
+  color: #a6b5cb;
+  opacity: 1;
+}
+main :is(input, select, a, button, summary, [tabindex]) {
+  scroll-margin-block: 12px;
+}
+main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-visible {
+  outline-offset: -2px;
+}
+@container settings (width < 820px) {
+  main :is(input, select, a, button, summary, [tabindex]) {
+    scroll-margin-top: 66px;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+  .navStar[aria-pressed="true"],
+  nav a[aria-current] {
+    border: 1px solid Highlight;
+  }
+  .explain [role="tooltip"] {
+    border: 1px solid CanvasText;
+  }
 }

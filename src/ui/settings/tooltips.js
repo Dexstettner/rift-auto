@@ -1,16 +1,22 @@
 /** @fileoverview Ajuda contextual compartilhada por opções estáticas e geradas. */
 (() => {
-  let shown;
+  let shown, closing;
+  /** Cancela o fechamento ao cruzar o espaço entre o botão e a descrição. */
+  function keepOpen() {
+    clearTimeout(closing);
+  }
   /** Fecha o balão ativo sem alterar o controle associado. */
   function hide() {
+    keepOpen();
     if (!shown) return;
     const tip = shown.lastElementChild;
-    if (tip.hidePopover) tip.hidePopover();
+    if (tip.hidePopover && tip.isConnected && tip.matches(":popover-open")) tip.hidePopover();
     shown.classList.remove("show");
     shown = null;
   }
   /** @param {HTMLElement} wrap Grupo de ajuda. Posiciona em pixels da janela, compensando o zoom do painel. */
   function explain(wrap) {
+    keepOpen();
     if (shown === wrap) return;
     hide();
     shown = wrap;
@@ -20,6 +26,7 @@
       tip.setAttribute("popover", "manual");
       tip.showPopover();
     }
+    tip.scrollTop = 0;
     position(wrap);
   }
   /** @param {HTMLElement} wrap Âncora ativa. Mantém a ajuda junto ao botão durante a rolagem por teclado. */
@@ -48,8 +55,42 @@
   function bind(button) {
     const wrap = button.parentElement;
     for (const event of ["mouseenter", "focus", "click"]) button.addEventListener(event, () => explain(wrap));
-    button.addEventListener("mouseleave", () => {
-      if (document.activeElement !== button && shown === wrap) hide();
+    const tip = wrap.lastElementChild;
+    const leave = () => {
+      if (shown !== wrap || document.activeElement === button) return;
+      keepOpen();
+      closing = setTimeout(() => {
+        if (shown === wrap && document.activeElement !== button) hide();
+      }, 250);
+    };
+    button.addEventListener("mouseleave", leave);
+    tip.addEventListener("mouseenter", () => {
+      if (shown === wrap) keepOpen();
+    });
+    tip.addEventListener("mouseleave", leave);
+    button.addEventListener("keydown", (event) => {
+      if (
+        shown !== wrap ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        tip.scrollHeight <= tip.clientHeight
+      )
+        return;
+      const distances = {
+        ArrowUp: -36,
+        ArrowDown: 36,
+        PageUp: -tip.clientHeight,
+        PageDown: tip.clientHeight,
+        Home: -tip.scrollHeight,
+        End: tip.scrollHeight
+      };
+      if (!Object.hasOwn(distances, event.key)) return;
+      event.preventDefault();
+      tip.scrollTop += distances[event.key];
     });
     button.addEventListener("blur", () => {
       if (shown === wrap) hide();
@@ -69,7 +110,9 @@
     tip.id = "tip-" + control.id;
     tip.setAttribute("role", "tooltip");
     tip.textContent = text;
-    for (const node of [control, button]) node.setAttribute("aria-describedby", tip.id);
+    const existing = control.getAttribute("aria-describedby")?.split(/\s+/) ?? [];
+    control.setAttribute("aria-describedby", [...new Set([...existing, tip.id])].join(" "));
+    button.setAttribute("aria-describedby", tip.id);
     wrap.append(button, tip);
     bind(button);
     return wrap;
@@ -77,7 +120,7 @@
   window.RiftHelp = { create };
   for (const button of document.querySelectorAll(".hint")) bind(button);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hide();
+    if (e.key === "Escape" && !e.isComposing) hide();
   });
   document.addEventListener("pointerdown", (e) => {
     if (!shown?.contains(e.target)) hide();

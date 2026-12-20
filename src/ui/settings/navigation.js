@@ -44,6 +44,13 @@ import { setupLayout } from "./modules/layout.js";
       } catch {}
     window.scrollTo(0, 0);
   }
+  el("skipToPanel").onclick = () => {
+    const title = sections.find((section) => !section.hidden)?.querySelector("h2");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "start" });
+  };
   const power = el("power");
   let revision = 0;
   power.onclick = async () => {

@@ -131,3 +131,84 @@ test("Reservas mantêm as chaves salvas, os rótulos e a ajuda ao reorganizar a 
     assert.ok(field[0].includes('aria-describedby="tip-' + key + '"'));
   }
 });
+
+test("Ajudas das configurações descrevem o campo ou grupo correspondente", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../dist/extension/settings.html"), "utf8");
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  for (const match of html.matchAll(/aria-(?:describedby|labelledby|controls)="([^"]+)"/g)) {
+    for (const id of match[1].split(/\s+/)) assert.equal(ids.filter((key) => key === id).length, 1, id);
+  }
+  for (let i = 1; i <= 19; i++) {
+    const linked = html.match(
+      new RegExp('<(?:input|select|div)\\b[^>]*aria-describedby="tip-setting-' + i + '"[^>]*>', "g")
+    );
+    assert.equal(linked?.length, 1, "tip-setting-" + i);
+  }
+  assert.doesNotMatch(html, /<button[^>]+id="power"[^>]*aria-label=/);
+});
+test("Popup expõe um título, uma região principal e o mesmo nome visível do interruptor", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../dist/extension/popup.html"), "utf8");
+  assert.match(html, /<h1>Rift Auto<\/h1>/);
+  assert.match(html, /<main>[\s\S]*role="switch"[^>]+aria-labelledby="status"[\s\S]*<\/main>/);
+});
+test("Gráficos preservam uma parada de Tab e restauram o foco somente se estava no gráfico", () => {
+  const { chartFocus } = require("../src/ui/modules/chart-focus.js");
+  const ownerDocument = { activeElement: null };
+  const root = {
+    ownerDocument,
+    dataset: {},
+    contains(el) {
+      return this.items.includes(el);
+    }
+  };
+  const readings = [];
+  const build = () => {
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      index,
+      focus() {
+        ownerDocument.activeElement = this;
+        this.onfocus();
+      }
+    }));
+    chartFocus(
+      root,
+      items,
+      3,
+      () => {
+        root.items = items;
+      },
+      (item) => readings.push(item.index)
+    );
+    assert.equal(items.filter((i) => i.tabIndex === 0).length, 1);
+    return items;
+  };
+  let bars = build();
+  assert.equal(ownerDocument.activeElement, null);
+  bars[3].focus();
+  const press = (key, options = {}) => {
+    let handled = false;
+    ownerDocument.activeElement.onkeydown({
+      key,
+      ...options,
+      preventDefault() {
+        handled = true;
+      }
+    });
+    return handled;
+  };
+  assert.equal(press("Home"), true);
+  assert.equal(press("ArrowRight"), true);
+  assert.equal(press("Tab"), false);
+  assert.equal(press("ArrowLeft", { altKey: true }), false);
+  assert.equal(bars[1].tabIndex, 0);
+  bars = build();
+  assert.equal(ownerDocument.activeElement, bars[1]);
+  press("End");
+  press("ArrowLeft");
+  assert.deepEqual(readings, [3, 0, 1, 1, 3, 2]);
+  const other = {};
+  ownerDocument.activeElement = other;
+  bars = build();
+  assert.equal(bars[2].tabIndex, 0);
+  assert.equal(ownerDocument.activeElement, other);
+});

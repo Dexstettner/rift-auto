@@ -1,3 +1,4 @@
+import { chartFocus } from "../modules/chart-focus.js";
 import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Visão local de ouro, inventário, diagnósticos e resultados das roletas. */
 (() => {
@@ -112,28 +113,35 @@ import { feedback, busyState } from "../modules/feedback.js";
         : " · Sem registro");
     const initial = describe(hours.findLast((h) => h.observed) ?? hours.at(-1));
     readout.textContent = initial;
+    const pairs = [];
     for (const h of hours) {
       const pair = node("button", "");
       pair.type = "button";
       pair.className = "cash-pair";
       pair.title = describe(h);
       pair.setAttribute("aria-label", pair.title);
-      pair.onmouseenter =
-        pair.onfocus =
-        pair.onclick =
-          () => {
-            readout.textContent = pair.title;
-          };
+      pair.onmouseenter = pair.onclick = () => {
+        readout.textContent = pair.title;
+      };
       for (const key of ["income", "spent"]) {
         const bar = node("span", "");
         bar.className = h[key] ? key : "empty";
         bar.style.height = (100 * h[key]) / peak + "%";
         pair.append(bar);
       }
+      pairs.push(pair);
       chart.append(pair);
     }
     for (const i of [0, 6, 12, 18, 23]) labels.append(node("span", i === 23 ? "Agora" : clock(hours[i].at)));
-    box.replaceChildren(chart, labels, readout);
+    chartFocus(
+      box,
+      pairs,
+      hours.findLastIndex((h) => h.observed),
+      () => box.replaceChildren(chart, labels, readout),
+      (item) => {
+        readout.textContent = item.title;
+      }
+    );
   }
   let records = [],
     revision = 0,

@@ -40,6 +40,12 @@ Clique na estrela ao lado de uma seção para movê-la para **Favoritos**. Cliqu
 
 **Compacto** reduz os espaçamentos sem mudar a escala. O botão **↑ Topo** aparece ao rolar a página. Essas preferências de navegação são locais, compartilhadas entre as abas de configurações e independentes dos perfis e backups.
 
+### Navegação por teclado
+
+Use **Ir para a seção atual** no início do painel para pular o menu. Ao focar um ícone de ajuda, pressione **Esc** para fechar a descrição. Se ela tiver rolagem, use as setas verticais, Page Up ou Page Down.
+
+Nos gráficos de chamadas e de ouro, use **Tab** para entrar e sair, **←** e **→** para examinar os intervalos e **Home** ou **End** para ir às extremidades. O foco permanece na posição selecionada durante a atualização dos dados.
+
 ### Atalhos no painel
 
 Clique em **?** ao lado da busca para consultar os atalhos ou desativar as teclas avulsas. Eles funcionam fora de campos de edição.
