@@ -38,6 +38,10 @@ Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho 
 
 Com o bot ligado, uma aba autenticada por perfil e origem do jogo assume as automações. As demais ficam em observação. Em **Debug → Integridade das automações**, confira a aba principal ou clique em **Assumir controle**. A transferência interrompe a sessão de duelos anterior. Se a aba fechar, outra elegível pode assumir. Sem suporte a Web Locks o bot mantém a execução bloqueada.
 
+A partir da 5.2.0-beta.2, cada operação de escrita do bot registra uma pendência local antes do envio à página. Se a aba fechar, congelar ou perder a resposta, a próxima executora aguarda o prazo da tentativa e consulta o personagem antes de voltar a executar ações. A Visão geral e o Debug mostram a pausa. Se a rede estiver indisponível, a espera pode se prolongar.
+
+O modo conservador devolve o orçamento reservado quando a extensão cancela a ação antes de enviá-la à página. Depois do envio, a tentativa continua contando para o limite, inclusive se o resultado ficar incerto. O fluxo de ouro usa as variações observadas no saldo.
+
 O painel mostra a fila, o último ciclo, a última resposta, a última ação bem-sucedida e as pausas. Após 90 segundos sem atualizar o personagem, se uma automação precisar dele, o bot tenta uma leitura de recuperação. O navegador pode atrasar a verificação em abas suspensas.
 
 O bot aguarda a volta da rede e aplica intervalos crescentes em falhas temporárias. Três respostas 400 seguidas pausam a operação por cinco minutos. Em 429, a espera vale para todas as chamadas do bot no perfil e respeita Retry-After quando disponível. Em 401, entre novamente e recarregue a aba afetada. Depois de um consumo incerto, aguarde a atualização dos dados antes de agir manualmente.

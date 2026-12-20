@@ -66,6 +66,7 @@ export function createCommunication({
         );
     };
     if (
+      (msg.dispatchUntil !== undefined && Date.now() >= msg.dispatchUntil) ||
       session.sessionExpired ||
       session.switching ||
       session.writes ||

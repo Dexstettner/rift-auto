@@ -77,6 +77,15 @@ function fixture(opts = {}) {
     }
   });
   ctx.window = ctx;
+  Object.assign(ctx, {
+    RiftControl: {
+      authorize: async () => true,
+      ledger: async () => ({ ok: true }),
+      result() {},
+      publish() {},
+      observe() {}
+    }
+  });
   for (const file of [
     "constants",
     "helpers-core",

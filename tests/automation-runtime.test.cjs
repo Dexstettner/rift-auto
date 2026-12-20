@@ -386,6 +386,7 @@ test("inicialização isolada usa somente os scripts declarados e um listener de
   change({ masterEnabled: { newValue: true }, autoFuse: { newValue: true } }, "local");
   assert.equal(pending.size, 0);
   context.RiftExecutor.authenticated();
+  await new Promise(setImmediate);
   assert.equal(context.RiftExecutor.health().role, "Principal");
   assert.ok(pending.has(20000));
   change({ masterEnabled: { newValue: false } }, "local");

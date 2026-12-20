@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.2
+
+Segunda beta da Onda 1. Pause o bot e aguarde a fila ficar ociosa antes da instalação. Recarregue as abas do jogo e das configurações depois de atualizar.
+
+- O modo conservador devolve reservas de ações canceladas antes de chegar à página. O cancelamento afeta a hora original e não devolve o mesmo recurso duas vezes.
+- Operações com resultado incerto mantêm a reserva e exigem uma nova leitura do personagem. A recuperação não reenvia o comando.
+- A aba que assume o controle verifica a tentativa anterior mesmo após congelamento ou fechamento da principal. Duelos e missões também respeitam essa espera.
+- A Visão geral e o Debug indicam quando o bot aguarda a confirmação do inventário.
+
 # Rift Auto 5.2.0-beta.1
 
 Primeira beta da Onda 1. Exporte um backup antes de atualizar e recarregue as abas do jogo e de configurações após a instalação.

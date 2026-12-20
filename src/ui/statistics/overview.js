@@ -263,6 +263,7 @@ import { sessionStart } from "../../shared/modules/session-clock.js";
     else if (!h.online) alerts.push("Navegador sem rede.");
     else if (enabled && h.role !== "Principal") alerts.push("Confira a aba principal em Debug.");
     else if (enabled && stale) alerts.push("Inventário ausente ou com mais de 90 segundos.");
+    if (h?.reconciling) alerts.push("Aguardando nova leitura do personagem antes de retomar as operações.");
     for (const p of h?.pauses || []) alerts.push(p.type + " · pausa até " + time(p.until));
     const recent = events.slice(-5).reverse();
     if (recent.some((e) => e.result === "error" && now - e.at < 300000))

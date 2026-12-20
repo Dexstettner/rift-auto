@@ -67,22 +67,42 @@ import { timing, block } from "../shared/modules/policy.js";
             : 0
     };
   }
-  /** @param {string} type Comando. @param {object} x Dados da tentativa. @returns {Promise<boolean>} A reserva deve preceder o POST. */
-  async function authorize(type, x) {
-    let response, timer;
+  /** @param {object} command Instrução local. @returns {Promise<object|null>} Resposta limitada no tempo. */
+  async function ledger(command) {
+    const reply = await sendLedger(command);
+    if (command.action === "cancel" && !reply?.ok) return sendLedger(command);
+    return reply;
+  }
+  /** @param {object} command Mensagem para a fila financeira. @returns {Promise<object|null>} Confirmação ou prazo vencido. */
+  async function sendLedger(command) {
+    let timer;
     try {
-      response = await Promise.race([
-        api.runtime.sendMessage({ channel: "rift-ledger", action: "reserve", units: units(type, x) }),
+      const sent = api.runtime.sendMessage({ channel: "rift-ledger", ...command });
+      return await Promise.race([
+        sent,
         new Promise((resolve) => {
           timer = setTimeout(() => resolve(null), 5000);
         })
       ]);
     } catch {
-      response = null;
+      return null;
     } finally {
       clearTimeout(timer);
     }
+  }
+  /** @param {string} type Comando. @param {object} x Dados da tentativa.
+   * @param {object} intent Identificação e prazo. @param {boolean|null} budget Nulo para ações isentas.
+   * @returns {Promise<boolean>} A reserva deve preceder o POST. */
+  async function authorize(type, x, intent, budget) {
+    const response = await ledger({
+      action: "reserve",
+      ...intent,
+      budget,
+      units: budget ? units(type, x) : null
+    });
     if (response?.ok === true) return true;
+    if (!response) void ledger({ action: "cancel", id: intent.id });
+    if (response?.pending) window.RiftExecutor?.recover(response.pending);
     reason(group(type, x), response?.error || "Controle de gastos indisponível");
     return false;
   }
@@ -404,6 +424,7 @@ import { timing, block } from "../shared/modules/policy.js";
     observe,
     units,
     authorize,
+    ledger,
     reason,
     result,
     inventory,

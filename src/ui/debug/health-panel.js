@@ -55,6 +55,8 @@
           " · Recuperação " +
           time(h.lastRecovery)
       );
+      if (h.reconciling)
+        lines.push("Operações pausadas até confirmar o inventário após uma tentativa pendente.");
       for (const p of h.pauses)
         lines.push(
           (p.status === 429 ? "Chamadas automáticas" : p.type) +

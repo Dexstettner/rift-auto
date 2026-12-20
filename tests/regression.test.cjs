@@ -16,6 +16,19 @@ const api = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com/api";
 /** Carrega módulos no mesmo contexto que o content script, sem rede. */
 function load(files, extras = {}) {
   const w = {
+    ...(files.includes("content-state.js")
+      ? {
+          RiftControl: {
+            authorize: async () => true,
+            ledger: async () => ({ ok: true }),
+            result() {},
+            publish() {},
+            alchemy() {},
+            reason() {},
+            observe() {}
+          }
+        }
+      : {}),
     location: { origin: "https://riftstream.com.br", href: "https://riftstream.com.br/" },
     ...extras.window
   };

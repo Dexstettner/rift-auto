@@ -932,7 +932,22 @@ A primeira entrega trata A01–A03. A proteção inicial de A02 consiste em conf
 - [ ] Cancelar uma prévia sem criar cópias. Confirmar outra e recuperar o perfil anterior pela cópia.
 - [ ] Importar um backup válido e tentar importar uma cópia divergente. Conferir que a segunda tentativa mantém o estado anterior.
 
-**Próximas betas** · Reservas sem envio, operações incertas, transferência de executor, sequência de perdas e paridade do simulador. Concluir a revisão dos contratos, segurança e validação em navegadores antes da estável.
+#### 5.2.0-beta.2 · Reservas e transferência de controle
+
+Esta beta trata A05 e a primeira parte de A06. O background serializa a autorização, guarda uma pendência em `storage.local` e, quando aplicável, grava o débito junto dela. São mantidos os 128 identificadores encerrados mais recentes para ignorar mensagens repetidas. O registro fica fora dos backups de preferências.
+
+A fronteira para devolver recursos é o envio ao script da página. Depois desse ponto, uma resposta perdida, expirada ou com erro de servidor mantém o débito. A nova executora aguarda o prazo e exige uma consulta correlacionada do personagem antes de replanejar. Essa leitura confirma o estado observado. O cliente não consegue garantir execução única no servidor nem atribuir cada variação de saldo a um POST. A reconciliação detalhada por operação continua prevista para a Onda 2.
+
+**Testes locais** · Reserva duplicada, cancelamento antecipado ou tardio, virada de hora, erro 503, perda de autorização, troca de aba com congelamento e rejeição de leitura de outra época.
+
+**Validação manual em ambiente de teste**
+
+- [ ] Atualizar da beta.1 com a fila vazia. Conferir perfis, histórico e orçamento.
+- [ ] Com duas abas abertas, verificar a troca de controle durante uma operação de baixo custo. Conferir as requisições no painel de rede.
+- [ ] Simular interrupção da conexão após o envio. Confirmar o aviso na Visão geral e em Debug e a consulta do personagem antes de outra escrita.
+- [ ] Verificar a retomada no Chrome, Firefox e Opera GX, inclusive com a aba anterior suspensa.
+
+**Próximas betas** · Sequência de perdas e paridade do simulador. Concluir a revisão dos contratos, segurança e validação em navegadores antes da estável.
 
 #### Confiabilidade
 
@@ -942,8 +957,8 @@ A primeira entrega trata A01–A03. A proteção inicial de A02 consiste em conf
 - [ ] Corrigir aplicação de modelo manual sobre perfil ativo.
 - [x] Validar consistência interna de backups do schema 1.
 - [ ] Corrigir escopo e redefinição da sequência de perdas.
-- [ ] Cancelar reservas financeiras comprovadamente não enviadas.
-- [ ] Tratar operações incertas e exigir nova leitura.
+- [x] Cancelar reservas financeiras comprovadamente não enviadas.
+- [x] Tratar operações incertas e exigir nova leitura.
 - [x] Rever o fallback de 30 minutos de AFK.
 - [ ] Mostrar falhas de persistência e restaurar o valor confirmado.
 
@@ -971,7 +986,7 @@ A primeira entrega trata A01–A03. A proteção inicial de A02 consiste em conf
 #### Aceite da onda 1
 
 - [x] Nenhuma perda de preferências nas edições concorrentes simuladas.
-- [ ] Operação cancelada antes do envio não contabilizada como enviada.
+- [x] Operação cancelada antes do envio não contabilizada como enviada.
 - [ ] Nenhum POST incerto repetido automaticamente.
 - [ ] Backups atuais continuam legíveis e divergências são explicadas.
 - [ ] Atualização validada a partir da 5.1.0.

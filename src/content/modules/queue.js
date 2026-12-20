@@ -40,7 +40,14 @@ export function createQueue({ state, isEpochCurrent }) {
     queueGeneration++;
     const request = active;
     if (request && detach(request)) {
-      request.resolve({ status: 0, ok: false, aborted: true, body: null, error: reason });
+      request.resolve({
+        status: 0,
+        ok: false,
+        aborted: true,
+        outcomeUnknown: !!request.write,
+        body: null,
+        error: reason
+      });
     }
   }
 

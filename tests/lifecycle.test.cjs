@@ -18,6 +18,13 @@ function fixture() {
   let seq = 0,
     now = 10000000;
   const window = {
+    RiftControl: {
+      authorize: async () => true,
+      ledger: async () => ({ ok: true }),
+      result() {},
+      publish() {},
+      observe() {}
+    },
     RiftStreamStorage: {
       get: async () => ({
         masterEnabled: true,

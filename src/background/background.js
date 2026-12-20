@@ -1,4 +1,5 @@
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
+import { transactIntent } from "./modules/intents.js";
 import { createPreferenceWriter } from "./modules/preference-writer.js";
 (() => {
   if (typeof importScripts === "function") importScripts("routes.js", "history.js");
@@ -23,7 +24,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
       return true;
     }
     if (msg?.channel === "rift-ledger" && sender.id === api.runtime.id && sender.tab) {
-      const run = ledgerQueue.then(() => ledger(msg));
+      const run = ledgerQueue.then(() => ledger(msg, sender.tab.id));
       ledgerQueue = run.catch(() => undefined);
       run.then(reply, () => reply({ ok: false, error: "Controle de gastos indisponível" }));
       return true;
@@ -47,11 +48,22 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
 
   // Uma fila por perfil serializa reservas de todas as abas, inclusive no Firefox.
   let ledgerQueue = Promise.resolve();
-  /** @param {object} msg Leitura de saldo ou reserva de uma tentativa.
+  /** @param {object} msg Leitura de saldo ou reserva de uma tentativa. @param {number} tab Aba remetente.
    * @returns {Promise<object>} Autorização persistida antes do envio ao jogo. */
-  async function ledger(msg) {
+  async function ledger(msg, tab) {
     const area = api.storage.local;
-    const { advanced: o = {}, riftLedger: book = { hours: [] } } = await area.get(["advanced", "riftLedger"]);
+    const {
+      masterEnabled,
+      advanced: options = {},
+      riftLedger: book = { hours: [] },
+      riftPendingWrite: pending,
+      riftClosedWrites: closed = []
+    } = await area.get(
+      msg.action === "balance"
+        ? ["riftLedger"]
+        : ["masterEnabled", "advanced", "riftLedger", "riftPendingWrite", "riftClosedWrites"]
+    );
+    if (msg.action === "reserve" && masterEnabled !== true) return { ok: false, error: "Bot desligado." };
     const now = Date.now(),
       hour = 3600000,
       start = new Date(now).setMinutes(0, 0, 0);
@@ -70,23 +82,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
         row[delta < 0 ? "spent" : "income"] += Math.abs(delta);
       }
       book.last = { owner: msg.owner.slice(0, 100), gold: msg.gold, at: now };
-    } else {
-      if (msg.action !== "reserve" || !o.conservative) return { ok: false, error: "Configuração alterada" };
-      const period = [1, 6, 24].includes(o.period) ? o.period : 1;
-      const boundary = new Date(now);
-      boundary.setHours(Math.floor(boundary.getHours() / period) * period, 0, 0, 0);
-      const used = book.hours.filter((h) => h.at >= boundary.getTime());
-      const labels = { gold: "ouro", items: "equipamentos", gems: "gemas", scrolls: "pergaminhos" };
-      for (const [key, label] of Object.entries(labels)) {
-        const value = msg.units[key],
-          cap = o["cap_" + key] ?? 0;
-        if (!Number.isFinite(value) || value < 0)
-          return { ok: false, error: "Custo desconhecido em " + label };
-        if (!Number.isSafeInteger(cap) || cap < 0 || used.reduce((n, h) => n + h[key], 0) + value > cap)
-          return { ok: false, error: "Limite do período atingido para " + label };
-        row[key] += value;
-      }
-    }
+    } else return transactIntent({ area, msg, tab, now, options, book, row, pending, closed });
     await area.set({ riftLedger: book });
     return { ok: true };
   }

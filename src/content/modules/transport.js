@@ -42,130 +42,171 @@ export function createTransport({ state, session, inventory, logError, queue }) 
         window.RiftRecovery?.blocked(requestType);
       if (blocked()) return { ok: false, aborted: true, error: "Operação em espera. Consulte Debug." };
       const mutatingRequest = /(?:TRIGGER_FUSE|STAT_UPGRADE|EXECUTE|CLAIM)$/.test(requestType);
-      if (
-        mutatingRequest &&
-        state.options?.conservative &&
-        !extraPayload.manual &&
-        !requestType.endsWith("CLAIM")
-      ) {
+      const write = mutatingRequest || requestType === "RIFTSTREAM_DUEL_FIGHT";
+      const charge = mutatingRequest && !extraPayload.manual && !requestType.endsWith("CLAIM");
+      const budget = charge ? !!state.options?.conservative : null;
+      const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
+      const intent = { id: requestId, until: Date.now() + timeoutMs + 5000 };
+      let reserved = false,
+        posted = false,
+        result;
+      try {
+        if (write) {
+          if (
+            state.reconciling ||
+            !isEpochCurrent(epoch) ||
+            optionVersion !== state.options ||
+            (budget && inventory.needsRefresh()) ||
+            !validateOperation(requestType, extraPayload)
+          )
+            return { ok: false, aborted: true };
+          reserved = await window.RiftControl?.authorize?.(requestType, extraPayload, intent, budget);
+          if (!reserved || blocked() || !isEpochCurrent(epoch))
+            return { ok: false, aborted: true, error: "Limite de recursos ou contexto alterado." };
+        }
+        if (requestType === "RIFTSTREAM_TRIGGER_FUSE") {
+          let saved;
+          try {
+            saved = await window.RiftStreamStorage.get({
+              masterEnabled: false,
+              autoFuse: false,
+              maxFuseRarity: window.RiftStreamConstants.DEFAULT_MAX_FUSE_RARITY,
+              fuseSlotsEnabled: {},
+              advanced: {}
+            });
+          } catch {
+            saved = null;
+          }
+          const H = window.RiftStreamHelpersCore;
+          const { slot, rarity } = extraPayload;
+          if (
+            !isEpochCurrent(epoch) ||
+            saved?.masterEnabled !== true ||
+            saved.autoFuse !== true ||
+            !(slot === "cosmetic"
+              ? saved.advanced?.auras === true
+              : saved.fuseSlotsEnabled?.[slot] === true) ||
+            !H.withinForgeLimit(rarity, slot, saved.maxFuseRarity) ||
+            H.forgeLimit(saved.maxFuseRarity) !== state.maxFuseRarity
+          ) {
+            const error = "Forja bloqueada · confira o limite salvo e as peças selecionadas";
+            window.RiftControl?.reason("forge", error);
+            return { ok: false, aborted: true, error };
+          }
+        }
+        if (blocked() || !isEpochCurrent(epoch)) return { ok: false, aborted: true };
         if (
-          !isEpochCurrent(epoch) ||
-          optionVersion !== state.options ||
-          inventory.needsRefresh() ||
-          !validateOperation(requestType, extraPayload)
+          reserved &&
+          (state.reconciling || Date.now() + timeoutMs >= intent.until || optionVersion !== state.options)
         )
           return { ok: false, aborted: true };
-        const allowed = await window.RiftControl?.authorize(requestType, extraPayload);
-        if (!allowed || !isEpochCurrent(epoch))
-          return { ok: false, aborted: true, error: "Limite de recursos ou contexto alterado." };
-      }
-      if (requestType === "RIFTSTREAM_TRIGGER_FUSE") {
-        let saved;
-        try {
-          saved = await window.RiftStreamStorage.get({
-            masterEnabled: false,
-            autoFuse: false,
-            maxFuseRarity: window.RiftStreamConstants.DEFAULT_MAX_FUSE_RARITY,
-            fuseSlotsEnabled: {},
-            advanced: {}
-          });
-        } catch {
-          saved = null;
-        }
-        const H = window.RiftStreamHelpersCore;
-        const { slot, rarity } = extraPayload;
-        if (
-          !isEpochCurrent(epoch) ||
-          saved?.masterEnabled !== true ||
-          saved.autoFuse !== true ||
-          !(slot === "cosmetic" ? saved.advanced?.auras === true : saved.fuseSlotsEnabled?.[slot] === true) ||
-          !H.withinForgeLimit(rarity, slot, saved.maxFuseRarity) ||
-          H.forgeLimit(saved.maxFuseRarity) !== state.maxFuseRarity
-        ) {
-          const error = "Forja bloqueada · confira o limite salvo e as peças selecionadas";
-          window.RiftControl?.reason("forge", error);
-          return { ok: false, aborted: true, error };
-        }
-      }
-      if (blocked() || !isEpochCurrent(epoch)) return { ok: false, aborted: true };
-      return new Promise((resolve) => {
-        if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
-          resolve({
-            status: 0,
-            ok: false,
-            aborted: true,
-            outcomeUnknown: true,
-            error:
-              "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior."
-          });
-          return;
-        }
-        if (
-          (optionVersion !== state.options && mutatingRequest) ||
-          !validateOperation(requestType, extraPayload)
-        ) {
-          resolve({
-            status: 0,
-            ok: false,
-            aborted: true,
-            error: "Dados ou configuração obsoletos; operação cancelada."
-          });
-          return;
-        }
-        const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`;
-        if (trace) trace.started = Date.now();
-        const pending = {
-          trace,
-          requestId,
-          requestType,
-          expectedType: resultType,
-          epoch,
-          resolve,
-          mutatingRequest,
-          extraPayload
-        };
-        queue.active = pending;
-        pending.started = Date.now();
-
-        pending.deadline = Date.now() + timeoutMs;
-        pending.expire = () => {
-          if (detach(pending)) {
-            window.RiftRecovery?.observe(requestType, { status: 0 });
-            if (mutatingRequest) invalidateSnapshot();
+        result = await new Promise((resolve) => {
+          if (mutatingRequest && inventory.needsRefresh() && !requestType.endsWith("CLAIM")) {
             resolve({
               status: 0,
               ok: false,
-              body: null,
+              aborted: true,
               outcomeUnknown: true,
-              error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
+              error:
+                "Operação mutável pausada até um novo snapshot do inventário reconciliar o resultado anterior."
             });
+            return;
           }
-        };
-        pending.timer = setTimeout(pending.expire, timeoutMs);
-        try {
-          const scrollId = extraPayload.payload?.scrollItemId;
-          const snap = state.lastCharacterSnapshot;
-          const scroll =
-            scrollId && [...(snap?.items || []), ...(snap?.consumables || [])].find((i) => i.id === scrollId);
-          window.postMessage(
-            {
-              ...extraPayload,
-              scrollKind: scroll
-                ? window.RiftStreamHelpersScrolls?.resolveLuckScrollConfig(scroll)?.key
-                : undefined,
-              type: requestType,
-              requestId,
-              epoch,
-              timeoutMs,
-              snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision
-            },
-            window.location.origin
-          );
-        } catch (error) {
-          if (!detach(pending)) return;
-          resolve({ status: 0, ok: false, aborted: true, error: String(error) });
+          if (
+            (optionVersion !== state.options && mutatingRequest) ||
+            !validateOperation(requestType, extraPayload)
+          ) {
+            resolve({
+              status: 0,
+              ok: false,
+              aborted: true,
+              error: "Dados ou configuração obsoletos; operação cancelada."
+            });
+            return;
+          }
+
+          if (trace) trace.started = Date.now();
+          const pending = {
+            trace,
+            requestId,
+            requestType,
+            expectedType: resultType,
+            epoch,
+            resolve,
+            mutatingRequest,
+            write,
+            extraPayload
+          };
+          queue.active = pending;
+          pending.started = Date.now();
+
+          pending.deadline = Date.now() + timeoutMs;
+          pending.expire = () => {
+            if (detach(pending)) {
+              window.RiftRecovery?.observe(requestType, { status: 0 });
+              if (mutatingRequest) invalidateSnapshot();
+              resolve({
+                status: 0,
+                ok: false,
+                body: null,
+                outcomeUnknown: true,
+                error: `Timeout aguardando resposta de ${resultType}; o servidor pode ter processado a operação.`
+              });
+            }
+          };
+          pending.timer = setTimeout(pending.expire, timeoutMs);
+          try {
+            const scrollId = extraPayload.payload?.scrollItemId;
+            const snap = state.lastCharacterSnapshot;
+            const scroll =
+              scrollId &&
+              [...(snap?.items || []), ...(snap?.consumables || [])].find((i) => i.id === scrollId);
+            window.postMessage(
+              {
+                ...extraPayload,
+                scrollKind: scroll
+                  ? window.RiftStreamHelpersScrolls?.resolveLuckScrollConfig(scroll)?.key
+                  : undefined,
+                type: requestType,
+                requestId,
+                epoch,
+                timeoutMs,
+                dispatchUntil: reserved ? intent.until - timeoutMs : undefined,
+                snapshotRevision: /MISSIONS/.test(requestType) ? undefined : state.snapshotRevision
+              },
+              window.location.origin
+            );
+            posted = true;
+          } catch (error) {
+            if (!detach(pending)) return;
+            resolve({ status: 0, ok: false, aborted: true, error: String(error) });
+          }
+        });
+        if (
+          reserved &&
+          posted &&
+          (!result.status ||
+            result.outcomeUnknown ||
+            result.status >= 500 ||
+            result.status === 408 ||
+            (result.ok && result.body == null && result.status !== 204))
+        )
+          result = { ...result, ok: false, outcomeUnknown: true };
+        return result;
+      } finally {
+        if (reserved) {
+          if (posted && (!result || result.outcomeUnknown)) {
+            if (isEpochCurrent(epoch)) invalidateSnapshot();
+            window.RiftExecutor?.recover(intent);
+          } else {
+            const ack = await window.RiftControl.ledger({
+              action: posted ? "finish" : "cancel",
+              id: intent.id
+            });
+            if (!ack?.ok) window.RiftExecutor?.recover(intent);
+          }
         }
-      });
+      }
     }, epoch).then((result) => {
       if (trace && epoch === state.characterEpoch) diagnostics.finish(trace, extraPayload, result);
       return result;

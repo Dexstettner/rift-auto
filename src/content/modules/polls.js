@@ -41,6 +41,7 @@ export function createPollManager(state) {
   function request(kind, delayMs) {
     if (
       state.observer ||
+      (state.reconciling && (kind !== "CHARACTER" || Date.now() < state.reconciling.until)) ||
       window.RiftRecovery?.blocked("POLL_" + kind) ||
       !state.masterEnabled ||
       state.switching ||

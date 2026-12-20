@@ -77,7 +77,7 @@ import { order } from "../shared/modules/policy.js";
    * @returns {Promise<void>}
    */
   async function runCharacterCycle() {
-    if (!state.masterEnabled || state.observer || state.profilePending) return;
+    if (!state.masterEnabled || state.observer || state.profilePending || state.reconciling) return;
     if (running) {
       rerun = true;
       return;
@@ -168,6 +168,13 @@ import { order } from "../shared/modules/policy.js";
     if (msg.source === "poll" && !window.RiftStreamContentState.polls.accept(msg)) return;
     if (resolvePendingMessage(msg)) return;
     if (!isEpochCurrent(msg.epoch)) return;
+    if (
+      state.reconciling &&
+      (msg.source !== "poll" ||
+        msg.type !== "RIFTSTREAM_CHARACTER_FETCHED" ||
+        Date.now() < state.reconciling.until)
+    )
+      return;
     if (msg.type === "RIFTSTREAM_MISSIONS_FETCHED" && !(state.missionsResumeAt > Date.now())) {
       void window.RiftStreamMissions.runAutoMissions(msg.payload, msg.epoch, botCtx, locks).catch(logError);
       return;
@@ -187,7 +194,8 @@ import { order } from "../shared/modules/policy.js";
       msg.type === "RIFTSTREAM_CHARACTER_FETCHED" &&
       botCtx.acceptSnapshot(msg.payload, msg.epoch, msg.seq, msg.revision)
     ) {
-      void runCharacterCycle();
+      if (state.reconciling) void window.RiftExecutor.reconcile(msg.epoch);
+      else void runCharacterCycle();
     }
   });
   void Promise.resolve(initStorageSync()).then(() => window.RiftExecutor?.start());

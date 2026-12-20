@@ -13,6 +13,7 @@ import { timing } from "../shared/modules/policy.js";
     release,
     hold,
     watch,
+    recoveryTimer,
     preference,
     failed = false;
   s.observer = true;
@@ -25,6 +26,50 @@ import { timing } from "../shared/modules/policy.js";
     !frozen &&
     !!api.runtime?.id;
   const preferred = () => preference?.until > Date.now() && preference.id !== id;
+  /** Exige uma leitura iniciada após o prazo da escrita anterior, inclusive na nova aba.
+   * @param {{id:string,until:number}} intent Identificador opaco e prazo máximo da tentativa. */
+  function recover(intent) {
+    if (s.observer || !intent || s.reconciling?.id === intent.id) return;
+    clearTimeout(recoveryTimer);
+    s.reconciling = { id: intent.id, until: intent.until };
+    s.lastCharacterSnapshot = null;
+    polls.cancel("CHARACTER");
+    const read = () => {
+      if (!s.observer && s.reconciling?.id === intent.id) polls.request("CHARACTER");
+    };
+    if (intent.until > Date.now()) recoveryTimer = setTimeout(read, intent.until - Date.now() + 1);
+    else read();
+  }
+  /** @param {number} epoch Sessão da leitura aceita. @returns {Promise<void>} Libera somente após confirmação do background. */
+  async function reconcile(epoch) {
+    const intent = s.reconciling;
+    if (
+      !intent ||
+      !s.lastCharacterSnapshot ||
+      s.observer ||
+      Date.now() < intent.until ||
+      s.characterEpoch !== epoch
+    )
+      return;
+    const ack = await window.RiftControl.ledger({ action: "reconcile", id: intent.id });
+    if (s.observer || s.reconciling !== intent || s.characterEpoch !== epoch) return;
+    if (!ack?.ok) {
+      try {
+        const { riftPendingWrite: pending } = await storage.get({ riftPendingWrite: null });
+        if (s.reconciling !== intent || s.observer || s.characterEpoch !== epoch) return;
+        if (pending) {
+          recover(pending);
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+    s.reconciling = null;
+    clearTimeout(recoveryTimer);
+    if (!document.hidden) polls.request("MISSIONS");
+    void window.RiftStreamContentMain?.runCharacterCycle();
+  }
   /** Confere prazos e pede somente leituras se a automação parou de receber o personagem. */
   function inspect() {
     if (!eligible()) {
@@ -32,6 +77,10 @@ import { timing } from "../shared/modules/policy.js";
       return;
     }
     if (s.observer || s.switching) return;
+    if (s.reconciling) {
+      if (Date.now() >= s.reconciling.until) polls.request("CHARACTER");
+      return;
+    }
     const q = queueStatus();
     if (q.type || !polls.usesCharacter()) return;
     if (Date.now() - (s.lastUpdate || s.startedAt) > timing.stale && polls.request("CHARACTER"))
@@ -41,6 +90,8 @@ import { timing } from "../shared/modules/policy.js";
   function relinquish() {
     s.observer = true;
     clearInterval(watch);
+    clearTimeout(recoveryTimer);
+    s.reconciling = null;
     window.RiftStreamContentPolling.applyBackgroundPollingState();
     const done = release;
     release = null;
@@ -66,10 +117,13 @@ import { timing } from "../shared/modules/policy.js";
     locks
       .request("rift-auto-executor", { signal: controller.signal }, async () => {
         if (controller.signal.aborted || !eligible() || preferred()) return;
+        const { riftPendingWrite } = await storage.get({ riftPendingWrite: null });
+        if (controller.signal.aborted || !eligible() || preferred()) return;
         const held = new Promise((resolve) => {
           release = resolve;
         });
         s.observer = false;
+        if (riftPendingWrite) recover(riftPendingWrite);
         if (preference?.id === id && preference.until > Date.now())
           void storage.set({ riftHandoff: null }).catch(() => {});
         s.startedAt = Date.now();
@@ -78,7 +132,7 @@ import { timing } from "../shared/modules/policy.js";
         s.lastResponse = 0;
         s.lastRecovery = 0;
         window.RiftStreamContentPolling.applyBackgroundPollingState({ masterEnabled: true });
-        if (!document.hidden) polls.request("MISSIONS");
+        if (!s.reconciling && !document.hidden) polls.request("MISSIONS");
         window.RiftControl.publish();
         watch = setInterval(inspect, timing.watch);
         await held;
@@ -126,6 +180,7 @@ import { timing } from "../shared/modules/policy.js";
       lastResponse: s.lastResponse,
       lastSuccess: s.lastSuccess,
       lastRecovery: s.lastRecovery,
+      reconciling: !!s.reconciling,
       pauses: window.RiftRecovery.list()
     };
   }
@@ -247,6 +302,8 @@ import { timing } from "../shared/modules/policy.js";
   window.RiftExecutor = {
     sync,
     health,
+    recover,
+    reconcile,
     handoff(value) {
       preference = value;
       sync();

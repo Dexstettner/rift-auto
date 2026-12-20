@@ -79,7 +79,9 @@ function tabs() {
       return p;
     }
   };
-  const pages = [];
+  const pages = [],
+    local = {},
+    confirmations = [];
   const broadcast = (value) => pages.forEach((page) => page.RiftExecutor.handoff(value));
   function page() {
     const listeners = {},
@@ -116,9 +118,15 @@ function tabs() {
       setTimeout() {},
       clearTimeout() {},
       RiftRecovery: { list: () => [] },
-      RiftControl: { publish() {} },
+      RiftControl: {
+        publish() {},
+        ledger: async (msg) => {
+          confirmations.push(msg.id);
+          return { ok: true };
+        }
+      },
       RiftStreamContentPolling: { applyBackgroundPollingState() {} },
-      RiftStreamStorage: { set: async (data) => broadcast(data.riftHandoff) },
+      RiftStreamStorage: { get: async () => local, set: async (data) => broadcast(data.riftHandoff) },
       RiftStreamContentState: {
         state,
         queueStatus: () => ({}),
@@ -126,6 +134,7 @@ function tabs() {
           state.lastUpdate = 0;
         },
         polls: {
+          cancel() {},
           usesCharacter: () => true,
           request(k) {
             polls.push(k);
@@ -139,9 +148,9 @@ function tabs() {
     pages.push(w);
     w.RiftExecutor.start();
     w.RiftExecutor.authenticated();
-    return { state, polls, listeners, health: w.RiftExecutor.health };
+    return { state, polls, listeners, health: w.RiftExecutor.health, reconcile: w.RiftExecutor.reconcile };
   }
-  return { first: page(), second: page() };
+  return { first: page(), second: page(), local, confirmations };
 }
 test("Uma única aba consulta o jogo e a observadora assume ao fechar a principal", async () => {
   const { first, second } = tabs();
@@ -174,4 +183,32 @@ test("Vigilância após 90 segundos dispara somente a leitura de personagem", as
   first.listeners.tick();
   assert.deepEqual(first.polls, ["MISSIONS", "CHARACTER"]);
   assert.ok(first.health().lastRecovery);
+});
+test("congelamento transfere a pendência e só uma leitura da época correta libera a nova principal", async () => {
+  const { first, second, local, confirmations } = tabs();
+  await flush();
+  local.riftPendingWrite = { id: "pendente", until: Date.now() - 1 };
+  first.listeners.freeze();
+  await flush();
+  assert.equal(second.health().role, "Principal");
+  assert.equal(second.health().reconciling, true);
+  assert.deepEqual(second.polls, ["CHARACTER"]);
+  second.state.characterEpoch = 2;
+  await second.reconcile(2);
+  second.state.lastCharacterSnapshot = { items: [] };
+  await second.reconcile(1);
+  assert.deepEqual(confirmations, []);
+  await second.reconcile(2);
+  assert.deepEqual(confirmations, ["pendente"]);
+  assert.equal(second.health().reconciling, false);
+});
+test("nova aba em espera não dispara consultas de missão antes do prazo", async () => {
+  const { first, second, local } = tabs();
+  await flush();
+  local.riftPendingWrite = { id: "pendente", until: Date.now() + 10000 };
+  first.listeners.pagehide();
+  await flush();
+  second.listeners.tick();
+  assert.equal(second.health().reconciling, true);
+  assert.deepEqual(second.polls, []);
 });

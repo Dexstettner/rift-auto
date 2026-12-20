@@ -143,6 +143,7 @@ function worker() {
   let listener,
     now = new Date(2026, 11, 17, 9, 50).getTime();
   const store = {
+    masterEnabled: true,
     advanced: { conservative: true, cap_gold: 100, cap_items: 4, cap_gems: 4, cap_scrolls: 1 }
   };
   const c = vm.createContext({
@@ -171,9 +172,9 @@ function worker() {
     }
   });
   load(c, "background");
-  const send = (m) =>
+  const send = (m, tab = 1) =>
     new Promise((resolve) => {
-      listener({ channel: "rift-ledger", ...m }, { tab: {}, id: "x" }, resolve);
+      listener({ channel: "rift-ledger", ...m }, { tab: { id: tab }, id: "x" }, resolve);
     });
   return {
     store,
@@ -181,8 +182,25 @@ function worker() {
     tick: (ms) => {
       now += ms;
     },
-    reserve: (patch) =>
-      send({ action: "reserve", units: { gold: 0, items: 0, gems: 0, scrolls: 0, ...patch } })
+    intent: (patch = {}, id = globalThis.crypto.randomUUID()) => ({
+      id,
+      until: now + 15000,
+      budget: true,
+      action: "reserve",
+      units: { gold: 0, items: 0, gems: 0, scrolls: 0, ...patch }
+    }),
+    async reserve(patch) {
+      const id = globalThis.crypto.randomUUID();
+      const result = await send({
+        action: "reserve",
+        id,
+        until: now + 15000,
+        budget: true,
+        units: { gold: 0, items: 0, gems: 0, scrolls: 0, ...patch }
+      });
+      if (result.ok) await send({ action: "finish", id });
+      return result;
+    }
   };
 }
 test("duas abas disputando o mesmo limite não conseguem gastar em duplicidade", async () => {
@@ -358,6 +376,8 @@ test("matriz de limites por destino, incluindo saltos de raridade, Evento e aura
 test("a fila cancela Arcanos com aba desatualizada, leitura indisponível ou limite alterado", async () => {
   const { c, state } = game();
   load(c, "request-manager", "inventory-tracker");
+  c.RiftControl.authorize = async () => true;
+  c.RiftControl.ledger = async () => ({ ok: true });
   state.characterEpoch = 1;
   const session = { isEpochCurrent: () => true },
     inventory = c.createInventoryTracker({ state, ...session });
@@ -749,4 +769,120 @@ test("condições de forja mostram o valor exigido e param no primeiro impedimen
   assert.equal(last.current, 2);
   assert.equal(last.required, "< 2");
   assert.equal(last.ok, false);
+});
+
+test("cancelamento identificado devolve todos os recursos na hora original uma única vez", async () => {
+  const { send, intent, store, tick } = worker();
+  const req = intent({ gold: 30, items: 2, gems: 4, scrolls: 1 });
+  assert.ok((await send(req)).ok);
+  assert.equal((await send(req)).ok, false);
+  assert.equal(store.riftLedger.hours[0].gold, 30);
+  const cancel = { action: "cancel", id: req.id };
+  assert.equal((await send(cancel, 2)).ok, false);
+  tick(3600000);
+  store.advanced.conservative = false;
+  assert.ok((await send(cancel)).ok);
+  assert.ok((await send(cancel)).ok);
+  for (const key of ["gold", "items", "gems", "scrolls"]) assert.equal(store.riftLedger.hours[0][key], 0);
+  assert.equal(store.riftPendingWrite, null);
+});
+test("cancelamento anterior à reserva atrasada e repetição de conclusão são idempotentes", async () => {
+  const { send, intent, store } = worker();
+  const req = intent({ gold: 12 });
+  await send({ action: "cancel", id: req.id });
+  assert.equal((await send(req)).ok, false);
+  const second = intent({ gold: 50 });
+  assert.ok((await send(second)).ok);
+  for (const action of ["finish", "finish", "cancel"]) assert.ok((await send({ action, id: second.id })).ok);
+  assert.equal(store.riftLedger.hours[0].gold, 50);
+});
+test("nova executora aguarda o prazo e reconcilia sem estornar uma tentativa incerta", async () => {
+  const { send, intent, store, tick } = worker();
+  const req = intent({ gold: 60 });
+  assert.ok((await send(req)).ok);
+  const reconcile = { action: "reconcile", id: req.id };
+  assert.equal((await send(reconcile, 2)).ok, false);
+  tick(15001);
+  assert.equal((await send(intent({ gold: 5 }), 2)).pending.id, req.id);
+  assert.ok((await send(reconcile, 2)).ok);
+  assert.equal((await send(intent({ gold: 41 }), 2)).ok, false);
+  assert.equal(store.riftLedger.hours[0].gold, 60);
+});
+test("mesmo sem modo conservador duelos e missões respeitam a escrita pendente", async () => {
+  const { send, intent, store } = worker();
+  store.advanced.conservative = false;
+  assert.ok((await send({ ...intent(), budget: null })).ok);
+  assert.equal((await send({ ...intent(), budget: false }, 2)).ok, false);
+  assert.equal(store.riftLedger, undefined);
+});
+test("fila cancela antes de postMessage e conserva o débito após envio incerto", async () => {
+  const { c, state } = game();
+  load(c, "request-manager");
+  state.options.conservative = true;
+  const events = [];
+  c.location = { origin: "https://riftstream.com.br" };
+  c.RiftExecutor = { recover: () => events.push("recover") };
+  c.chrome.runtime = {
+    sendMessage: async (msg) => {
+      events.push(msg.action);
+      return { ok: true };
+    }
+  };
+  const manager = c.createRequestManager({
+    state,
+    session: { isEpochCurrent: () => true },
+    inventory: { needsRefresh: () => false, validateOperation: () => true, invalidateSnapshot() {} }
+  });
+  c.RiftStreamStorage = { get: async () => ({ masterEnabled: false }) };
+  const attempt = () => manager.postAndWait("RIFTSTREAM_ENHANCE_EXECUTE", "RESULT", { cost: 2 });
+  await manager.postAndWait("RIFTSTREAM_TRIGGER_FUSE", "RESULT", { cost: 1 });
+  assert.deepEqual(events.splice(0), ["reserve", "cancel"]);
+  c.postMessage = () => {
+    throw Error("clone");
+  };
+  assert.ok((await attempt()).aborted);
+  assert.deepEqual(events.splice(0), ["reserve", "cancel"]);
+  c.postMessage = (msg) => {
+    events.push("post");
+    setImmediate(() => manager.resolvePendingMessage({ ...msg, type: "RESULT", status: 503, ok: false }));
+  };
+  assert.ok((await attempt()).outcomeUnknown);
+  assert.deepEqual(events.splice(0), ["reserve", "post", "recover"]);
+  const pending = attempt();
+  await new Promise(setImmediate);
+  manager.cancelPendingWaits("freeze");
+  assert.ok((await pending).outcomeUnknown);
+  assert.deepEqual(events, ["reserve", "post", "recover"]);
+});
+test("timeout local de autorização solicita cancelamento sem enviar a operação", async () => {
+  const { c } = game();
+  const events = [];
+  let expire;
+  c.setTimeout = (fn) => {
+    expire = fn;
+    return 1;
+  };
+  c.clearTimeout = () => {};
+  c.chrome.runtime = {
+    sendMessage: (msg) => {
+      events.push([msg.action, msg.id]);
+      return msg.action === "reserve" ? new Promise(() => {}) : Promise.resolve({ ok: true });
+    }
+  };
+  const pending = c.RiftControl.authorize("RIFTSTREAM_ENHANCE_EXECUTE", { cost: 2 }, { id: "abc" }, true);
+  expire();
+  assert.equal(await pending, false);
+  assert.deepEqual(events, [
+    ["reserve", "abc"],
+    ["cancel", "abc"]
+  ]);
+});
+test("desligar o bot bloqueia novas autorizações mas permite concluir o cancelamento", async () => {
+  const { send, store, intent } = worker();
+  const req = intent({ gold: 10 });
+  assert.ok((await send(req)).ok);
+  store.masterEnabled = false;
+  assert.ok((await send({ action: "cancel", id: req.id })).ok);
+  assert.equal((await send(intent({ gold: 10 }))).ok, false);
+  assert.equal(store.riftLedger.hours[0].gold, 0);
 });
