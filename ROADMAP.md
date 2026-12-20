@@ -1144,7 +1144,14 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Exportar as métricas e separar forjas comuns, superiores, perdas efetivas e erros HTTP.
 - [ ] Conferir em sessão real prolongada os intervalos de suspensão, a troca de ritmo e o encerramento em cada navegador.
 
-**Próxima etapa** · Beta.16 com contratos tipados e cobertura mensurável.
+#### 5.2.0-beta.16 · Contratos e cobertura
+
+- [x] Ampliar o checkJs estrito de quatro para oito módulos.
+- [x] Aplicar limites agregados de 95% de linhas, 85% de ramificações e 95% de funções nesses módulos em testes e publicação.
+- [x] Exercitar os contratos diretamente, inclusive com dados de sessão ausentes ou inválidos.
+- [ ] Expandir gradualmente o conjunto verificado e acompanhar a cobertura dos demais contextos.
+
+**Próxima etapa** · Beta.17 com testes de integração entre contextos da extensão.
 
 #### Experiência do usuário
 
@@ -1159,7 +1166,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 
 #### Engenharia e manutenção
 
-- [ ] Ampliar contratos tipados e cobertura mensurável.
+- [x] Ampliar contratos tipados e cobertura mensurável.
 - [ ] Testar integração entre contextos.
 - [ ] Automatizar testes visuais com Playwright.
 - [ ] Incorporar testes de acessibilidade.

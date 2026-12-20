@@ -234,7 +234,13 @@ O build usa esbuild para agrupar os módulos internos de cada pasta `modules/` n
 
 O arquivo `src/shared/modules/policy.js` reúne o catálogo, os intervalos em milissegundos e os códigos de bloqueio. O comando `npm run check` valida a sintaxe e aplica `checkJs` aos módulos listados em `tsconfig.check.json`.
 
-Antes de publicar, rode `npm run lint`, `npm run check` e `npm test`.
+Antes de publicar, rode `npm run lint`, `npm run validate:manifest`, `npm run check` e `npm run test:coverage`.
+
+### Cobertura dos contratos
+
+Use a versão atual do Node 24 com suporte a `--test-coverage-include-all`. O comando `npm run test:coverage` compila a extensão e roda a suíte completa. A cobertura é agregada apenas para os arquivos explícitos de `include` em `tsconfig.check.json`, inclusive fontes nunca carregadas. O mínimo é 95% para linhas e funções e 85% para ramificações. A pipeline falha ao ficar abaixo de qualquer limite.
+
+Ao incluir um módulo, verifique seus tipos com `npm run check:types` e teste a fonte diretamente. Testes executados sobre o pacote em `dist` continuam na suíte, mas o Node pode atribuir a execução apenas ao pacote. Para rodar a suíte sem instrumentação, use `npm test`.
 
 ### Testes no Windows
 

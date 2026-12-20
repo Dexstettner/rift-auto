@@ -14,6 +14,10 @@
     "src/shared/modules/policy.js",
     "src/shared/modules/bridge.js",
     "src/shared/modules/log-text.js",
-    "src/background/modules/preference-writer.js"
+    "src/background/modules/preference-writer.js",
+    "src/shared/modules/energy.js",
+    "src/shared/modules/session-clock.js",
+    "src/shared/modules/awake.js",
+    "src/shared/modules/forge-session.js"
   ]
 }

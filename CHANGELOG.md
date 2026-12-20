@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.16
+
+Onda 3 · Contratos e cobertura
+
+- Verificação estrita ampliada para energia, proteção contra suspensão, sessão e escopo da forja.
+- Modos inválidos voltam ao ritmo equilibrado.
+- A pipeline de testes e publicação verifica a cobertura dos oito módulos listados no tsconfig.
+- Sete novos testes diretos dos contratos. Mesmas permissões da beta.15.
+
 # Rift Auto 5.2.0-beta.15
 
 Onda 3 · Relatórios de sessão e saúde

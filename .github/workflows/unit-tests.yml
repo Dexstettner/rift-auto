@@ -29,8 +29,8 @@ jobs:
 
       - name: Executar testes unitários
         if: runner.os != 'Windows'
-        run: npm test
+        run: npm run test:coverage
       - name: Executar testes unitários no CMD
         if: runner.os == 'Windows'
         shell: cmd
-        run: npm test
+        run: npm run test:coverage

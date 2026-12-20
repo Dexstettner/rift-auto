@@ -1,10 +1,11 @@
 {
   "name": "riftstream-watcher",
   "private": true,
-  "version": "5.2.0-beta.15",
+  "version": "5.2.0-beta.16",
   "description": "Ferramentas auxiliares para a plataforma RiftStream",
   "scripts": {
     "test": "node scripts/build.cjs && node --test tests/*.test.cjs",
+    "test:coverage": "node scripts/build.cjs && node scripts/coverage.cjs",
     "validate:manifest": "npm run build",
     "check": "node scripts/check-js.cjs && npm run check:types",
     "check:types": "tsc --project tsconfig.check.json",

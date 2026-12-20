@@ -1,7 +1,15 @@
 /** @fileoverview Contrato da solicitação opcional de energia. O prazo é absoluto e limitado à sessão. */
 export const durations = Object.freeze([30, 60, 120, 240, 480, 720, 1440]);
 export const permission = { permissions: ["power"] };
-/** @param {object} api API de extensão. @returns {boolean} Requisitos disponíveis antes do consentimento. */
+/**
+ * @typedef {object} PowerApi
+ * @property {{request?:Function,contains?:Function}} [permissions] Consentimento opcional.
+ * @property {{session?:{get?:Function,set?:Function}}} [storage] Prazo da sessão.
+ * @property {{create?:Function,clear?:Function}} [alarms] Expiração da proteção.
+ * @property {{getManifest?:()=>{optional_permissions?:string[]},getBrowserInfo?:Function}} [runtime] Ambiente.
+ * @property {{requestKeepAwake?:(level:"system")=>void,releaseKeepAwake?:()=>void}} [power] Energia.
+ */
+/** @param {PowerApi} api API de extensão. @returns {boolean} Requisitos disponíveis antes do consentimento. */
 export function canAsk(api) {
   return !!(
     api?.permissions?.request &&
@@ -14,7 +22,7 @@ export function canAsk(api) {
     (!api.runtime.getBrowserInfo || api.power?.requestKeepAwake)
   );
 }
-/** @param {object} api API após a concessão. @returns {boolean} A solicitação pode ser aplicada e liberada. */
+/** @param {PowerApi} api API após a concessão. @returns {boolean} A solicitação pode ser aplicada e liberada. */
 export function canApply(api) {
   return (
     typeof api.power?.requestKeepAwake === "function" && typeof api.power?.releaseKeepAwake === "function"
