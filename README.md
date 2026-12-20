@@ -154,3 +154,13 @@ O build usa esbuild para agrupar os módulos internos de cada pasta `modules/` n
 O arquivo `src/shared/modules/policy.js` reúne o catálogo, os intervalos em milissegundos e os códigos de bloqueio. O comando `npm run check` valida a sintaxe e aplica `checkJs` aos módulos listados em `tsconfig.check.json`.
 
 Antes de publicar, rode `npm run lint`, `npm run check` e `npm test`.
+
+### Testes no Windows
+
+Na raiz do projeto, use o CMD com Node.js 24.
+
+```cmd
+npm ci --ignore-scripts && npm test
+```
+
+O build, os testes do instalador e a geração da release usam as dependências do projeto. A criação e a conferência dos arquivos ZIP dispensam instalar zip.exe ou unzip.exe. Em **Debug**, confira as APIs disponíveis antes de testar a instalação assistida.

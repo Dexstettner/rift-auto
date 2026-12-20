@@ -2,8 +2,11 @@
   "manifest_version": 3,
   "name": "RiftStream Watcher",
   "version": "5.2.0",
-  "version_name": "5.2.0-beta.3",
+  "version_name": "5.2.0-beta.4",
   "description": "Ferramentas auxiliares para a plataforma RiftStream.",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "permissions": [
     "storage",
     "alarms"

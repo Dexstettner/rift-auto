@@ -1,11 +1,13 @@
+import { capabilities } from "../shared/modules/capabilities.js";
 import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
 (() => {
   const api = globalThis.browser || chrome;
   const { state: s, polls, queueStatus, resetExecution } = window.RiftStreamContentState;
   const storage = window.RiftStreamStorage;
-  const id = crypto.randomUUID();
-  const locks = globalThis.navigator?.locks;
+  const features = capabilities(api);
+  const id = features.uuid ? crypto.randomUUID() : null;
+  const locks = features.locks && features.uuid ? globalThis.navigator.locks : null;
   let authenticated = false,
     frozen = false,
     loaded = false,
@@ -162,7 +164,9 @@ import { timing } from "../shared/modules/policy.js";
       : s.sessionExpired
         ? "Sessão expirada"
         : !locks || failed
-          ? "Trava indisponível"
+          ? features.uuid
+            ? "Trava indisponível"
+            : "Identificadores indisponíveis"
           : !authenticated
             ? "Aguardando autenticação"
             : frozen

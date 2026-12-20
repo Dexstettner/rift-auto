@@ -1,8 +1,11 @@
 /** @fileoverview Estado das abas por mensagem local, sem acordar páginas descartadas. */
+import { describeCapabilities } from "../../shared/modules/capabilities.js";
 (() => {
   const api = globalThis.browser || chrome;
   const root = document.getElementById("healthTabs"),
     feedback = document.getElementById("healthFeedback");
+  const notice = document.getElementById("browserCapabilities");
+  if (notice) notice.textContent = describeCapabilities(api).join(" ");
   let seq = 0,
     pending = null,
     retry;

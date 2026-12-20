@@ -1,4 +1,5 @@
 /** @fileoverview Catálogo imutável de comandos, validações e rótulos do histórico. */
+import { validCommand } from "./modules/bridge.js";
 import { commands, history, character, missions } from "./modules/operations.js";
 (() => {
   const origin = "https://z6ywq6r3ub.execute-api.us-east-1.amazonaws.com";
@@ -12,10 +13,51 @@ import { commands, history, character, missions } from "./modules/operations.js"
   function resolve(msg) {
     if (typeof msg?.type !== "string") return null;
     const route = commands[msg.type];
-    if (!route || (!route.poll && (!validId(msg.requestId) || !Number.isSafeInteger(msg.epoch)))) return null;
+    if (!route || !validCommand(msg)) return null;
     let path = route.path;
     const payload = route.empty || route.method === "GET" ? undefined : (msg.payload ?? {});
+    if (payload !== undefined) {
+      const keys = {
+        MISSIONS_CLAIM: ["period", "slot"],
+        DUEL_FIGHT: ["opponentId"],
+        TRIGGER_STAT_UPGRADE: ["amount"],
+        TRIGGER_FUSE: ["itemIds", "scrollItemId"],
+        ENHANCE_PREVIEW: ["targetId", "donorIds"],
+        ENHANCE_EXECUTE: ["targetId", "donorIds"],
+        RECYCLE_EXECUTE: ["itemIds"],
+        ORGANIZE_EXECUTE: ["by"],
+        CRAFT_EXECUTE: ["slot", "rarity"],
+        LOW_EXECUTE: ["type", "tier"],
+        GEM_SUPREME_EXECUTE: ["type", "fromTier", "scrollItemId"]
+      };
+      if (
+        typeof payload !== "object" ||
+        Array.isArray(payload) ||
+        !keys[route.op] ||
+        Object.keys(payload).some((k) => !keys[route.op].includes(k))
+      )
+        return null;
+      if (payload.scrollItemId != null && !validId(payload.scrollItemId)) return null;
+    }
     switch (route.op) {
+      case "MISSIONS_CLAIM":
+        if (!["d", "w"].includes(payload.period) || !Number.isSafeInteger(payload.slot) || payload.slot < 0)
+          return null;
+        break;
+      case "ENHANCE_PREVIEW":
+      case "ENHANCE_EXECUTE": {
+        const { targetId, donorIds } = payload;
+        if (
+          !validId(targetId) ||
+          !Array.isArray(donorIds) ||
+          donorIds.length < 1 ||
+          donorIds.length > 30 ||
+          !donorIds.every(validId) ||
+          new Set([targetId, ...donorIds]).size !== donorIds.length + 1
+        )
+          return null;
+        break;
+      }
       case "DUEL_FIGHT":
         if (
           typeof payload.opponentId !== "string" ||
@@ -29,7 +71,8 @@ import { commands, history, character, missions } from "./modules/operations.js"
         path = path.replace("{id}", encodeURIComponent(msg.id)) + "?simGems=true";
         break;
       case "TRIGGER_STAT_UPGRADE":
-        if (!["str", "vit", "def", "agi", "luk"].includes(msg.stat)) return null;
+        if (![1, 10].includes(payload.amount) || !["str", "vit", "def", "agi", "luk"].includes(msg.stat))
+          return null;
         path = path.replace("{atributo}", msg.stat);
         break;
       case "RECYCLE_EXECUTE":

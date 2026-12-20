@@ -1036,7 +1036,7 @@ test("telemetria do hook registra uma vez por envio e ignora bloqueios locais", 
   assert.equal(history().length, 1);
   assert.equal(history()[0].op, "PRISMATIC");
   assert.equal(history()[0].lost, true);
-  h.send({ type: "RIFTSTREAM_POLL_CHARACTER" });
+  h.send({ type: "RIFTSTREAM_POLL_CHARACTER", requestId: "read", epoch: 0 });
   await tick();
   assert.equal(history().length, 2);
   assert.equal(history()[1].status, 400);
@@ -1379,7 +1379,7 @@ test("hook mede intervalos sem atravessar pausa ou execução de personagem", as
   const h = setupHook(() => response(snapshot([])));
   await h.w.fetch(api + "/me/character", { headers: { Authorization: "Bearer fake" } });
   for (const run of [1, 1, 2]) {
-    h.send({ type: "RIFTSTREAM_POLL_CHARACTER", epoch: 0, run, delayMs: 7400 });
+    h.send({ type: "RIFTSTREAM_POLL_CHARACTER", requestId: "read", epoch: 0, run, delayMs: 7400 });
     await tick();
   }
   const rows = h.sent.filter((m) => m.type === "RIFTSTREAM_CALL_RECORDED").map((m) => m.event);

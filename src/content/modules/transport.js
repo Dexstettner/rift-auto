@@ -1,3 +1,4 @@
+import { pageFields, validReply } from "../../shared/modules/bridge.js";
 import { commands } from "../../shared/modules/operations.js";
 import { forgeScope } from "../../shared/modules/forge-session.js";
 import { timing } from "../../shared/modules/policy.js";
@@ -171,7 +172,7 @@ export function createTransport({ state, session, inventory, logError, queue }) 
               [...(snap?.items || []), ...(snap?.consumables || [])].find((i) => i.id === scrollId);
             window.postMessage(
               {
-                ...extraPayload,
+                ...pageFields(extraPayload),
                 scrollKind: scroll
                   ? window.RiftStreamHelpersScrolls?.resolveLuckScrollConfig(scroll)?.key
                   : undefined,
@@ -234,13 +235,7 @@ export function createTransport({ state, session, inventory, logError, queue }) 
     const pending = queue.active;
     if (!pending || msg?.requestId !== pending.requestId) return false;
     if (msg.type !== pending.expectedType) return true;
-    if (
-      msg.epoch !== pending.epoch ||
-      !Number.isInteger(msg.status) ||
-      msg.status < 0 ||
-      msg.status > 599 ||
-      typeof msg.ok !== "boolean"
-    ) {
+    if (msg.epoch !== pending.epoch || !validReply(msg)) {
       logError("Resposta inválida ignorada:", { requestId: msg.requestId, type: msg.type });
       return true;
     }

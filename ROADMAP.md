@@ -963,7 +963,18 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Simular dois lotes com saldo para apenas um. Comparar o bloqueio por orçamento e o mínimo de chance com a execução.
 - [ ] Conferir a ação inicial da alquimia com criação, reciclagem e evolução habilitadas.
 
-**Próxima beta** · Revisão dos contratos, segurança, capacidades do navegador e validações de compatibilidade antes da estável.
+#### 5.2.0-beta.4 · Contratos, segurança e compatibilidade
+
+- A ponte valida identificação, prazos, argumentos e respostas. A origem da página continua sem autenticar o emissor.
+- A validação do manifesto é compartilhada entre build e instalador. Console e painel usam o mesmo filtro de credenciais.
+- Debug mostra as dependências obrigatórias e opcionais. O instalador oferece atualização manual quando faltam APIs.
+- Os testes e o empacotamento geram ZIP em memória no Node 24. A pipeline inclui Windows via CMD.
+
+**Antes da estável**
+
+- [ ] Confirmar o resultado da pipeline no Windows e executar a instalação assistida a partir da beta.3 em uma cópia de teste.
+- [ ] Conferir Debug, troca de personagem, automações e atualização manual no Chrome, Opera GX e Firefox.
+- [ ] Registrar os resultados da matriz de navegadores abaixo.
 
 #### Confiabilidade
 
@@ -982,18 +993,18 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 
 - [x] Criar catálogo central de operações.
 - [x] Consolidar classificação das mutações e exceções da arena.
-- [ ] Centralizar capacidades do navegador.
-- [ ] Separar dependências opcionais das obrigatórias.
-- [ ] Expandir checkJs para preferências e contratos.
-- [ ] Reforçar validação defensiva entre os contextos.
-- [ ] Minimizar dados trafegados em MAIN.
-- [ ] Padronizar sanitização e testar credenciais fictícias.
-- [ ] Validar CSP e permissões na pipeline.
+- [x] Centralizar capacidades do navegador.
+- [x] Separar dependências opcionais das obrigatórias.
+- [x] Expandir checkJs para preferências e contratos.
+- [x] Reforçar validação defensiva entre os contextos.
+- [x] Minimizar dados trafegados em MAIN.
+- [x] Padronizar sanitização e testar credenciais fictícias.
+- [x] Validar CSP e permissões na pipeline.
 
 #### Compatibilidade
 
 - [x] Implementar fallback para ausência de `storage.session`.
-- [ ] Diagnosticar APIs indisponíveis no painel.
+- [x] Diagnosticar APIs indisponíveis no painel.
 - [ ] Validar Edge.
 - [ ] Validar Brave.
 - [ ] Validar Vivaldi.

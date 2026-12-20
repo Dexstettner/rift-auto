@@ -8,7 +8,10 @@ const base = { epoch: 0, requestId: "test" };
 const inputs = {
   DUEL_FIGHT: { payload: { opponentId: "12345678-1234-1234-1234-123456789abc" } },
   COMPARE: { id: "item-1" },
-  TRIGGER_STAT_UPGRADE: { stat: "agi" },
+  TRIGGER_STAT_UPGRADE: { stat: "agi", payload: { amount: 1 } },
+  ENHANCE_EXECUTE: { payload: { targetId: "a", donorIds: ["b"] } },
+  ENHANCE_PREVIEW: { payload: { targetId: "a", donorIds: ["b"] } },
+  MISSIONS_CLAIM: { payload: { period: "d", slot: 0 } },
   TRIGGER_FUSE: { payload: { itemIds: ["a", "b", "c"] } },
   RECYCLE_EXECUTE: { payload: { itemIds: ["a"] } },
   CRAFT_EXECUTE: { payload: { slot: "ring", rarity: 8 } },
@@ -49,7 +52,7 @@ test("24 rotas limitadas ao host autorizado preservam respostas, consultas e POS
     /\/item-1\/compare\?simGems=true$/
   );
   assert.match(
-    resolve({ ...base, type: "RIFTSTREAM_TRIGGER_STAT_UPGRADE", stat: "agi" }).url,
+    resolve({ ...base, type: "RIFTSTREAM_TRIGGER_STAT_UPGRADE", stat: "agi", payload: { amount: 1 } }).url,
     /\/stats\/agi$/
   );
 });
@@ -96,7 +99,7 @@ test("XHR reutilizado ignora terceiros e trata apenas o primeiro 401 da API ofic
   for (const f of manifest.content_scripts[0].js)
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", f), "utf8"), context);
   const x = new XHR();
-  const url = resolve({ type: "RIFTSTREAM_POLL_MISSIONS" }).url;
+  const url = resolve({ ...base, type: "RIFTSTREAM_POLL_MISSIONS" }).url;
   x.open("GET", url + "?a=1");
   x.status = 200;
   x.responseType = "json";
@@ -134,4 +137,27 @@ test("cada contrato classifica efeitos, perfil e orçamento, inclusive prévia, 
     assert.equal(route.budget, write && !["DUEL_FIGHT", "MISSIONS_CLAIM"].includes(route.op));
     assert.equal(history[route.metric][2], write ? "write" : "read");
   }
+});
+
+test("ponte rejeita correlação inválida, prazo excessivo e argumentos inesperados", () => {
+  const poll = { ...base, type: "RIFTSTREAM_POLL_CHARACTER" };
+  for (const extra of [
+    { requestId: "" },
+    { epoch: -1 },
+    { epoch: 0.5 },
+    { timeoutMs: 60001 },
+    { snapshotRevision: "1" }
+  ])
+    assert.equal(resolve({ ...poll, ...extra }), null);
+  for (const payload of [
+    { period: "m", slot: 0 },
+    { period: "d", slot: -1 },
+    { period: "w", slot: 0, extra: true }
+  ])
+    assert.equal(resolve({ ...base, type: "RIFTSTREAM_MISSIONS_CLAIM", payload }), null);
+  for (const donorIds of [["a"], ["b", "b"], []])
+    assert.equal(
+      resolve({ ...base, type: "RIFTSTREAM_ENHANCE_EXECUTE", payload: { targetId: "a", donorIds } }),
+      null
+    );
 });

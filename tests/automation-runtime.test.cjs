@@ -288,9 +288,12 @@ test("forja atravessa a ponte isolada e recebe a resposta do hook sem compartilh
   for (const file of manifest.content_scripts.find((e) => e.world === "MAIN").js) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../dist/extension", file), "utf8"), page);
   }
-  await game.fetch(page.RiftRoutes.resolve({ type: "RIFTSTREAM_POLL_CHARACTER" }).url, {
-    headers: { Authorization: "Bearer test" }
-  });
+  await game.fetch(
+    page.RiftRoutes.resolve({ type: "RIFTSTREAM_POLL_CHARACTER", requestId: "read", epoch: 0 }).url,
+    {
+      headers: { Authorization: "Bearer test" }
+    }
+  );
   ctx.postAndWait = (type, expected, extra, timeoutMs, epoch) =>
     new Promise((resolve) => {
       reply = (msg) => {

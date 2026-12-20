@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.4
+
+Quarta beta da Onda 1. Pause o bot, aguarde o fim das operações e recarregue as abas do jogo e das configurações após atualizar.
+
+- Os testes do instalador e a geração da release usam o fflate no Node.js 24. No Windows, execute `npm ci --ignore-scripts` antes de testar. A pipeline executa a suíte no Ubuntu e no Windows via CMD.
+- O painel Debug identifica APIs indisponíveis e orienta a atualização manual quando necessário.
+- O instalador e o build verificam a política de conteúdo, os hosts e as permissões da extensão.
+- A ponte valida comandos e respostas, limita os campos enviados à página e filtra dados sensíveis nos logs.
+
 # Rift Auto 5.2.0-beta.3
 
 Terceira beta da Onda 1. Pause o bot e aguarde a fila ficar ociosa antes de instalar. Recarregue as abas do jogo e das configurações. A sequência antiga, mantida apenas na memória da aba, começa zerada nesta atualização.

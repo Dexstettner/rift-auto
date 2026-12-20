@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { execFileSync } = require("node:child_process");
+const { archive } = require("../scripts/archive.cjs");
+const { zipSync } = require("fflate");
 const root = path.resolve(__dirname, "../dist/extension");
 require("../dist/extension/updates.js");
 require("../dist/extension/fflate.js");
@@ -73,7 +74,7 @@ function job(dir) {
 }
 test("ZIP real do projeto passa pelo fflate, inclusive manifesto e dependências", () => {
   const files = fs.readdirSync(root).filter((f) => /\.(js|css|html|png)$/.test(f) || f === "manifest.json");
-  const pkg = execFileSync("zip", ["-q", "-X", "-", ...files], { cwd: root, maxBuffer: 10485760 });
+  const pkg = archive(root, files);
   const decoded = I.unpack(new Uint8Array(pkg), current, version);
   assert.deepEqual(Object.keys(decoded).sort(), files.sort());
   assert.throws(() => I.unpack(pkg, manifest, version), /mais recente/);
@@ -81,17 +82,8 @@ test("ZIP real do projeto passa pelo fflate, inclusive manifesto e dependências
   assert.throws(() => I.unpack(pkg, { ...current, host_permissions: [] }, version), /permissões/);
 });
 test("bloqueia nomes com travessia de diretórios antes de iniciar a escrita", () => {
-  const temp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "rift-"));
-  try {
-    fs.mkdirSync(path.join(temp, "inside"));
-    fs.writeFileSync(path.join(temp, "bad.js"), "bad");
-    const pkg = execFileSync("zip", ["-q", "-X", "-", "../bad.js"], {
-      cwd: path.join(temp, "inside")
-    });
-    assert.throws(() => I.unpack(pkg, current, version), /inseguro/);
-  } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
-  }
+  const pkg = zipSync({ "../bad.js": text("bad") });
+  assert.throws(() => I.unpack(pkg, current, version), /inseguro/);
 });
 test("verifica nome, versão da pasta e arquivos exigidos antes da instalação", async () => {
   const dir = folder();
@@ -225,6 +217,8 @@ async function panel() {
   };
   const ctx = vm.createContext({
     RiftUpdates: U,
+    crypto: globalThis.crypto,
+    AbortSignal: globalThis.AbortSignal,
     structuredClone: globalThis.structuredClone,
     window: win,
     document: { getElementById: get },
@@ -286,16 +280,11 @@ test("permissão negada e arquivo bloqueado nunca recarregam a extensão", async
   assert.ok(!h.calls.includes("reload"));
 });
 
-test("instalador aceita a inicialização dupla e rejeita alterações de scripts ou permissões", (t) => {
-  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "rift-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+test("instalador aceita a inicialização dupla e rejeita alterações de scripts ou permissões", () => {
   const files = fs.readdirSync(root).filter((f) => /\.(js|css|html|png)$/.test(f));
-  for (const name of files) fs.copyFileSync(path.join(root, name), path.join(dir, name));
   const scripts = [...U.backgroundScripts];
-  const pkg = (background, extra = {}) => {
-    fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ ...manifest, background, ...extra }));
-    return new Uint8Array(execFileSync("zip", ["-q", "-X", "-", "manifest.json", ...files], { cwd: dir }));
-  };
+  const pkg = (background, extra = {}) =>
+    archive(root, files, { "manifest.json": text(JSON.stringify({ ...manifest, background, ...extra })) });
   const both = { service_worker: "background.js", scripts };
   assert.ok(I.unpack(pkg(both), current, version)["background.js"]);
   for (const background of [
@@ -310,5 +299,20 @@ test("instalador aceita a inicialização dupla e rejeita alterações de script
   assert.throws(
     () => I.unpack(pkg(both, { permissions: [...manifest.permissions, "tabs"] }), current, version),
     /permissões/
+  );
+  assert.throws(
+    () =>
+      I.unpack(
+        pkg(both, { content_security_policy: { extension_pages: "script-src 'self' 'unsafe-eval'" } }),
+        current,
+        version
+      ),
+    /CSP/
+  );
+  const scriptsChanged = structuredClone(manifest.content_scripts);
+  scriptsChanged[0].matches = ["<all_urls>"];
+  assert.throws(
+    () => I.unpack(pkg(both, { content_scripts: scriptsChanged }), current, version),
+    /content_scripts/
   );
 });

@@ -1,3 +1,4 @@
+import { logText } from "../shared/modules/log-text.js";
 /**
  * @fileoverview Script injetado no contexto MAIN da página para interceptar fetch/XHR, capturar token Authorization e executar chamadas autenticadas.
  * @module RiftStreamPageHook
@@ -70,9 +71,9 @@ import { installInterception } from "./modules/interception.js";
    */
   function logDebug(...args) {
     if (debug) {
-      console.log("[RiftStream Hook]", ...args);
+      console.log("[RiftStream Hook]", logText(args));
       window.postMessage(
-        { type: "RIFTSTREAM_DEBUG_LOG", level: "info", text: args[0] },
+        { type: "RIFTSTREAM_DEBUG_LOG", level: "info", text: logText([args[0]]) },
         window.location.origin
       );
     }
@@ -85,9 +86,9 @@ import { installInterception } from "./modules/interception.js";
    */
   function logError(...args) {
     if (debug) {
-      console.error("[RiftStream Hook]", ...args);
+      console.error("[RiftStream Hook]", logText(args));
       window.postMessage(
-        { type: "RIFTSTREAM_DEBUG_LOG", level: "error", text: args[0] },
+        { type: "RIFTSTREAM_DEBUG_LOG", level: "error", text: logText([args[0]]) },
         window.location.origin
       );
     }
@@ -371,7 +372,8 @@ import { installInterception } from "./modules/interception.js";
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
     if (msg.type === "RIFTSTREAM_SET_DEBUG") {
-      debug = Boolean(msg.debug);
+      if (typeof msg.debug !== "boolean") return;
+      debug = msg.debug;
       if (capturedAuthHeader) window.postMessage({ type: "RIFTSTREAM_AUTH_READY" }, window.location.origin);
       return;
     }

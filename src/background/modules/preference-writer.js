@@ -1,4 +1,5 @@
 /** @fileoverview Escritor único para preferências e transições de perfil. */
+import { counter } from "../../shared/modules/bridge.js";
 const keys = new Set([
   "autoFuse",
   "fuseSlotsEnabled",
@@ -39,11 +40,11 @@ export function createPreferenceWriter(local) {
       if (
         !patch ||
         typeof patch !== "object" ||
+        Array.isArray(patch) ||
         !Object.keys(patch).length ||
         Object.keys(patch).some((k) => !keys.has(k)) ||
         ("masterEnabled" in patch && patch.masterEnabled !== false) ||
-        !Number.isSafeInteger(revision) ||
-        revision < 0 ||
+        !counter(revision) ||
         revision >= Number.MAX_SAFE_INTEGER
       )
         return { ok: false };

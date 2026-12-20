@@ -12,6 +12,8 @@
   },
   "include": [
     "src/shared/modules/policy.js",
+    "src/shared/modules/bridge.js",
+    "src/shared/modules/log-text.js",
     "src/background/modules/preference-writer.js"
   ]
 }

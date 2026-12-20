@@ -119,6 +119,7 @@ import { order } from "../shared/modules/policy.js";
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.origin !== window.location.origin || !event.data) return;
     const msg = event.data;
+    if (typeof msg.type !== "string" || !msg.type.startsWith("RIFTSTREAM_")) return;
     if (msg.type === "RIFTSTREAM_AUTH_READY") {
       window.RiftExecutor?.authenticated();
       return;
@@ -152,7 +153,8 @@ import { order } from "../shared/modules/policy.js";
     }
     if (state.sessionExpired) return;
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_DETECTED") {
-      handleCharacterSwitchDetected(msg);
+      if (Number.isSafeInteger(msg.epoch) && msg.epoch > state.characterEpoch)
+        handleCharacterSwitchDetected(msg);
       return;
     }
     if (msg.type === "RIFTSTREAM_CHARACTER_SWITCH_FINISHED") {

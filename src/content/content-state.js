@@ -1,3 +1,4 @@
+import { logText } from "../shared/modules/log-text.js";
 /** @fileoverview Estado da aba e composição dos módulos de automação. */
 (() => {
   const state = {
@@ -34,7 +35,7 @@
    */
   function logInfo(...args) {
     if (state.debug) {
-      console.log("[RiftStream Bot]", ...args);
+      console.log("[RiftStream Bot]", logText(args));
       window.RiftDebugLog?.append("Bot", "info", args);
     }
   }
@@ -46,7 +47,7 @@
    */
   function logError(...args) {
     if (state.debug) {
-      console.error("[RiftStream Bot]", ...args);
+      console.error("[RiftStream Bot]", logText(args));
       window.RiftDebugLog?.append("Bot", "error", args);
     }
   }

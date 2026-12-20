@@ -1,3 +1,4 @@
+import { policyErrors } from "../../shared/modules/manifest-policy.js";
 const U = globalThis.RiftUpdates;
 const limit = 8 * 1024 * 1024,
   decoder = new TextDecoder("utf-8", { fatal: true });
@@ -53,6 +54,8 @@ function unpack(bytes, current, version) {
     if ((manifest[key] || []).some((p) => !current[key]?.includes(p)))
       throw Error("Novas permissões exigem instalação manual após revisão.");
   }
+  const issues = policyErrors(manifest);
+  if (issues.length) throw Error(issues.join(" "));
   const bg = manifest.background;
   if (
     !manifest.content_scripts?.length ||

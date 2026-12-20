@@ -82,6 +82,7 @@ function validateManifest(rootDir, manifest) {
     return { errors: ["A raiz do manifest.json deve ser um objeto JSON."], warnings };
   }
 
+  errors.push(...require("../src/shared/modules/manifest-policy.js").policyErrors(manifest));
   if (manifest.manifest_version !== 3) addError("manifest_version deve ser 3 (Manifest V3).");
   if (typeof manifest.name !== "string" || manifest.name.trim().length < 1 || manifest.name.length > 45) {
     addError("name deve ser uma string entre 1 e 45 caracteres.");

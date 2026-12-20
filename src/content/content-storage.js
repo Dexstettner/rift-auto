@@ -15,7 +15,7 @@
    * @returns {void}
    */
   function syncDebugToPage(enabled) {
-    window.postMessage({ type: "RIFTSTREAM_SET_DEBUG", debug: Boolean(enabled) }, "*");
+    window.postMessage({ type: "RIFTSTREAM_SET_DEBUG", debug: Boolean(enabled) }, window.location.origin);
   }
 
   /**

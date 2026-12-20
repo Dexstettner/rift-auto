@@ -3,7 +3,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
+const { archive } = require("./archive.cjs");
 const { createHash } = require("node:crypto");
 const { buildExtension } = require("./build.cjs");
 require("../src/updates/updates.js");
@@ -25,9 +25,7 @@ function validate(tag, manifest, pkg) {
 }
 /** @param {string} zip ZIP de destino. @param {string[]} files Arquivos instaláveis. @param {string} cwd Pasta de origem. */
 function pack(zip, files, cwd) {
-  fs.rmSync(zip, { force: true });
-  execFileSync("zip", ["-q", "-X", zip, ...files], { cwd });
-  execFileSync("unzip", ["-tq", zip]);
+  fs.writeFileSync(zip, archive(cwd, files));
   const digest = createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
   fs.writeFileSync(zip + ".sha256", digest + "  " + path.basename(zip) + "\n");
 }

@@ -1,4 +1,5 @@
 /** @fileoverview Instalação assistida na aba de opções. Nunca abre o seletor no popup. */
+import { capabilities } from "../../shared/modules/capabilities.js";
 (() => {
   const api = globalThis.browser || chrome,
     U = globalThis.RiftUpdates,
@@ -11,8 +12,7 @@
       "Firefox · Baixe o ZIP indicado e carregue a extensão temporária em about:debugging#/runtime/this-firefox. Ao reiniciar o navegador, carregue-a novamente.";
     return;
   }
-  const supported =
-    typeof window.showDirectoryPicker === "function" && !!navigator.locks && !!globalThis.indexedDB;
+  const supported = capabilities(api).install;
   let db,
     dir,
     pending,

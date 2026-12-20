@@ -1,25 +1,9 @@
+import { logText } from "../shared/modules/log-text.js";
 /** @fileoverview Registro transitório do modo DEBUG, isolado por documento do jogo. */
 (() => {
   const api = globalThis.browser || globalThis.chrome;
   const entries = [],
     ports = new Set();
-  const fields = ["target", "chance", "cost", "type", "status"];
-  /** @param {unknown} value Argumento do bot. @returns {string} Texto limitado, sem objetos de rede ou pilhas. */
-  function describe(value) {
-    if (value && typeof value === "object") {
-      if (Array.isArray(value))
-        return value
-          .slice(0, 16)
-          .filter((k) => typeof k === "string")
-          .join(", ");
-      if (typeof value.message === "string") return value.message;
-      return fields
-        .filter((k) => ["number", "boolean", "string"].includes(typeof value[k]))
-        .map((k) => k + "=" + value[k])
-        .join(" ");
-    }
-    return ["string", "boolean", "number"].includes(typeof value) ? String(value) : "";
-  }
   /** @param {object} event Mensagem para os painéis conectados a esta aba. */
   function notify(event) {
     for (const port of ports) {
@@ -35,19 +19,7 @@
   function append(source, level, args) {
     if (!window.RiftStreamContentState.state.debug) return;
     try {
-      const text = args
-        .map(describe)
-        .filter(Boolean)
-        .join(" ")
-        .slice(0, 1500)
-        .replace(/[\r\n\t]+/g, " ")
-        .replace(/https?:\/\/\S+/gi, "[URL]")
-        .replace(
-          /\b(?:authorization|bearer|cookie|(?:access|refresh)[_-]?token|token|password|senha|api[_-]?key)\b[\s"':=]+.*/gi,
-          "[credencial omitida]"
-        )
-        .replace(/[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[credencial omitida]")
-        .slice(0, 500);
+      const text = logText(args);
       if (!text) return;
       const entry = { at: Date.now(), source, level: level === "error" ? "error" : "info", text };
       entries.push(entry);
