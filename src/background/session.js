@@ -12,6 +12,7 @@
    * Mantém o início durante suspensões do service worker. */
   async function setStart(enabled, at) {
     const session = api.storage.session;
+    if (!session) return;
     const previous = (await session.get("riftStartedAt")).riftStartedAt;
     if (!enabled) await session.remove("riftStartedAt");
     else if (!previous) await session.set({ riftStartedAt: at });

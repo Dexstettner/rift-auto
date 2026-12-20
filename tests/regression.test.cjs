@@ -690,6 +690,10 @@ test("configuração: restaura preferências independentes e persiste apenas a o
       return nodes.filter((n) => key in n.dataset && (!attr[2] || n.dataset[key] === attr[2]));
     }
   };
+  chrome.runtime.sendMessage = async ({ patch }) => {
+    chrome.storage.local.set(patch, () => {});
+    return { ok: true };
+  };
   load(["constants.js", "helpers-core.js", "storage.js", "settings.js"], {
     chrome,
     document,
@@ -850,7 +854,7 @@ test("lote configurado de 30 preserva itens com gemas", () => {
   assert.equal(result[0].id, "1");
 });
 
-test("popup só liga, desliga e abre configurações sem alterar os filtros", async () => {
+test("popup sem storage.session só liga, desliga e abre configurações sem alterar os filtros", async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json")));
   assert.equal(manifest.options_ui.open_in_tab, true);
   const html = fs.readFileSync(path.join(root, manifest.action.default_popup), "utf8");
@@ -876,7 +880,6 @@ test("popup só liga, desliga e abre configurações sem alterar os filtros", as
       }
     },
     storage: {
-      session: { get: async () => ({}) },
       onChanged: { addListener() {} },
       local: {
         get: async () => stored,

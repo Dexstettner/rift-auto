@@ -62,6 +62,10 @@ Em **Inventário e alquimia**, atualize e abra **Simular consumo do inventário*
 
 Salve as preferências atuais como um modelo manual ou vincule o modelo a uma classe. A aba principal aguarda a confirmação da classe pelo jogo. Personagens da mesma classe compartilham o perfil no mesmo navegador. Ao mudar para uma classe sem vínculo, o bot recupera as preferências gerais.
 
+Ao aplicar outro modelo sobre um perfil ativo, confira a prévia. A versão anterior fica salva como cópia manual e pode ser reaplicada. Reserve uma das 40 vagas para essa cópia. A escala e o modo DEBUG permanecem globais ao aplicar modelos. Se o JSON trouxer configurações diferentes para o perfil ativo e para a seção principal, a importação será interrompida.
+
+Se duas janelas alterarem o mesmo limite, confira o valor salvo antes de repetir a edição. Campos diferentes são mesclados. Reabra as configurações e recarregue as abas do jogo depois de atualizar a extensão.
+
 Confira os avisos por seção antes de ligar o bot. A importação de JSON e a restauração mostram as diferenças e deixam o bot desligado após a confirmação. Exporte as estatísticas em separado. A partir da 4.3.0, cada atualização assistida substitui o backup local anterior de preferências.
 
 ## Debug

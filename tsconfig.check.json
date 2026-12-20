@@ -11,6 +11,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "src/shared/modules/policy.js"
+    "src/shared/modules/policy.js",
+    "src/background/modules/preference-writer.js"
   ]
 }

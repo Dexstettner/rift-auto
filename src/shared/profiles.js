@@ -71,7 +71,7 @@ import { actions } from "./modules/policy.js";
   );
   const defaults = { ...C.DEFAULT_SETTINGS, advanced: {}, duelClasses: [], settingsScale: 100 };
   const empty = () => ({ items: [], active: "", base: null });
-  const keys = { ...defaults, riftProfiles: empty() };
+  const keys = { ...defaults, riftProfiles: empty(), riftPrefRevision: 0 };
   const object = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   const validName = (x) =>
     typeof x === "string" && x.length > 0 && x.length <= 48 && x.trim() === x && !/[\x00-\x1f]/.test(x);
@@ -160,7 +160,7 @@ import { actions } from "./modules/policy.js";
     validateBook(book);
     const current = book.items.find((i) => i.name === book.active);
     if (current) current.settings = settings;
-    return { settings, book };
+    return Object.defineProperty({ settings, book }, "revision", { value: local.riftPrefRevision ?? 0 });
   }
   /** @param {object} data Estado portátil. @param {string} cls Classe confirmada pela aba principal. @returns {object|null} Uma escrita única ou nenhuma. */
   function transition({ settings, book }, cls) {
@@ -178,14 +178,58 @@ import { actions } from "./modules/policy.js";
       }
     };
   }
+  /** @param {unknown} a Valor salvo. @param {unknown} b Valor efetivo. @returns {boolean} Igualdade sem depender da ordem das chaves. */
+  function equal(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b))
+      return false;
+    return (
+      Object.keys(a).length === Object.keys(b).length &&
+      Object.keys(a).every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]))
+    );
+  }
+  /** @param {object} data Documento validado do schema 1. */
+  function consistent({ settings, book }) {
+    const active = book.items.find((i) => i.name === book.active);
+    if (active && !equal(settings, active.settings))
+      throw Error(
+        "As configurações do backup divergem do perfil ativo. Corrija o arquivo antes de importar."
+      );
+  }
+  /** @param {object} live Estado confirmado. @param {string} name Perfil escolhido. @returns {object} Prévia reversível. */
+  function applyModel(live, name) {
+    const next = globalThis.structuredClone(live);
+    const saved = next.book.items.find((i) => i.name === name);
+    if (!saved) throw Error("Perfil indisponível.");
+    const active = next.book.items.find((i) => i.name === next.book.active);
+    next.settings = {
+      ...saved.settings,
+      debug: live.settings.debug,
+      settingsScale: live.settings.settingsScale
+    };
+    if (active && !equal(active.settings, next.settings)) {
+      if (next.book.items.length >= 40)
+        throw Error("Libere espaço para preservar uma cópia do perfil ativo.");
+      let n = 1,
+        copy;
+      do {
+        copy = active.name.slice(0, 32).trimEnd() + " (cópia " + n++ + ")";
+      } while (next.book.items.some((i) => i.name.toLowerCase() === copy.toLowerCase()));
+      next.book.items.push({ name: copy, cls: "", settings: active.settings });
+      active.settings = next.settings;
+    }
+    validateBook(next.book);
+    return next;
+  }
   /** @param {object} data Estado validado. @returns {object} Documento de backup. */
   function pack(data) {
     validate(data.settings);
     validateBook(data.book);
+    consistent(data);
     return {
       format: "rift-auto-preferences",
       schema: 1,
-      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "5.1.0",
+      version: (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version ?? "5.2.0",
       created: new Date().toISOString(),
       ...data
     };
@@ -203,6 +247,7 @@ import { actions } from "./modules/policy.js";
     );
     validate(raw.settings);
     validateBook(raw.book);
+    consistent(raw);
     return { settings: raw.settings, book: raw.book };
   }
   window.RiftProfiles = {
@@ -218,6 +263,7 @@ import { actions } from "./modules/policy.js";
     transition,
     pack,
     unpack,
+    applyModel,
     validName
   };
 })();

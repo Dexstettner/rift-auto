@@ -160,11 +160,14 @@
     const plan = preview;
     if (!plan) return;
     const live = await read();
-    if (plan !== preview || !same(live, plan.before)) {
+    if (plan !== preview || live.revision !== plan.before.revision || !same(live, plan.before)) {
       cancel();
       throw Error("As preferências mudaram. Refaça a prévia.");
     }
-    await store.set({ ...plan.next.settings, riftProfiles: plan.next.book, masterEnabled: false });
+    await store.commit(
+      { ...plan.next.settings, riftProfiles: plan.next.book, masterEnabled: false },
+      live.revision
+    );
     cancel();
     text("Preferências aplicadas. O bot permanece desligado.");
   });
@@ -191,7 +194,7 @@
     if (item) Object.assign(item, { cls, settings: data.settings });
     else data.book.items.push({ name, cls, settings: data.settings });
     P.validateBook(data.book);
-    await store.set({ riftProfiles: data.book });
+    await store.commit({ riftProfiles: data.book }, data.revision);
     el("modelName").value = "";
     el("modelClass").value = "";
     text("Perfil salvo.");
@@ -205,13 +208,21 @@
     box.append(
       label,
       button("Aplicar", async () => {
-        const live = await read(),
-          saved = live.book.items.find((i) => i.name === item.name);
-        if (!saved) throw Error("Perfil indisponível.");
-        const next = globalThis.structuredClone(live);
-        next.settings = saved.settings;
-        if (next.book.active)
-          next.book.items.find((i) => i.name === next.book.active).settings = next.settings;
+        const live = await read();
+        const next = P.applyModel(live, item.name);
+        if (
+          next.book.items.length > live.book.items.length &&
+          !confirm(
+            "Copiar " +
+              item.name +
+              " sobre " +
+              live.book.active +
+              "? A versão anterior ficará em " +
+              next.book.items.at(-1).name +
+              ". Confira a prévia antes de aplicar."
+          )
+        )
+          return;
         review(live, next, "Aplicar " + item.name + (next.book.active ? " sobre " + next.book.active : ""));
       })
     );

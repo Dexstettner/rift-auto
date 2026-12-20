@@ -5,7 +5,7 @@
    * @param {number} syncedAt Instante da leitura em ms.
    * @returns {object} Apenas dados de presença, sem inventário, credenciais ou identificadores. */
   function extract(snapshot, syncedAt) {
-    const minutes = snapshot.afkMinutes ?? 30;
+    const minutes = snapshot.afkMinutes;
     const at = typeof snapshot.lastActiveAt === "string" ? Date.parse(snapshot.lastActiveAt) : NaN;
     const channel = snapshot.currentChannel;
     return {

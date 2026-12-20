@@ -1,4 +1,5 @@
 /** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
+import { createPreferenceWriter } from "./modules/preference-writer.js";
 (() => {
   if (typeof importScripts === "function") importScripts("routes.js", "history.js");
   const { normalize, transact } = globalThis.RiftHistory;
@@ -12,7 +13,15 @@
   api.alarms.onAlarm.addListener((a) => {
     if (a.name === "rift-expire") cleanup();
   });
+  const writePreferences = createPreferenceWriter(api.storage?.local);
   api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.channel === "rift-preferences" && sender.id === api.runtime.id) {
+      const settings = sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html");
+      const game = sender.tab && sender.frameId === 0 && sender.url?.startsWith("https://riftstream.com.br/");
+      if (!settings && !(game && msg.patch?.riftProfiles && !("masterEnabled" in msg.patch))) return;
+      writePreferences(msg).then(reply, () => reply({ ok: false }));
+      return true;
+    }
     if (msg?.channel === "rift-ledger" && sender.id === api.runtime.id && sender.tab) {
       const run = ledgerQueue.then(() => ledger(msg));
       ledgerQueue = run.catch(() => undefined);

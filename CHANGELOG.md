@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.1
+
+Primeira beta da Onda 1. Exporte um backup antes de atualizar e recarregue as abas do jogo e de configurações após a instalação.
+
+- Alterações em campos diferentes são mescladas. Edições concorrentes do mesmo campo e prévias antigas são interrompidas com aviso.
+- Aplicar outro modelo sobre o perfil ativo exige confirmação e preserva uma cópia manual. Backups com configurações divergentes para o perfil ativo são recusados.
+- O indicador de presença deixa de presumir 30 minutos quando o jogo omite o limite de AFK.
+- O popup e a Visão geral continuam disponíveis quando o navegador não oferece o relógio de sessão.
+
 # Rift Auto 5.1.0
 
 - Reservas e ocupação usa duas colunas adaptáveis, com os limites acima das opções de proteção e prioridade.

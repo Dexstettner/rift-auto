@@ -22,7 +22,8 @@
   const applyClasses = (classes) => {
     for (const input of picks) input.checked = classes.includes(input.value);
   };
-  let saved = [];
+  let saved = [],
+    active = "";
   /** Recupera a estratégia local sem alterar uma sessão em andamento. */
   function restore() {
     if (view.active) return;
@@ -32,6 +33,7 @@
     applyClasses(saved);
   }
   window.RiftStreamStorage.onChanged((changes) => {
+    if (changes.riftProfiles) active = changes.riftProfiles.newValue?.active || "";
     if (!changes.duelStrategy && !changes.duelClasses) return;
     if (changes.duelStrategy) preferences = { ...defaults, ...changes.duelStrategy.newValue };
     if (changes.duelClasses) saved = changes.duelClasses.newValue || [];
@@ -40,8 +42,13 @@
   });
   for (const input of picks)
     input.onchange = async () => {
-      saved = selected();
-      await window.RiftStreamStorage.set({ duelClasses: saved });
+      const value = selected();
+      try {
+        await window.RiftStreamStorage.edit("duelClasses", null, value, saved, [], active);
+      } catch (error) {
+        applyClasses(saved);
+        window.RiftStreamStorage.report(error);
+      }
     };
   let view = {},
     pending = false,
@@ -356,10 +363,11 @@
       const field = el(key);
       const value = field.type === "number" ? field.valueAsNumber : field.value;
       if (field.type === "number" && (!Number.isSafeInteger(value) || value < 0)) return;
-      preferences = { ...preferences, [key]: value };
       try {
-        await window.RiftStreamStorage.set({ duelStrategy: preferences });
-      } catch {
+        await window.RiftStreamStorage.edit("duelStrategy", key, value, preferences[key], defaults, active);
+      } catch (error) {
+        field.value = preferences[key];
+        window.RiftStreamStorage.report(error);
         el("Note").textContent = "Não foi possível salvar a estratégia neste navegador.";
       }
     };
@@ -379,8 +387,9 @@
       if (view.active || view.busy) void send("status");
     }
   }, 2000);
-  void window.RiftStreamStorage.get({ duelClasses: [], duelStrategy: defaults })
-    .then(({ duelClasses, duelStrategy }) => {
+  void window.RiftStreamStorage.get({ duelClasses: [], duelStrategy: defaults, riftProfiles: null })
+    .then(({ duelClasses, duelStrategy, riftProfiles }) => {
+      active = riftProfiles?.active || "";
       preferences = { ...defaults, ...duelStrategy };
       ready = true;
       saved = Array.isArray(duelClasses) ? duelClasses : [];

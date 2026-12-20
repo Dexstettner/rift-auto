@@ -2,9 +2,20 @@
 (async () => {
   const storage = window.RiftStreamStorage;
   const root = document;
-  let options = (await storage.get({ advanced: {} })).advanced || {};
+  const defaults = { advanced: {}, riftProfiles: null };
+  const state = await storage.get(defaults).catch((error) => {
+    storage.report(error);
+    return null;
+  });
+  if (!state) {
+    for (const field of root.querySelectorAll("[data-pref]")) field.disabled = true;
+    return;
+  }
+  let options = state.advanced || {},
+    active = state.riftProfiles?.active || "";
   const updates = [];
   storage.onChanged((changes) => {
+    if (changes.riftProfiles) active = changes.riftProfiles.newValue?.active || "";
     if (!changes.advanced) return;
     options = changes.advanced.newValue || {};
     for (const fn of updates) fn();
@@ -46,11 +57,52 @@
         }
       };
     }
-    updates.push(() => {
+    let saving = false,
+      editing = false,
+      expected,
+      profile;
+    input.addEventListener("input", () => {
+      if (!editing) {
+        expected = options[key];
+        profile = active;
+        editing = true;
+      }
+    });
+    input.addEventListener("blur", () => {
+      editing = false;
+    });
+    const restore = () => {
       if (amount) show();
       else if (input.type === "checkbox") input.checked = options[key] === true;
       else input.value = options[key] ?? initial;
+    };
+    updates.push(() => {
+      if (!editing && !saving) restore();
     });
+    /** @param {boolean|number} value Valor validado do campo. */
+    async function persist(value) {
+      const before = editing ? expected : options[key],
+        origin = editing ? profile : active;
+      saving = true;
+      input.disabled = true;
+      try {
+        await storage.edit("advanced", key, value, before, {}, origin);
+      } catch (error) {
+        storage.report(error);
+      } finally {
+        editing = false;
+        try {
+          const fresh = await storage.get(defaults);
+          options = fresh.advanced || {};
+          active = fresh.riftProfiles?.active || "";
+        } catch (error) {
+          storage.report(error);
+        }
+        saving = false;
+        input.disabled = false;
+        restore();
+      }
+    }
     input.onchange = async () => {
       if (amount) {
         const value = window.RiftAmounts.parse(input.value, max);
@@ -63,9 +115,7 @@
           );
           return;
         }
-        options[key] = value;
-        show();
-        await storage.set({ advanced: options });
+        await persist(value);
         return;
       }
       if (
@@ -79,16 +129,13 @@
               : "Destruir definitivamente os equipamentos elegíveis dos tipos selecionados?"
         )
       ) {
-        input.checked = false;
+        editing = false;
+        restore();
         return;
       }
-      if (input.type === "checkbox") options[key] = input.checked;
-      else {
-        if (input.tagName !== "SELECT")
-          input.value = Math.max(+input.min, Math.min(+input.max, Math.trunc(+input.value)));
-        options[key] = +input.value;
-      }
-      await storage.set({ advanced: options });
+      if (input.type !== "checkbox" && input.tagName !== "SELECT")
+        input.value = Math.max(+input.min, Math.min(+input.max, Math.trunc(+input.value)));
+      await persist(input.type === "checkbox" ? input.checked : +input.value);
     };
   }
 })();

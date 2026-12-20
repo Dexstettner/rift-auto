@@ -173,3 +173,158 @@ test("Importa backups 4.x e 5.x com escala e exceções de diagnóstico", () => 
     assert.equal(JSON.stringify(P.unpack(raw)), JSON.stringify(data));
   }
 });
+
+test("Modelo manual preserva o perfil anterior e as opções globais até a confirmação", () => {
+  const d = P.snapshot({ autoFuse: true, settingsScale: 110, debug: true });
+  d.book.items.push(
+    { name: "Farm", cls: "warrior", settings: d.settings },
+    { name: "Economia", cls: "", settings: P.snapshot({ settingsScale: 130 }).settings }
+  );
+  const live = P.snapshot(P.transition(d, "warrior"));
+  const next = P.applyModel(live, "Economia");
+  assert.equal(live.book.items.length, 2);
+  assert.equal(next.settings.autoFuse, false);
+  assert.equal(next.settings.settingsScale, 110);
+  assert.equal(next.settings.debug, true);
+  assert.equal(next.book.items.at(-1).settings.autoFuse, true);
+  assert.equal(next.book.items.at(-1).cls, "");
+  assert.equal(P.unpack(P.pack(next)).book.active, "Farm");
+  while (live.book.items.length < 40)
+    live.book.items.push({ name: "P" + live.book.items.length, cls: "", settings: d.settings });
+  assert.throws(() => P.applyModel(live, "Economia"), /espaço/);
+});
+
+test("Backup rejeita divergência do perfil ativo, aceita chaves reordenadas e omite revisão local", () => {
+  const d = P.snapshot({ autoFuse: true, riftPrefRevision: 11 });
+  d.book.items.push({ name: "Farm", cls: "warrior", settings: d.settings });
+  const backup = JSON.parse(
+    JSON.stringify(P.pack(P.snapshot({ ...P.transition(d, "warrior"), riftPrefRevision: 11 })))
+  );
+  assert.equal("revision" in backup, false);
+  backup.settings = Object.fromEntries(Object.entries(backup.settings).reverse());
+  assert.doesNotThrow(() => P.unpack(backup));
+  backup.settings.autoFuse = false;
+  assert.throws(() => P.unpack(backup), /divergem/);
+});
+
+/** @returns {object} Dois clientes com leituras independentes e um background real em memória. */
+function clients() {
+  const db = { advanced: { reserve: 100 } },
+    listeners = [];
+  const local = {
+    get: async (defaults) => structuredClone({ ...defaults, ...db }),
+    set: async (patch) => Object.assign(db, structuredClone(patch))
+  };
+  const runtime = {
+    id: "test",
+    getURL: (path) => "chrome-extension://test/" + path,
+    onMessage: { addListener: (fn) => listeners.push(fn) }
+  };
+  const browser = {
+    runtime,
+    storage: { local },
+    alarms: { get: async () => true, onAlarm: { addListener() {} } }
+  };
+  load(["background"], { browser, RiftHistory: { transact: async () => {} } });
+  const send = (msg, sender = { id: "test", url: runtime.getURL("settings.html#perfis") }) =>
+    new Promise((resolve) => {
+      if (!listeners[0](msg, sender, resolve)) resolve(null);
+    });
+  runtime.sendMessage = send;
+  const client = () => load(["storage"], { browser }).RiftStreamStorage;
+  return { a: client(), b: client(), db, local, send };
+}
+
+test("Edições concorrentes em limites distintos mantêm os dois valores", async () => {
+  const { a, b, db } = clients();
+  await Promise.all([
+    a.edit("advanced", "reserve", 500, 100, {}, ""),
+    b.edit("advanced", "cap_gold", 200, undefined, {}, "")
+  ]);
+  assert.deepEqual(db.advanced, { reserve: 500, cap_gold: 200 });
+  assert.equal(db.riftPrefRevision, 2);
+});
+test("Edições simultâneas no mesmo limite exigem revisão, inclusive após troca de perfil", async () => {
+  const { a, b, db } = clients();
+  const results = await Promise.allSettled([
+    a.edit("advanced", "reserve", 500, 100, {}, ""),
+    b.edit("advanced", "reserve", 300, 100, {}, "")
+  ]);
+  assert.equal(results.filter((r) => r.reason?.conflict).length, 1);
+  await assert.rejects(a.commit({ debug: true }, 0), /Preferências/);
+  await a.commit({ riftProfiles: { active: "Farm" } }, 1);
+  await assert.rejects(b.edit("advanced", "reserve", 900, db.advanced.reserve, {}, ""), /Preferências/);
+  assert.equal(db.riftPrefRevision, 2);
+});
+test("Falha local não bloqueia a próxima gravação nem permite chaves estranhas", async () => {
+  const { a, local, db, send } = clients(),
+    write = local.set;
+  local.set = async () => {
+    throw Error("quota");
+  };
+  await assert.rejects(a.commit({ debug: true }, 0), /gravação/);
+  local.set = write;
+  await assert.rejects(a.commit({ masterEnabled: true }, 0));
+  await assert.rejects(a.commit({ riftLedger: {} }, 0));
+  assert.equal(
+    await send(
+      { channel: "rift-preferences", patch: { debug: true }, revision: 0 },
+      { id: "test", url: "https://example.org/" }
+    ),
+    null
+  );
+  await a.commit({ debug: true }, 0);
+  assert.equal(db.riftPrefRevision, 1);
+});
+test("Transição de classe passa pelo escritor e não substitui uma edição mais recente", async () => {
+  const { db, send, a } = clients();
+  const d = P.snapshot(db);
+  d.book.items.push({ name: "Farm", cls: "warrior", settings: P.snapshot({ autoFuse: true }).settings });
+  const patch = P.transition(d, "warrior");
+  const change = { channel: "rift-preferences", patch, revision: 0 };
+  const sender = { id: "test", tab: { id: 1 }, frameId: 0, url: "https://riftstream.com.br/" };
+  assert.equal((await send(change, sender)).ok, true);
+  await a.edit("advanced", "reserve", 999, undefined, {}, "Farm");
+  assert.equal((await send(change, sender)).conflict, true);
+  assert.equal(db.advanced.reserve, 999);
+});
+
+test("Edição avançada iniciada antes da troca de classe restaura o valor confirmado", async () => {
+  const { a, db } = clients();
+  const events = {},
+    warnings = [];
+  let changed;
+  const field = {
+    dataset: { pref: "tier" },
+    type: "number",
+    min: 0,
+    max: 8,
+    value: "3",
+    addEventListener: (event, fn) => (events[event] = fn),
+    set disabled(value) {
+      if (value) events.blur();
+    }
+  };
+  load(["options"], {
+    RiftStreamStorage: {
+      ...a,
+      onChanged(fn) {
+        changed = fn;
+      },
+      report: (error) => warnings.push(error)
+    },
+    document: { querySelectorAll: () => [field] }
+  });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  field.value = "6";
+  events.input();
+  db.riftProfiles = { active: "Farm" };
+  db.advanced = { tier: 4 };
+  changed({ riftProfiles: { newValue: db.riftProfiles }, advanced: { newValue: db.advanced } });
+  await field.onchange();
+  assert.equal(db.advanced.tier, 4);
+  assert.equal(Number(field.value), 4);
+  assert.equal(warnings[0].conflict, true);
+});

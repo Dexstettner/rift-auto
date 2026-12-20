@@ -89,6 +89,8 @@
   const defaults = { ...DEFAULT_SETTINGS, settingsScale: DEFAULT_SETTINGS_SCALE };
   const renderers = new Map([["settingsScale", applySettingsScale]]);
   const pending = new Map();
+  const confirmed = { ...defaults };
+  let active = "";
   const initialChanges = {};
   let loading = true;
 
@@ -98,11 +100,15 @@
   function render(patch) {
     const normalized = normalizeSettings(patch);
     for (const key of Object.keys(patch)) {
-      if (!pending.has(key)) renderers.get(key)?.(key === "settingsScale" ? patch[key] : normalized[key]);
+      if (!pending.has(key) && Object.hasOwn(defaults, key)) {
+        confirmed[key] = key === "settingsScale" ? patch[key] : normalized[key];
+        renderers.get(key)?.(confirmed[key]);
+      }
     }
   }
   storage.onChanged((changes) => {
     const patch = {};
+    if (changes.riftProfiles) active = changes.riftProfiles.newValue?.active || "";
     for (const [key, change] of Object.entries(changes)) {
       if (Object.hasOwn(defaults, key)) patch[key] = change.newValue ?? defaults[key];
     }
@@ -111,12 +117,13 @@
     else render(patch);
   });
   let queue = storage
-    .get(defaults)
+    .get({ ...defaults, riftProfiles: null })
     .catch((error) => {
-      console.error("Falha ao carregar preferências", error);
+      storage.report(error);
       return defaults;
     })
     .then((stored) => {
+      active = stored.riftProfiles?.active || active;
       loading = false;
       render({ ...stored, ...initialChanges });
     });
@@ -124,27 +131,34 @@
   /** Serializa a escrita de uma chave sem reenviar preferências de outros controles.
    * @param {string} key Preferência alterada.
    * @param {unknown} value Valor capturado no evento.
+   * @param {string|null} [member] Campo de um mapa.
    */
-  function save(key, value) {
+  function save(key, value, member = null) {
+    const previous = member ? confirmed[key][member] : confirmed[key],
+      profile = active;
+    confirmed[key] = value;
     const ticket = Symbol(key);
     pending.set(key, ticket);
-    queue = queue
-      .then(() => storage.set({ [key]: value }))
-      .then(async () => {
-        if (key !== "maxFuseRarity" || pending.get(key) !== ticket) return;
-        const saved = await storage.get({ maxFuseRarity: null });
-        if (pending.get(key) !== ticket) return;
-        const actual = window.RiftStreamHelpersCore.forgeLimit(saved.maxFuseRarity);
-        renderers.get(key)(actual);
-        displayLimit(actual, actual === value);
-      })
-      .catch((error) => {
-        console.error(error);
-        if (key === "maxFuseRarity") displayLimit(0, false);
-      })
-      .finally(() => {
-        if (pending.get(key) === ticket) pending.delete(key);
-      });
+    queue = queue.then(async () => {
+      try {
+        await storage.edit(key, member, member ? value[member] : value, previous, defaults[key], profile);
+      } catch (error) {
+        storage.report(error);
+      } finally {
+        if (pending.get(key) === ticket) {
+          pending.delete(key);
+          try {
+            const saved = await storage.get({ [key]: defaults[key] });
+            if (!pending.has(key)) {
+              render({ [key]: saved[key] });
+              if (key === "maxFuseRarity") displayLimit(confirmed[key], confirmed[key] === value);
+            }
+          } catch (error) {
+            storage.report(error);
+          }
+        }
+      }
+    });
   }
 
   for (const [key, id] of Object.entries(fields)) {
@@ -181,7 +195,7 @@
       if (isScroll) c.replaceChildren(...scrolls.map(({ label, key }) => new Option(label, key)));
       c.addEventListener("change", () => {
         values = { ...values, [c.dataset[attr]]: isScroll ? c.value : c.checked };
-        save(key, values);
+        save(key, values, c.dataset[attr]);
       });
     }
   }

@@ -3,7 +3,8 @@
   const { state: s, botCtx } = window.RiftStreamContentState;
   const P = window.RiftProfiles,
     storage = window.RiftStreamStorage;
-  let pending = false;
+  let pending = false,
+    retries = 0;
   /** Suspende consumo durante a troca e descarta leituras de uma época anterior. */
   function evaluate() {
     if (!botCtx.isEpochCurrent(s.characterEpoch) || !s.lastCharacterSnapshot) return;
@@ -25,18 +26,23 @@
         const local = await storage.get(P.keys);
         if (!current()) return;
         const patch = P.transition(P.snapshot(local), cls);
-        if (patch) await storage.set(patch);
+        if (patch) await storage.commit(patch, local.riftPrefRevision);
         if (!current()) return;
         const fresh = patch || local;
         s.profileBook = fresh.riftProfiles;
         Object.assign(s, window.RiftStreamHelpersCore.normalizeSettings(fresh));
         s.options = { tier: 3, ...fresh.advanced };
         window.RiftDiagnostics?.reconcile();
+        retries = 0;
         s.profilePending = false;
         window.RiftWorkshop?.reset();
         window.RiftStreamContentPolling.applyBackgroundPollingState();
         void window.RiftStreamContentMain?.runCharacterCycle();
-      } catch {
+      } catch (error) {
+        if (error.conflict && current() && retries++ < 3) {
+          void Promise.resolve().then(evaluate);
+          return;
+        }
         window.RiftStreamContentState.logError("Falha ao carregar perfil. Consumo suspenso.");
       } finally {
         pending = false;

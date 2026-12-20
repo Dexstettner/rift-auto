@@ -109,12 +109,12 @@ function setup() {
     }
   };
 }
-test("respeita 60 minutos, o limite exato e o padrão de 30 minutos", () => {
+test("respeita 60 minutos, o limite exato e a ausência do limite", () => {
   const { logic } = setup();
   const calc = (ch) => logic.evaluate(logic.extract(ch, initial), initial);
   assert.equal(calc(snap(3600000)).status, "online");
   assert.equal(calc(snap(3600001)).status, "afk");
-  assert.equal(calc({ ...snap(1800001), afkMinutes: undefined }).status, "afk");
+  assert.equal(calc({ ...snap(1800001), afkMinutes: undefined }).status, "unknown");
   assert.equal(calc({ ...snap(), lastActiveAt: "inválido" }).status, "unknown");
   assert.equal(calc({ ...snap(), currentChannel: null }).status, "offline");
   assert.equal(calc({ ...snap(), afkMinutes: -1 }).status, "unknown");

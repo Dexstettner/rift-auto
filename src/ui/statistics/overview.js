@@ -1,3 +1,4 @@
+import { sessionStart } from "../../shared/modules/session-clock.js";
 /** @fileoverview Visão por aba e relatórios do perfil do navegador. Nunca solicita ações do jogo. */
 (() => {
   const api = globalThis.browser || chrome,
@@ -179,7 +180,7 @@
       id = Number(el("gameTab").value);
     const [data, clock, h] = await Promise.all([
       api.storage.local.get(["masterEnabled"]),
-      api.storage.session.get("riftStartedAt"),
+      sessionStart(api.storage),
       id
         ? window.RiftGameConnection.send(id, { channel: "rift-health", action: "overview" }, 2200).catch(
             () => null
@@ -189,7 +190,7 @@
     if (rev !== liveRev || id !== Number(el("gameTab").value)) return;
     const now = Date.now(),
       enabled = data.masterEnabled;
-    started = enabled && clock.riftStartedAt;
+    started = enabled && clock;
     arena = h;
     const alerts = [],
       entries = Object.entries(h?.entries || {});
@@ -223,7 +224,12 @@
       "",
       stale || !h?.online ? "warn" : "good"
     );
-    card("Tempo ligado", "—", enabled ? "Sessão atual" : "Bot desligado", "runningClock");
+    card(
+      "Tempo ligado",
+      "—",
+      enabled ? (clock ? "Sessão atual" : "Relógio indisponível") : "Bot desligado",
+      "runningClock"
+    );
     card("Saldo", number(h?.gold), "Ouro observado");
     card(
       "Mochila",

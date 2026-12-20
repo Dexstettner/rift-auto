@@ -911,21 +911,40 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 **Estado inicial:** todas as entregas abaixo estão propostas. Registrar a versão efetivamente publicada, a evidência dos testes e eventuais pendências no fechamento de cada onda.
 
+### Política de publicação
+
+Cada onda começa com uma ou mais pré-releases numeradas `-beta.N` no canal **Estável e beta**. A tag estável só será criada após validação dos critérios da onda. Os testes locais e a publicação no GitHub são etapas separadas.
+
 ### Onda 1 · 5.2.0 — Estabilidade e base cross-browser
 
 **Prioridade muito alta.** Corrigir riscos atuais antes da migração de dados. A01–A08 orientam a implementação. A camada durável para transferência de execução será concluída na onda 2.
 
+#### 5.2.0-beta.1 · Preferências e compatibilidade
+
+A primeira entrega trata A01–A03. A proteção inicial de A02 consiste em confirmação, prévia e cópia reversível com limite de 40 perfis. A ativação temporária e o histórico completo continuam pendentes. A revisão fica fora do JSON portátil. A ausência de `storage.session` desabilita o relógio e a proteção de abas dependente dessa API.
+
+**Validação manual com o bot desligado**
+
+- [ ] Exportar a configuração na 5.1.0 e registrar o total de eventos antes de atualizar pelo canal beta.
+- [ ] Reabrir as configurações e recarregar o jogo. Conferir preferências, perfis e histórico.
+- [ ] Editar reserva e limite de ouro em duas janelas. Repetir com o mesmo campo e verificar o aviso de conflito.
+- [ ] Trocar de classe durante a edição de um limite. Confirmar que o perfil de destino continua intacto.
+- [ ] Cancelar uma prévia sem criar cópias. Confirmar outra e recuperar o perfil anterior pela cópia.
+- [ ] Importar um backup válido e tentar importar uma cópia divergente. Conferir que a segunda tentativa mantém o estado anterior.
+
+**Próximas betas** · Reservas sem envio, operações incertas, transferência de executor, sequência de perdas e paridade do simulador. Concluir a revisão dos contratos, segurança e validação em navegadores antes da estável.
+
 #### Confiabilidade
 
-- [ ] Centralizar gravações de preferências.
-- [ ] Evitar sobrescrita concorrente de `advanced` com alterações parciais.
-- [ ] Implementar revisão e resolução de conflitos.
+- [x] Centralizar gravações de preferências.
+- [x] Evitar sobrescrita concorrente de `advanced` com alterações parciais.
+- [x] Implementar revisão e resolução de conflitos.
 - [ ] Corrigir aplicação de modelo manual sobre perfil ativo.
-- [ ] Validar consistência interna de backups do schema 1.
+- [x] Validar consistência interna de backups do schema 1.
 - [ ] Corrigir escopo e redefinição da sequência de perdas.
 - [ ] Cancelar reservas financeiras comprovadamente não enviadas.
 - [ ] Tratar operações incertas e exigir nova leitura.
-- [ ] Rever o fallback de 30 minutos de AFK.
+- [x] Rever o fallback de 30 minutos de AFK.
 - [ ] Mostrar falhas de persistência e restaurar o valor confirmado.
 
 #### Arquitetura e segurança
@@ -942,7 +961,7 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 #### Compatibilidade
 
-- [ ] Implementar fallback para ausência de `storage.session`.
+- [x] Implementar fallback para ausência de `storage.session`.
 - [ ] Diagnosticar APIs indisponíveis no painel.
 - [ ] Validar Edge.
 - [ ] Validar Brave.
@@ -951,7 +970,7 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 #### Aceite da onda 1
 
-- [ ] Nenhuma perda de preferências nas edições concorrentes simuladas.
+- [x] Nenhuma perda de preferências nas edições concorrentes simuladas.
 - [ ] Operação cancelada antes do envio não contabilizada como enviada.
 - [ ] Nenhum POST incerto repetido automaticamente.
 - [ ] Backups atuais continuam legíveis e divergências são explicadas.

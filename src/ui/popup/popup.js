@@ -1,3 +1,4 @@
+import { sessionStart } from "../../shared/modules/session-clock.js";
 import { actions, flags as switches } from "../../shared/modules/policy.js";
 /** @fileoverview Resumo local da sessão, interruptor geral e acesso às configurações. */
 (async () => {
@@ -117,12 +118,9 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
     render();
   });
   try {
-    const [prefs, session] = await Promise.all([
-      api.storage.local.get(keys),
-      api.storage.session.get("riftStartedAt")
-    ]);
+    const [prefs, session] = await Promise.all([api.storage.local.get(keys), sessionStart(api.storage)]);
     state = prefs;
-    started = session.riftStartedAt || 0;
+    started = session;
     render();
     master.disabled = false;
     void checkDuels();
