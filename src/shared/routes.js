@@ -15,7 +15,12 @@ import { commands, history, character, missions } from "./modules/operations.js"
     const route = commands[msg.type];
     if (!route || !validCommand(msg)) return null;
     let path = route.path;
-    const payload = route.empty || route.method === "GET" ? undefined : (msg.payload ?? {});
+    const payload =
+      route.op === "GEM_COMBINE_ALL_EXECUTE"
+        ? { includeSupreme: false }
+        : route.empty || route.method === "GET"
+          ? undefined
+          : (msg.payload ?? {});
     if (payload !== undefined) {
       const keys = {
         MISSIONS_CLAIM: ["period", "slot"],
@@ -26,7 +31,9 @@ import { commands, history, character, missions } from "./modules/operations.js"
         ENHANCE_EXECUTE: ["targetId", "donorIds"],
         RECYCLE_EXECUTE: ["itemIds"],
         ORGANIZE_EXECUTE: ["by"],
-        CRAFT_EXECUTE: ["slot", "rarity"],
+        CRAFT_EXECUTE: ["slot", "rarity", "qty"],
+        MOVE_EXECUTE: ["itemIds", "chest"],
+        GEM_COMBINE_ALL_EXECUTE: ["includeSupreme"],
         LOW_EXECUTE: ["type", "tier"],
         GEM_SUPREME_EXECUTE: ["type", "fromTier", "scrollItemId"]
       };
@@ -58,6 +65,24 @@ import { commands, history, character, missions } from "./modules/operations.js"
           return null;
         break;
       }
+      case "DUEL_PREVIEW":
+        if (typeof msg.id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(msg.id))
+          return null;
+        path = path.replace("{id}", msg.id);
+        break;
+      case "MOVE_EXECUTE":
+        if (
+          !Number.isSafeInteger(payload.chest) ||
+          payload.chest < 0 ||
+          payload.chest >= 10 ||
+          !Array.isArray(payload.itemIds) ||
+          !payload.itemIds.length ||
+          payload.itemIds.length > 50 ||
+          !payload.itemIds.every(validId) ||
+          new Set(payload.itemIds).size !== payload.itemIds.length
+        )
+          return null;
+        break;
       case "DUEL_FIGHT":
         if (
           typeof payload.opponentId !== "string" ||
@@ -83,6 +108,11 @@ import { commands, history, character, missions } from "./modules/operations.js"
         if (!["level", "type", "recent", "rarity"].includes(payload.by)) return null;
         break;
       case "CRAFT_EXECUTE":
+        if (
+          payload.qty !== undefined &&
+          (!Number.isSafeInteger(payload.qty) || payload.qty < 1 || payload.qty > 100)
+        )
+          return null;
         if (
           !["armor", "helmet", "weapon", "ring"].includes(payload.slot) ||
           ![0, 1, 2, 3, 4, 6, 7, 8].includes(payload.rarity)

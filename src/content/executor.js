@@ -203,6 +203,7 @@ import { timing } from "../shared/modules/policy.js";
   /** @returns {object} Estado sem identificadores de conta, conteúdo de pedidos ou credenciais. */
   function health() {
     const queue = queueStatus();
+    const duel = window.RiftDuels?.view?.();
     const stalled =
       !s.observer &&
       polls.usesCharacter() &&
@@ -225,6 +226,13 @@ import { timing } from "../shared/modules/policy.js";
                 : "Principal";
     return {
       role,
+      startedAt: s.startedAt,
+      hasReading: !!s.lastUpdate,
+      switching: s.switching || s.profilePending,
+      dueling: !!duel?.active,
+      nextDuel: duel?.next,
+      duelBusy: !!duel?.busy,
+      lastDuel: s.lastDuel,
       canTake: eligible() && s.observer && !failed,
       online: navigator.onLine !== false,
       stalled,
@@ -243,7 +251,37 @@ import { timing } from "../shared/modules/policy.js";
   }
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== api.runtime.id || msg?.channel !== "rift-health") return;
+    if (
+      msg.action === "read" &&
+      !s.observer &&
+      eligible() &&
+      !s.switching &&
+      !s.profilePending &&
+      !s.reconciling &&
+      navigator.onLine !== false &&
+      !queueStatus().type &&
+      !queueStatus().queued &&
+      !window.RiftRecovery.list().length &&
+      polls.request("CHARACTER")
+    )
+      s.recoveryRequestedAt = Date.now();
     if (msg.action === "watchdog" && !s.observer && eligible() && navigator.onLine !== false) inspect();
+    if (
+      msg.action === "watchdog" &&
+      !s.observer &&
+      eligible() &&
+      navigator.onLine !== false &&
+      !s.reconciling &&
+      !s.profilePending &&
+      !s.switching &&
+      !window.RiftRecovery.list().length &&
+      s.lastCharacterSnapshot &&
+      polls.usesCharacter() &&
+      s.lastUpdate > s.lastCycle &&
+      Date.now() - s.lastCycle > timing.stale &&
+      !queueStatus().type
+    )
+      void window.RiftStreamContentMain?.runCharacterCycle();
     if (msg.action === "take" && health().canTake) {
       storage.set({ riftHandoff: { id, until: Date.now() + timing.handoff } }).then(
         () => reply({ requested: true }),

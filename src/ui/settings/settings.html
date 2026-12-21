@@ -219,6 +219,284 @@
             </p>
             <p id="energyNotice" role="status"></p>
           </div>
+          <div class="card featureGroup" id="rescuePanel">
+            <h3>Recuperação da página</h3>
+            <p>
+              Vale para a última aba principal deste navegador com o bot ligado. O monitor aguarda o tempo e o
+              número mínimo de falhas. Uma recarga pode interromper ações manuais do jogo.
+            </p>
+            <div class="adaptiveGrid">
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-enabled"
+                  data-rescue="enabled"
+                  aria-describedby="tip-cfg-enabled"
+                /><label for="cfg-enabled">Recuperação automática</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Recuperação automática"
+                    aria-describedby="tip-cfg-enabled"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-enabled"
+                    >Desligada por padrão. As ações manuais continuam disponíveis.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-handoff"
+                  data-rescue="handoff"
+                  aria-describedby="tip-cfg-handoff"
+                /><label for="cfg-handoff">Preferir outra aba</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Preferir outra aba"
+                    aria-describedby="tip-cfg-handoff"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-handoff"
+                    >Solicita transferência para uma observadora saudável antes de recarregar.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-silent"
+                  data-rescue="silent"
+                  aria-describedby="tip-cfg-silent"
+                /><label for="cfg-silent">Sem resposta</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Sem resposta"
+                    aria-describedby="tip-cfg-silent"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-silent"
+                    >A extensão deixou de responder às sondagens.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-frozen"
+                  data-rescue="frozen"
+                  aria-describedby="tip-cfg-frozen"
+                /><label for="cfg-frozen">Aba congelada</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Aba congelada"
+                    aria-describedby="tip-cfg-frozen"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-frozen">O navegador suspendeu o documento.</span></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-discarded"
+                  data-rescue="discarded"
+                  aria-describedby="tip-cfg-discarded"
+                /><label for="cfg-discarded">Aba descartada</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Aba descartada"
+                    aria-describedby="tip-cfg-discarded"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-discarded">Usa o mesmo prazo do congelamento.</span></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-stale"
+                  data-rescue="stale"
+                  aria-describedby="tip-cfg-stale"
+                /><label for="cfg-stale">Leitura travada</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Leitura travada"
+                    aria-describedby="tip-cfg-stale"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-stale"
+                    >O personagem precisa de atualização e o monitor já tentou uma leitura.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-progress"
+                  data-rescue="progress"
+                  aria-describedby="tip-cfg-progress"
+                /><label for="cfg-progress">Ciclo atrasado</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Ciclo atrasado"
+                    aria-describedby="tip-cfg-progress"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-progress"
+                    >Considera leituras novas sem ciclo ou um duelo vencido no relógio. Esperar recursos não
+                    caracteriza falha.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-foreground"
+                  data-rescue="foreground"
+                  aria-describedby="tip-cfg-foreground"
+                /><label for="cfg-foreground">Permitir aba ativa</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Permitir aba ativa"
+                    aria-describedby="tip-cfg-foreground"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-foreground"
+                    >Permite recarga automática mesmo na aba selecionada. Pode descartar alterações não
+                    salvas.</span
+                  ></span
+                >
+              </div>
+            </div>
+            <details>
+              <summary>Tempos e limites</summary>
+              <div class="adaptiveGrid">
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-silentMin">Sem resposta (min)</label></span
+                  ><input
+                    type="number"
+                    id="cfg-silentMin"
+                    data-rescue="silentMin"
+                    min="1"
+                    max="120"
+                    value="5"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-frozenMin">Suspensão (min)</label></span
+                  ><input
+                    type="number"
+                    id="cfg-frozenMin"
+                    data-rescue="frozenMin"
+                    min="1"
+                    max="120"
+                    value="3"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-staleMin">Leitura travada (min)</label></span
+                  ><input
+                    type="number"
+                    id="cfg-staleMin"
+                    data-rescue="staleMin"
+                    min="2"
+                    max="180"
+                    value="10"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-progressMin">Ciclo atrasado (min)</label></span
+                  ><input
+                    type="number"
+                    id="cfg-progressMin"
+                    data-rescue="progressMin"
+                    min="5"
+                    max="240"
+                    value="15"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-failures">Falhas seguidas</label></span
+                  ><input type="number" id="cfg-failures" data-rescue="failures" min="2" max="12" value="3" />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-cooldown">Intervalo mínimo (min)</label></span
+                  ><input
+                    type="number"
+                    id="cfg-cooldown"
+                    data-rescue="cooldown"
+                    min="5"
+                    max="240"
+                    value="15"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-hour">Recargas por hora</label></span
+                  ><input type="number" id="cfg-hour" data-rescue="hour" min="1" max="6" value="2" />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-day">Recargas por dia</label></span
+                  ><input type="number" id="cfg-day" data-rescue="day" min="1" max="24" value="6" />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"><label for="cfg-verify">Confirmação (s)</label></span
+                  ><input type="number" id="cfg-verify" data-rescue="verify" min="60" max="300" value="90" />
+                </div>
+              </div>
+            </details>
+            <div class="awakeControls">
+              <button type="button" data-repair="check">Diagnosticar agora</button
+              ><button type="button" data-repair="recover">Tentar recuperar</button
+              ><button type="button" data-repair="reload">Recarregar página</button>
+            </div>
+            <p role="status" id="rescueNotice"></p>
+            <p id="rescueState"></p>
+            <p id="rescueSummary"></p>
+            <details>
+              <summary>Diagnóstico por aba</summary>
+              <ul id="rescueTabs"></ul>
+            </details>
+            <details>
+              <summary>Histórico de recuperação · 7 dias</summary>
+              <label
+                >Evento
+                <select id="rescueFilter">
+                  <option value="">Todos</option>
+                  <option value="read">Leitura</option>
+                  <option value="transfer">Transferência</option>
+                  <option value="reload">Recarga</option>
+                  <option value="success">Confirmação</option>
+                  <option value="failed">Falha</option>
+                </select></label
+              >
+              <ul id="rescueHistory"></ul>
+            </details>
+          </div>
           <div class="card" id="awakeCard">
             <h3>Manter o sistema ativo</h3>
             <p>
@@ -1718,6 +1996,474 @@
         </section>
         <section id="inventario">
           <h2>Inventário e alquimia</h2>
+          <details class="card featureGroup">
+            <summary>Organização entre baús</summary>
+            <p>
+              Escolha o número do baú de destino. Zero ignora a regra. A regra de raridade tem prioridade. A
+              organização move apenas peças livres e mantém as reservas.
+            </p>
+            <div class="adaptiveGrid">
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-sortChests"
+                  data-pref="sortChests"
+                  aria-describedby="tip-cfg-sortChests"
+                /><label for="cfg-sortChests">Mover automaticamente</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Mover automaticamente"
+                    aria-describedby="tip-cfg-sortChests"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-sortChests"
+                    >Transfere um lote por ciclo, com intervalo mínimo de 15 segundos. Desative antes de mudar
+                    destinos.</span
+                  ></span
+                >
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chestReserve">Vagas livres por baú</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Vagas livres por baú"
+                      aria-describedby="tip-cfg-chestReserve"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chestReserve"
+                      >Reserva espaço em cada destino. A interface do jogo usa 50 espaços por baú.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chestReserve"
+                  data-pref="chestReserve"
+                  aria-describedby="tip-cfg-chestReserve"
+                  min="0"
+                  max="49"
+                  value="0"
+                />
+              </div>
+            </div>
+            <h3>Destinos</h3>
+            <div class="adaptiveGrid">
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_weapon">Arma</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Arma"
+                      aria-describedby="tip-cfg-chest_weapon"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_weapon"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_weapon"
+                  data-pref="chest_weapon"
+                  aria-describedby="tip-cfg-chest_weapon"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_armor">Armadura</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Armadura"
+                      aria-describedby="tip-cfg-chest_armor"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_armor"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_armor"
+                  data-pref="chest_armor"
+                  aria-describedby="tip-cfg-chest_armor"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_helmet">Capacete</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Capacete"
+                      aria-describedby="tip-cfg-chest_helmet"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_helmet"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_helmet"
+                  data-pref="chest_helmet"
+                  aria-describedby="tip-cfg-chest_helmet"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_ring">Anel</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Anel"
+                      aria-describedby="tip-cfg-chest_ring"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_ring"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_ring"
+                  data-pref="chest_ring"
+                  aria-describedby="tip-cfg-chest_ring"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_cosmetic">Aura</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Aura"
+                      aria-describedby="tip-cfg-chest_cosmetic"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_cosmetic"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_cosmetic"
+                  data-pref="chest_cosmetic"
+                  aria-describedby="tip-cfg-chest_cosmetic"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chest_rare">Por raridade</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Por raridade"
+                      aria-describedby="tip-cfg-chest_rare"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chest_rare"
+                      >Número do baú de destino. Zero desativa a regra. A raridade tem prioridade sobre o
+                      tipo.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chest_rare"
+                  data-pref="chest_rare"
+                  aria-describedby="tip-cfg-chest_rare"
+                  min="0"
+                  max="10"
+                  value="0"
+                />
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-chestTier">A partir do tier</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre A partir do tier"
+                      aria-describedby="tip-cfg-chestTier"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-chestTier"
+                      >6 corresponde a Imortal, 7 a Arcano e 8 a Celestial.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-chestTier"
+                  data-pref="chestTier"
+                  aria-describedby="tip-cfg-chestTier"
+                  min="0"
+                  max="8"
+                  value="6"
+                />
+              </div>
+            </div>
+            <h3>Baús protegidos</h3>
+            <p>
+              Podem receber peças. O bot não retira, funde, recicla ou usa os equipamentos desses baús como
+              doadores. Apenas baús existentes são utilizados.
+            </p>
+            <div class="adaptiveGrid">
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest1"
+                  data-pref="protectChest1"
+                  aria-describedby="tip-cfg-protectChest1"
+                /><label for="cfg-protectChest1">Baú 1</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 1"
+                    aria-describedby="tip-cfg-protectChest1"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest1"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest2"
+                  data-pref="protectChest2"
+                  aria-describedby="tip-cfg-protectChest2"
+                /><label for="cfg-protectChest2">Baú 2</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 2"
+                    aria-describedby="tip-cfg-protectChest2"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest2"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest3"
+                  data-pref="protectChest3"
+                  aria-describedby="tip-cfg-protectChest3"
+                /><label for="cfg-protectChest3">Baú 3</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 3"
+                    aria-describedby="tip-cfg-protectChest3"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest3"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest4"
+                  data-pref="protectChest4"
+                  aria-describedby="tip-cfg-protectChest4"
+                /><label for="cfg-protectChest4">Baú 4</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 4"
+                    aria-describedby="tip-cfg-protectChest4"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest4"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest5"
+                  data-pref="protectChest5"
+                  aria-describedby="tip-cfg-protectChest5"
+                /><label for="cfg-protectChest5">Baú 5</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 5"
+                    aria-describedby="tip-cfg-protectChest5"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest5"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest6"
+                  data-pref="protectChest6"
+                  aria-describedby="tip-cfg-protectChest6"
+                /><label for="cfg-protectChest6">Baú 6</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 6"
+                    aria-describedby="tip-cfg-protectChest6"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest6"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest7"
+                  data-pref="protectChest7"
+                  aria-describedby="tip-cfg-protectChest7"
+                /><label for="cfg-protectChest7">Baú 7</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 7"
+                    aria-describedby="tip-cfg-protectChest7"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest7"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest8"
+                  data-pref="protectChest8"
+                  aria-describedby="tip-cfg-protectChest8"
+                /><label for="cfg-protectChest8">Baú 8</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 8"
+                    aria-describedby="tip-cfg-protectChest8"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest8"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest9"
+                  data-pref="protectChest9"
+                  aria-describedby="tip-cfg-protectChest9"
+                /><label for="cfg-protectChest9">Baú 9</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 9"
+                    aria-describedby="tip-cfg-protectChest9"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest9"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-protectChest10"
+                  data-pref="protectChest10"
+                  aria-describedby="tip-cfg-protectChest10"
+                /><label for="cfg-protectChest10">Baú 10</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Baú 10"
+                    aria-describedby="tip-cfg-protectChest10"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-protectChest10"
+                    >Permite receber peças, mas impede a retirada e o consumo automático dos equipamentos
+                    deste baú.</span
+                  ></span
+                >
+              </div>
+            </div>
+            <p id="movePlan" role="status">Use Atualizar para simular o próximo lote antes de ativar.</p>
+          </details>
           <div class="card stockPanel" id="stockPanel">
             <h3>Equipamentos na mochila</h3>
             <p id="stockStatus" role="status">Aguardando inventário.</p>
@@ -1968,6 +2714,55 @@
                     e proteções.</span
                   ></span
                 >
+              </div>
+            </div>
+            <h3>Criação em lote</h3>
+            <div class="adaptiveGrid">
+              <div class="stockCheck">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="cfg-batchCraft"
+                  data-pref="batchCraft"
+                  aria-describedby="tip-cfg-batchCraft"
+                /><label for="cfg-batchCraft">Criar em lote</label
+                ><span class="explain"
+                  ><button
+                    type="button"
+                    class="hint"
+                    aria-label="Ajuda sobre Criar em lote"
+                    aria-describedby="tip-cfg-batchCraft"
+                  >
+                    i</button
+                  ><span role="tooltip" id="tip-cfg-batchCraft"
+                    >Agrupa apenas peças da mesma receita. O rodízio avança após cada lote confirmado.</span
+                  ></span
+                >
+              </div>
+              <div class="settingField">
+                <span class="settingCaption"
+                  ><label for="cfg-craftLot">Peças por lote</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Peças por lote"
+                      aria-describedby="tip-cfg-craftLot"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-craftLot"
+                      >O menor limite entre vagas, estoque, demanda e fragmentos prevalece.</span
+                    ></span
+                  ></span
+                ><input
+                  type="number"
+                  id="cfg-craftLot"
+                  data-pref="craftLot"
+                  aria-describedby="tip-cfg-craftLot"
+                  min="1"
+                  max="100"
+                  value="10"
+                />
               </div>
             </div>
             <h3>Estratégia de criação</h3>
@@ -2725,6 +3520,7 @@
           <div class="card">
             <p id="arenaNote" role="status">Aguardando a aba do jogo.</p>
             <div id="arenaTotals"></div>
+            <div id="arenaProgress"></div>
           </div>
           <div class="card">
             <label class="arenaToggle"
@@ -2735,6 +3531,199 @@
               primeiro duelo pode ser imediato e causar perda de honra. Depois, o bot aguarda a reposição da
               energia gasta. Não compra energia nem troca adversários por cristais.
             </p>
+            <details class="featureGroup">
+              <summary>Estratégia avançada e proteção de patente</summary>
+              <p>
+                As classes selecionadas e exclusões continuam prioritárias. Zero desliga os limites de honra.
+                A previsão é local até o bot consultar os candidatos.
+              </p>
+              <div class="adaptiveGrid">
+                <div class="stockCheck">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    id="cfg-duelInspect"
+                    data-pref="duelInspect"
+                    aria-describedby="tip-cfg-duelInspect"
+                  /><label for="cfg-duelInspect">Comparar antes de lutar</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Comparar antes de lutar"
+                      aria-describedby="tip-cfg-duelInspect"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-duelInspect"
+                      >Consulta a prévia dos melhores candidatos. Sem prévia válida, aguarda outra
+                      oportunidade.</span
+                    ></span
+                  >
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="cfg-duelCandidates">Candidatos por rodada</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Candidatos por rodada"
+                        aria-describedby="tip-cfg-duelCandidates"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cfg-duelCandidates"
+                        >Cada candidato requer uma leitura adicional quando a comparação estiver ligada.</span
+                      ></span
+                    ></span
+                  ><input
+                    type="number"
+                    id="cfg-duelCandidates"
+                    data-pref="duelCandidates"
+                    aria-describedby="tip-cfg-duelCandidates"
+                    min="1"
+                    max="5"
+                    value="3"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="cfg-duelGain">Ganho mínimo de honra</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Ganho mínimo de honra"
+                        aria-describedby="tip-cfg-duelGain"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cfg-duelGain"
+                        >Exclui vitórias com ganho previsto inferior ao valor.</span
+                      ></span
+                    ></span
+                  ><input
+                    type="number"
+                    id="cfg-duelGain"
+                    data-pref="duelGain"
+                    aria-describedby="tip-cfg-duelGain"
+                    min="0"
+                    max="9999"
+                    value="0"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="cfg-duelLoss">Perda máxima de honra</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Perda máxima de honra"
+                        aria-describedby="tip-cfg-duelLoss"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cfg-duelLoss"
+                        >Exclui adversários com perda prevista acima do limite.</span
+                      ></span
+                    ></span
+                  ><input
+                    type="number"
+                    id="cfg-duelLoss"
+                    data-pref="duelLoss"
+                    aria-describedby="tip-cfg-duelLoss"
+                    min="0"
+                    max="9999"
+                    value="0"
+                  />
+                </div>
+                <div class="stockCheck">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    id="cfg-duelRank"
+                    data-pref="duelRank"
+                    aria-describedby="tip-cfg-duelRank"
+                  /><label for="cfg-duelRank">Preservar patente</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Preservar patente"
+                      aria-describedby="tip-cfg-duelRank"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-duelRank"
+                      >Evita lutas cuja derrota prevista reduziria a patente.</span
+                    ></span
+                  >
+                </div>
+                <div class="stockCheck">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    id="cfg-duelHistory"
+                    data-pref="duelHistory"
+                    aria-describedby="tip-cfg-duelHistory"
+                  /><label for="cfg-duelHistory">Preferir histórico favorável</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Preferir histórico favorável"
+                      aria-describedby="tip-cfg-duelHistory"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-duelHistory"
+                      >Considera os últimos cinco ataques conhecidos por adversário e classe. Não garante
+                      vitória.</span
+                    ></span
+                  >
+                </div>
+                <div class="stockCheck">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    id="cfg-duelAvoid"
+                    data-pref="duelAvoid"
+                    aria-describedby="tip-cfg-duelAvoid"
+                  /><label for="cfg-duelAvoid">Evitar derrotas recentes</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Evitar derrotas recentes"
+                      aria-describedby="tip-cfg-duelAvoid"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-duelAvoid"
+                      >Evita por 30 minutos adversários que venceram um dos seus últimos cinco ataques contra
+                      eles, conforme o histórico disponível.</span
+                    ></span
+                  >
+                </div>
+                <div class="stockCheck">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    id="cfg-duelMissions"
+                    data-pref="duelMissions"
+                    aria-describedby="tip-cfg-duelMissions"
+                  /><label for="cfg-duelMissions">Priorizar missões</label
+                  ><span class="explain"
+                    ><button
+                      type="button"
+                      class="hint"
+                      aria-label="Ajuda sobre Priorizar missões"
+                      aria-describedby="tip-cfg-duelMissions"
+                    >
+                      i</button
+                    ><span role="tooltip" id="tip-cfg-duelMissions"
+                      >Reconhece títulos de missões pendentes de duelo e prioriza participação, vitória ou
+                      honra superior. Não ativa duelos sozinho.</span
+                    ></span
+                  >
+                </div>
+              </div>
+            </details>
             <div class="arena-controls">
               <label
                 >Priorizar<select id="arenaOrder">

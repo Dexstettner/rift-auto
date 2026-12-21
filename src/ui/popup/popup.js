@@ -31,6 +31,7 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
       .filter((k) => state[k] === true)
       .map((k) => flags[k]);
     if (state.advanced?.recycle) enabled.push("Reciclagem");
+    if (state.advanced?.sortChests) enabled.push("Organização de baús");
     if (state.advanced?.autoCraft) enabled.push("Criação automática");
     if (state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
 

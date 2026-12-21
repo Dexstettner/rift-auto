@@ -58,8 +58,33 @@ export function createCrafting({ s, slots, ready, availableForForge, stalled }) 
     return window.RiftStock.choose(state, plans, availableForForge, stalled);
   }
 
+  /** @param {object} lab Alquimia atual. @param {object} plan Receita já validada. @param {object} state Estado real ou projetado. @returns {number} Quantidade autorizável. */
+  function quantity(lab, plan, state = s) {
+    const o = state.options || {},
+      ch = state.lastCharacterSnapshot;
+    if (!o.batchCraft) return 1;
+    const cap = window.RiftStock?.occupancy(state);
+    if (!cap || cap.paused || !canCraft(lab, plan.rarity, o.fragmentReserve ?? 0)) return 0;
+    const size = cap.capacity;
+    if (!size || !Array.isArray(ch?.items)) return 0;
+    const count = ch.items.filter(
+      (i) => !i.equipped && i.slot === plan.slot && i.rarity === plan.rarity
+    ).length;
+    const max = Math.min(
+      100,
+      o.craftLot ?? 10,
+      Math.floor((fragments(lab, plan.rarity) - (o.fragmentReserve ?? 0)) / lab.fragNeed),
+      Math.floor((size * (o.bagThreshold || 100)) / 100) - cap.used,
+      o.craftTarget ? o.craftTarget - count : 100,
+      o.craftMode === 1
+        ? window.RiftStreamHelpersCore.getRequiredCountByFusionBucket(plan.rarity) - plan.available
+        : 100
+    );
+    return Number.isSafeInteger(max) ? Math.max(0, max) : 0;
+  }
   return {
     tiers,
+    quantity,
     selected,
     canCraft,
     recipe,

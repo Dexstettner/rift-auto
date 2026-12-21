@@ -2,6 +2,11 @@
 const groups = [
   [
     "ok",
+    "Duelos ativos · Aguardando recarga do duelo",
+    "A arena executa ciclos próprios. A espera pela energia ou por adversários é normal."
+  ],
+  [
+    "ok",
     "Principal · Normal",
     "A principal executa as automações. Normal indica que a última verificação não detectou atrasos."
   ],

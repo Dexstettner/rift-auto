@@ -32,8 +32,25 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
   recover();
   api.runtime.onStartup?.addListener(recover);
   const awake = awakeController(api, () => currentOwner(api));
-  const refreshHealth = farmHealth(api, awake.sync);
+  let ledgerQueue = Promise.resolve();
+  const refreshHealth = farmHealth(api, awake.sync, (fn) => {
+    const run = ledgerQueue.then(fn);
+    ledgerQueue = run.catch(() => undefined);
+    return run;
+  });
   api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (
+      msg?.channel === "rift-rescue" &&
+      sender.id === api.runtime.id &&
+      sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html") &&
+      ["check", "recover", "reload"].includes(msg.action)
+    ) {
+      Promise.resolve(refreshHealth(false, msg.action)).then(
+        (answer) => reply(answer || "Verifique o bot e a disponibilidade da aba."),
+        () => reply("Falha ao verificar a aba.")
+      );
+      return true;
+    }
     if (msg?.channel === "rift-awake") {
       if (
         sender.id !== api.runtime.id ||
@@ -114,7 +131,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
   cleanup();
 
   // Uma fila por perfil serializa reservas de todas as abas, inclusive no Firefox.
-  let ledgerQueue = Promise.resolve();
+
   /** Enfileira a redefinição junto às confirmações para não perder resultados concorrentes.
    * @returns {Promise<void>} Persistência da nova sessão. */
   function resetForge() {
@@ -136,6 +153,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
       advanced: options = {},
       riftLedger: book = { hours: [] },
       riftPendingWrite: pending,
+      riftRescueLog: rescue,
       riftClosedWrites: closed = []
     } = await area.get(
       msg.action === "balance"
@@ -147,9 +165,12 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
             "advanced",
             "riftLedger",
             "riftPendingWrite",
+            "riftRescueLog",
             "riftClosedWrites"
           ]
     );
+    if (msg.action === "reserve" && rescue?.pending?.id === tab && rescue?.pending?.at + 5000 > Date.now())
+      return { ok: false, error: "Recarga em andamento." };
     if (msg.action === "reserve" && masterEnabled !== true) return { ok: false, error: "Bot desligado." };
     if (
       msg.action === "reserve" &&

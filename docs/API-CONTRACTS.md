@@ -8,13 +8,15 @@ O inventário cobre os comandos da extensão. A origem é fixada em `src/shared/
 | POLL_CHARACTER | GET | /api/me/character | Leitura | — |
 | POLL_MISSIONS | GET | /api/missions | Leitura | — |
 | DUELS | GET | /api/duels | Leitura | — |
+| DUEL_PREVIEW | GET | /api/duels/preview/{id} | Leitura | — |
 | DUEL_FIGHT | POST | /api/duels/fight | Escrita | opponentId |
 | PRESETS | GET | /api/me/presets | Leitura | — |
 | COMPARE | GET | /api/me/items/{id}/compare | Leitura | — |
 | ALCHEMY | GET | /api/me/alchemy | Leitura | — |
 | RECYCLE_EXECUTE | POST | /api/me/alchemy/destroy | Escrita | itemIds |
 | LEVEL_EXECUTE | POST | /api/me/alchemy/upgrade | Escrita | — |
-| CRAFT_EXECUTE | POST | /api/me/alchemy/craft | Escrita | slot, rarity |
+| CRAFT_EXECUTE | POST | /api/me/alchemy/craft | Escrita | slot, rarity, qty |
+| MOVE_EXECUTE | POST | /api/me/items/move-selected | Escrita | itemIds, chest |
 | ORGANIZE_EXECUTE | POST | /api/me/items/organize | Escrita | by |
 | WIKI | GET | /api/wiki | Leitura | — |
 | STREAKS | GET | /api/me/items/fuse-streaks | Leitura | — |
@@ -23,7 +25,7 @@ O inventário cobre os comandos da extensão. A origem é fixada em `src/shared/
 | TRIGGER_FUSE | POST | /api/me/items/fuse | Escrita | itemIds, scrollItemId |
 | TRIGGER_STAT_UPGRADE | POST | /api/me/character/stats/{atributo} | Escrita | amount |
 | GEM_COMBINE_ALL_PREVIEW | GET | /api/me/gems/combine-all | Leitura | — |
-| GEM_COMBINE_ALL_EXECUTE | POST | /api/me/gems/combine-all | Escrita | — |
+| GEM_COMBINE_ALL_EXECUTE | POST | /api/me/gems/combine-all | Escrita | includeSupreme sempre false |
 | GEM_SUPREME_EXECUTE | POST | /api/me/gems/supreme | Escrita | type, fromTier, scrollItemId |
 | ENHANCE_PREVIEW | POST | /api/me/items/enhance/preview | Leitura | targetId, donorIds |
 | ENHANCE_EXECUTE | POST | /api/me/items/enhance | Escrita | targetId, donorIds |

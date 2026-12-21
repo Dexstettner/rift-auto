@@ -9,11 +9,11 @@ export function createValidation({ state, sync, inventoryEntries, consumedItemId
    */
   function validateOperation(type, extra) {
     if (window.RiftDiagnostics?.blocked(type, extra)) return false;
-    if (type === "RIFTSTREAM_DUELS") return true;
+    if (type === "RIFTSTREAM_DUELS" || type === "RIFTSTREAM_DUEL_PREVIEW") return true;
     if (type === "RIFTSTREAM_DUEL_FIGHT") return window.RiftDuels?.authorized(extra) === true;
     if (type === "RIFTSTREAM_REFRESH") return true;
     if (
-      /^RIFTSTREAM_(PRESETS|ALCHEMY|COMPARE|RECYCLE_EXECUTE|ORGANIZE_EXECUTE|CRAFT_EXECUTE|LEVEL_EXECUTE)$/.test(
+      /^RIFTSTREAM_(PRESETS|ALCHEMY|COMPARE|RECYCLE_EXECUTE|MOVE_EXECUTE|ORGANIZE_EXECUTE|CRAFT_EXECUTE|LEVEL_EXECUTE)$/.test(
         type
       )
     )

@@ -96,6 +96,7 @@ export function createPollManager(state) {
     return (
       state.profileBook?.items?.some((i) => i.cls) ||
       state.profileBook?.active ||
+      state.options?.sortChests ||
       state.options?.monitor ||
       state.options?.recycle ||
       state.options?.autoAlchemyLevel ||

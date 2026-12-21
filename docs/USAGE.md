@@ -191,3 +191,15 @@ A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. 
 A estratégia **Adaptativa** compara o ganho e a perda de honra, considerando diferenças relativas de nível, poder, honra e até cinco ataques recentes contra cada adversário. É uma classificação de risco, sem percentual de vitória. O alvo e o horário previstos podem mudar na consulta antes do combate.
 
 Separe nomes completos por vírgula para excluir adversários em todas as classes. A lista, o critério de seleção, a reserva e a pausa ficam salvos neste navegador, fora dos backups de perfis. A sessão usa a lista confirmada no início. Defina quantas derrotas consecutivas em ataques devem pausar a sessão. Zero mantém a sessão contínua. Para retomar, reative **Duelos automáticos**.
+
+## Novas opções da 5.3
+
+**Inventário e alquimia** · Ative a criação automática, selecione as receitas e habilite os lotes. O máximo por pedido é 100, com padrão de 10 ao habilitar. O bot reduz a quantidade conforme a reserva de fragmentos, as vagas, o limite de ocupação, o estoque alvo e a demanda da forja. Sem capacidade conhecida o lote aguarda nova leitura. A criação manual continua unitária.
+
+Em Destinos, indique o número de cada baú. Zero ignora a regra. O destino por raridade prevalece sobre o tipo. Configure vagas livres para as transferências e confira a previsão antes de ligar a organização. Cada ciclo movimenta no máximo um grupo para um destino, com intervalo mínimo de 15 segundos. Baús protegidos podem receber equipamentos. A proteção bloqueia retirada automática, uso como material e organização geral pelo painel. Ações diretas no jogo continuam sob seu controle.
+
+**Duelos** · A comparação consulta de um a cinco adversários antes de desafiar. Nenhum desafio é enviado sem uma prévia utilizável quando essa opção está ligada. Os filtros limitam ganho mínimo, perda máxima e queda de patente. A opção de evitar derrotas recentes considera os últimos cinco ataques conhecidos contra cada adversário por 30 minutos. O reconhecimento de missões depende dos títulos em português. A prioridade respeita os filtros e a preferência de classe.
+
+**Execução e energia** · Diagnosticar atualiza o estado local. Tentar recuperar solicita leitura ou transferência. Recarregar página pede confirmação e pode descartar mudanças manuais. A recuperação automática fica desligada até ser ativada neste navegador. As sondagens ocorrem a cada 1, 2 ou 5 minutos conforme o modo. O padrão exige três falhas e pelo menos 3 minutos congelada ou descartada, 5 sem resposta ou 10 com leitura travada. A opção de ciclo atrasado começa desligada. Esperar energia ou materiais por si só não dispara recarga.
+
+A recuperação prioriza outra aba apta. Evita recargas automáticas na aba selecionada por padrão. Respeita pendências, limites de requisições e a sessão identificada. O intervalo mínimo padrão é 15 minutos, com até duas tentativas por hora e seis por dia. A confirmação padrão aguarda até 90 segundos pela nova executora. O navegador pode atrasar alarmes. A extensão não consegue acordar um computador suspenso.

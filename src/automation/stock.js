@@ -8,10 +8,50 @@
     const ch = s.lastCharacterSnapshot,
       limit = s.options?.bagThreshold || 0;
     const used = ch?.items?.filter((i) => i && !i.equipped).length ?? 0;
-    const capacity = Number.isSafeInteger(ch?.capacity) && ch.capacity > 0 ? ch.capacity : null;
+    const total = Number.isSafeInteger(ch?.capacity) && ch.capacity > 0 ? ch.capacity : Infinity;
+    const spaces = Number.isSafeInteger(ch?.chests) && ch.chests > 0 ? 50 * ch.chests : Infinity;
+    const capacity = Math.min(total, spaces) === Infinity ? null : Math.min(total, spaces);
     const full = !!capacity && used >= capacity;
     const high = !!capacity && !!limit && 100 * used >= capacity * limit;
     return { used, capacity, limit, high, full, paused: full || high || (!!limit && !capacity) };
+  }
+  /** @param {object} o Preferências. @param {number} index Índice de baú do servidor. @returns {boolean} Bloqueio de origem e consumo. */
+  function locked(o, index) {
+    return o["protectChest" + (index + 1)] === true;
+  }
+  /** Planeja uma única transferência determinística por ciclo sem consumir recursos.
+   * @param {object} s Estado atual. @param {Function} free Verifica reservas e presets. @returns {object|null} Lote elegível. */
+  function move(s, free) {
+    const ch = s.lastCharacterSnapshot,
+      o = s.options || {};
+    if (!Number.isSafeInteger(ch?.chests) || ch.chests < 2 || !Array.isArray(ch.items)) return null;
+    const slots = new Map();
+    for (const i of ch.items)
+      if (i && !i.equipped) {
+        const k = i.chest ?? 0;
+        slots.set(k, (slots.get(k) || 0) + 1);
+      }
+    const batches = new Map();
+    for (const i of ch.items) {
+      if (!i?.id || !gear(i) || i.equipped || i.favorite || i.gems?.length || i.passive || !free(i)) continue;
+      const from = i.chest ?? 0;
+      const target =
+        (o.chest_rare && i.rarity >= (o.chestTier ?? 6) ? o.chest_rare : o["chest_" + i.slot]) - 1;
+      if (
+        !Number.isInteger(target) ||
+        target < 0 ||
+        target >= ch.chests ||
+        target === from ||
+        locked(o, from)
+      )
+        continue;
+      const group = batches.get(target) || [];
+      if ((slots.get(target) || 0) + group.length >= 50 - (o.chestReserve || 0)) continue;
+      group.push(i.id);
+      batches.set(target, group);
+    }
+    const first = batches.entries().next().value;
+    return first ? { chest: first[0], itemIds: first[1] } : null;
   }
   /** @param {object} s Estado da aba. @param {Set} presets IDs protegidos. @returns {Map} Um motivo prioritário por ID. */
   function protections(s, presets) {
@@ -24,29 +64,31 @@
     for (const i of items) {
       if (!i?.id || !gear(i)) continue;
       const worn = equipped.get(i.slot);
-      const why = window.RiftDiagnostics?.unsafe(i.id)
-        ? "Dados incompatíveis"
-        : i.equipped
-          ? "Equipado"
-          : i.favorite
-            ? "Favorito"
-            : presets.has(i.id)
-              ? "Preset"
-              : i.gems?.length
-                ? "Gema engastada"
-                : i.passive
-                  ? "Sigilo"
-                  : !H.forgeable(i)
-                    ? "Incompatível"
-                    : o.keepLevel && (!Number.isFinite(i.itemLevel) || i.itemLevel >= o.keepLevel)
-                      ? "Nível reservado"
-                      : o.keepBetter &&
-                          worn &&
-                          (!Number.isFinite(i.itemLevel) ||
-                            !Number.isFinite(worn.itemLevel) ||
-                            i.itemLevel > worn.itemLevel)
-                        ? "Nível superior ou incerto"
-                        : null;
+      const why = locked(o, i.chest ?? 0)
+        ? "Baú protegido"
+        : window.RiftDiagnostics?.unsafe(i.id)
+          ? "Dados incompatíveis"
+          : i.equipped
+            ? "Equipado"
+            : i.favorite
+              ? "Favorito"
+              : presets.has(i.id)
+                ? "Preset"
+                : i.gems?.length
+                  ? "Gema engastada"
+                  : i.passive
+                    ? "Sigilo"
+                    : !H.forgeable(i)
+                      ? "Incompatível"
+                      : o.keepLevel && (!Number.isFinite(i.itemLevel) || i.itemLevel >= o.keepLevel)
+                        ? "Nível reservado"
+                        : o.keepBetter &&
+                            worn &&
+                            (!Number.isFinite(i.itemLevel) ||
+                              !Number.isFinite(worn.itemLevel) ||
+                              i.itemLevel > worn.itemLevel)
+                          ? "Nível superior ou incerto"
+                          : null;
       if (why) {
         reasons.set(i.id, why);
         continue;
@@ -161,5 +203,5 @@
       }
     return rows;
   }
-  window.RiftStock = { occupancy, protections, choose, describe };
+  window.RiftStock = { occupancy, protections, choose, describe, move };
 })();

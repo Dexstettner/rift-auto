@@ -226,7 +226,7 @@ test("uma resposta 401 interrompe o ciclo de atributos sem avançar o índice", 
   assert.equal(locks.isUpgradingStats, false);
 });
 
-test("automação sem RiftRoutes corresponde aos 22 contratos da página em outro contexto", async () => {
+test("automação sem RiftRoutes corresponde aos 24 contratos da página em outro contexto", async () => {
   const isolated = manifest.content_scripts.find((entry) => entry.js.includes("automation.js"));
   assert.ok(!isolated.js.includes("routes.js"));
   const page = vm.createContext({});
@@ -238,7 +238,7 @@ test("automação sem RiftRoutes corresponde aos 22 contratos da página em outr
     assert.equal(sent.at(-1).type, type);
     assert.equal(sent.at(-1).expected, command.resultType);
   }
-  assert.equal(sent.length, 22);
+  assert.equal(sent.length, 24);
 });
 
 test("consultas periódicas não entram na fila que aguarda respostas por ID", async () => {

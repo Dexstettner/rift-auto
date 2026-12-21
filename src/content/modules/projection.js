@@ -138,11 +138,13 @@ export function project(state, ctx, alchemy, { plan, rank, reached, chance }) {
       else if (recipe)
         take(
           "Criação · " +
+            (recipe.qty ?? 1) +
+            " × " +
             window.RiftProfiles.slots[recipe.slot] +
             " · " +
             C.RARITY_LABELS[recipe.rarity] +
             " · " +
-            alchemy.fragNeed +
+            (recipe.qty ?? 1) * alchemy.fragNeed +
             " fragmentos",
           {}
         );

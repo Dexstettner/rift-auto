@@ -4,6 +4,13 @@
   /** @param {object} data Resumo da aba do jogo. */
   function render(data) {
     window.RiftBagView?.render(data);
+    if (el("movePlan"))
+      el("movePlan").textContent = data.transfer
+        ? "Próximo lote · " +
+          data.transfer.itemIds.length +
+          " equipamento(s) para o baú " +
+          (data.transfer.chest + 1)
+        : "Nenhuma transferência disponível com as regras e vagas atuais.";
     if (el("simOutput"))
       el("simOutput").textContent = data.simulation?.length
         ? data.simulation.join("\n")

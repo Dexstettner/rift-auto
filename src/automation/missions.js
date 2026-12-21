@@ -81,6 +81,14 @@
         }
         const mark = (m) => (m && confirmed.has(key(m)) ? { ...m, done: true, claimed: true } : m);
         const current = { daily: missions.daily.map(mark), weekly: missions.weekly.map(mark) };
+        if (window.RiftDuelPolicy?.objective)
+          ctx.setState({
+            duelMission: {
+              epoch,
+              until: resetAt || Date.now() + 300000,
+              kind: window.RiftDuelPolicy.objective([...current.daily, ...current.weekly])
+            }
+          });
         if (allMissionsClaimed(current)) {
           if (resetAt > Date.now()) {
             ctx.setState({ missionsResumeAt: resetAt });

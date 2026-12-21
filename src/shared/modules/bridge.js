@@ -53,6 +53,8 @@ export function pageFields(data) {
     "slot",
     "by",
     "rarity",
+    "qty",
+    "chest",
     "opponentId"
   ];
   /** @param {object} source Dados internos. @param {string[]} names Chaves permitidas. @returns {Record<string,unknown>} Cópia filtrada. */

@@ -1537,7 +1537,7 @@ test("fila de alquimia reutiliza estado, respeita a reserva e para quando a conf
     assert.equal(calls.length, pause ? 2 : 3);
     for (const msg of calls.slice(1)) {
       assert.equal(msg.type, "RIFTSTREAM_CRAFT_EXECUTE");
-      assert.deepEqual(clone(msg.payload), { slot: "ring", rarity: 4 });
+      assert.deepEqual(clone(msg.payload), { slot: "ring", rarity: 4, qty: 1 });
     }
   }
 });

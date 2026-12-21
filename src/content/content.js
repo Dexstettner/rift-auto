@@ -88,7 +88,11 @@ import { order } from "../shared/modules/policy.js";
           isEpochCurrent(epoch) && !state.profilePending ? state.lastCharacterSnapshot : null;
         if (
           current() &&
-          (state.autoFuse || state.autoEnhance || state.options?.monitor || state.options?.recycle)
+          (state.autoFuse ||
+            state.autoEnhance ||
+            state.options?.monitor ||
+            state.options?.sortChests ||
+            state.options?.recycle)
         ) {
           try {
             await window.RiftWorkshop.prepare();
@@ -96,6 +100,7 @@ import { order } from "../shared/modules/policy.js";
             logError("Consumo bloqueado por falta de presets", e.message);
           }
         }
+        if (current() && state.options?.sortChests) await window.RiftWorkshop.organize();
         const decisions = window.RiftDecisions;
         for (const flag of [...order].sort((a, b) => decisions.rank(state, a) - decisions.rank(state, b))) {
           if (!current()) break;

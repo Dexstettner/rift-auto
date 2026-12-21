@@ -13,6 +13,7 @@ import { timing } from "../shared/modules/policy.js";
     busy = false,
     paused = false,
     permit = null,
+    permitOptions,
     status = "Consulte a arena para começar.";
   /** @param {object} s Estado do servidor. @returns {boolean} Recarga e custo válidos. */
   function valid(s) {
@@ -37,6 +38,8 @@ import { timing } from "../shared/modules/policy.js";
   const policy = window.RiftDuelPolicy;
   const validId = (id) => typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
   const ledger = new Map();
+  let started = Date.now(),
+    peak = 0;
   /** @param {object[]} rows Lista atual. @param {string} order Critério de escolha.
    * @param {string[]} [classes] Preferências. @param {string[]} [excluded] Nomes a ignorar.
    * @returns {object|undefined} Oponente original, mantendo IDs apenas na aba do jogo. */
@@ -119,6 +122,8 @@ import { timing } from "../shared/modules/policy.js";
     stop("Sessão encerrada. Consulte a arena novamente.");
     snapshot = null;
     ledger.clear();
+    started = Date.now();
+    peak = 0;
   }
   /** @returns {object} Modelo restrito para configurações. */
   function view() {
@@ -142,6 +147,7 @@ import { timing } from "../shared/modules/policy.js";
       !!session &&
       !!permit &&
       permit === extra &&
+      permitOptions === state.options &&
       ctx.isEpochCurrent(session.epoch) &&
       Date.now() <= permit.until
     );
@@ -168,6 +174,9 @@ import { timing } from "../shared/modules/policy.js";
       honor: s.honor
     };
     const recent = history(body.history, ledger);
+    if (Number.isFinite(s.honor)) peak = Math.max(peak, s.honor);
+    const goal = state.duelMission;
+    const mission = goal?.epoch === epoch && goal.until > Date.now() ? goal.kind : "";
     const evaluated = opponents
       .filter(Boolean)
       .map((r) => ({ ...r, eligible: validId(r.userId), analysis: policy.assess(r, player, recent) }));
@@ -175,6 +184,9 @@ import { timing } from "../shared/modules/policy.js";
       at: Date.now(),
       state: s,
       history: recent,
+      mission,
+      started,
+      peak,
       opponents: evaluated.map(({ name, cls, level, honor, winGain, loseLoss, eligible, analysis }) => ({
         eligible,
         analysis,
@@ -197,6 +209,51 @@ import { timing } from "../shared/modules/policy.js";
     status = message;
     timer = setTimeout(() => void cycle(run), delay);
   }
+  /** Compara somente a lista curta, sem divulgar identificadores na interface.
+   * @param {object} run Sessão da executora. @param {object[]} rows Adversários atuais.
+   * @param {object} s Estado da arena. @param {object} options Regras do perfil.
+   * @returns {Promise<object|undefined>} Melhor candidato com custo confirmado. */
+  async function select(run, rows, s, options) {
+    const config = { ...run, options, honor: s.honor, mission: snapshot.mission };
+    const pool = policy.ranked(
+      rows.filter((r) => validId(r.userId)),
+      config
+    );
+    if (!options.duelInspect) return pool[0];
+    const results = [];
+    for (const candidate of pool.slice(0, Math.min(5, options.duelCandidates ?? 3))) {
+      if (session !== run || state.options !== options || state.profilePending) return;
+      const reply = await ctx.postAndWait(
+        "RIFTSTREAM_DUEL_PREVIEW",
+        "RIFTSTREAM_DUEL_PREVIEW_RESULT",
+        { id: candidate.userId },
+        timing.transport,
+        run.epoch
+      );
+      if (session !== run || !reply.ok || !snapshot) return;
+      const { me, opp, winHonor, lossHonor } = reply.body ?? {};
+      if (
+        !me ||
+        !opp ||
+        !Number.isFinite(winHonor) ||
+        !Number.isFinite(lossHonor) ||
+        (opp.userId && opp.userId !== candidate.userId) ||
+        (Number.isFinite(me.honor) && me.honor !== s.honor)
+      )
+        continue;
+      const r = {
+        ...candidate,
+        winGain: winHonor,
+        loseLoss: lossHonor,
+        level: opp.level ?? candidate.level,
+        power: opp.power ?? candidate.power,
+        honor: opp.honor ?? candidate.honor
+      };
+      r.analysis = policy.assess(r, { ...me, honor: s.honor }, snapshot.history);
+      results.push(r);
+    }
+    return policy.choose(results, config);
+  }
   /** @param {object} run Sessão contínua com reserva. @returns {Promise<void>} Nunca repete um POST incerto. */
   async function cycle(run) {
     if (session !== run) return;
@@ -211,14 +268,24 @@ import { timing } from "../shared/modules/policy.js";
       const target = s.energyCost + run.reserve;
       const seconds = wait(s, target);
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
-      const opp = choose(opponents, run.order, run.classes, run.excluded);
+      const options = state.options;
+      reading = true;
+      const opp = await select(run, opponents, s, options ?? {});
+      if (session !== run || !ctx.isEpochCurrent(run.epoch)) return;
+      if (options !== state.options || state.profilePending) return schedule(run, 5, "Reavaliando o perfil.");
+      reading = false;
       if (!opp && run.automatic)
         return schedule(run, 60, "Sem adversário elegível. Aguardando nova consulta.");
       if (!opp) return stop("Sem adversário válido. Nenhum cristal foi gasto.");
       if (run.automatic) {
         await store.set({ riftDuelPending: true });
         if (session !== run || !ctx.isEpochCurrent(run.epoch)) return;
+        if (options !== state.options || state.profilePending) {
+          await store.set({ riftDuelPending: false });
+          return schedule(run, 5, "Reavaliando o perfil.");
+        }
       }
+      permitOptions = options;
       permit = { payload: { opponentId: opp.userId }, until: Date.now() + timing.permit };
       status = "Duelo em andamento.";
       const r = await ctx.postAndWait(
@@ -235,6 +302,7 @@ import { timing } from "../shared/modules/policy.js";
         throw Error("Resultado incerto. Confira o histórico antes de reativar os duelos.");
       snapshot = { ...snapshot, state: after, at: Date.now(), opponents: [] };
       if (r.body.drop) ctx.invalidateSnapshot(true);
+      state.lastDuel = Date.now();
       const won = record(r.body, s, opp);
       snapshot.history = history([], ledger);
       await read(run.epoch);

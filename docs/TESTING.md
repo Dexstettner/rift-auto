@@ -69,3 +69,12 @@ Com Node 24 e Chromium do Playwright instalado, execute `npm run test:soak` e `n
 - Na beta.21, o ensaio inicial no Chromium 158 manteve 6.858 nós e 1.753 listeners nas quatro medições. O heap passou de 3.291.340 para 3.469.264 bytes. Nos três modos o agendador terminou sem temporizadores e o maior histórico medido foi de 40.896 bytes.
 
 O [ensaio real de 24 horas](TROUBLESHOOTING.md) continua necessário para medir o jogo, o processo da extensão, o sistema operacional e o descarte real de abas.
+
+## 5.3 · Verificação da beta consolidada
+
+1. Atualize a partir da 5.2.0. Compare preferências, perfis e histórico. Confira os novos switches desligados e o POST de combinação com includeSupreme falso.
+2. Em conta de teste, configure um lote pequeno com reserva, simule e compare quantidade criada, fragmentos e vagas. Verifique se uma resposta parcial encerra a sequência.
+3. Transfira uma peça livre para um baú protegido. Confirme o destino após a leitura e a exclusão dos materiais de forja, aprimoramento e reciclagem.
+4. Compare a prévia e os limites de honra perto de uma mudança de patente. Verifique a espera por energia, a missão e o filtro de classe.
+5. Com duas abas, avalie congelamento, transferência e retorno. Com uma aba, verifique recarga, confirmação e limites. Repita com a aba selecionada, uma operação pendente e conexão ausente. Use respostas simuladas para 429.
+6. Em Chrome, Opera GX e Firefox, registre no início e após 2, 6 e 24 horas o foco, modo de energia, aceleração gráfica, memória, falhas, trocas de executora e recargas confirmadas. Confira se nenhuma escrita foi repetida após a recuperação.

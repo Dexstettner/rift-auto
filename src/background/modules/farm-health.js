@@ -1,8 +1,9 @@
 /** @fileoverview Monitor independente de timers do jogo. Não envia comandos de escrita ao servidor. */
+import { recoveryMonitor } from "./auto-reload.js";
 import { energy, classify, record } from "../../shared/modules/energy.js";
 const alarm = "rift-farm-health",
   prefix = "rift-protected-";
-/** @param {object} api API de extensão. @param {object} tab Aba candidata. @param {boolean} recover Permitir inspeção de leitura.
+/** @param {object} api API de extensão. @param {object} tab Aba candidata. @param {boolean|string} recover Permitir inspeção de leitura.
  * @returns {Promise<object>} Resultado mesmo se o documento não responder. */
 async function probe(api, tab, recover) {
   const info = { id: tab.id, discarded: !!tab.discarded, frozen: !!tab.frozen };
@@ -12,7 +13,7 @@ async function probe(api, tab, recover) {
     info.health = await Promise.race([
       api.tabs.sendMessage(
         tab.id,
-        { channel: "rift-health", action: recover ? "watchdog" : "status" },
+        { channel: "rift-health", action: recover === "read" ? "read" : recover ? "watchdog" : "status" },
         { frameId: 0 }
       ),
       new Promise((resolve) => {
@@ -67,23 +68,30 @@ export async function protectTab(api, target) {
   }
   return "Ativa";
 }
-/** @param {object} api APIs da extensão. @param {Function} [onOwner] Reconcilia a proteção da sessão. @returns {Function} Solicita verificação agrupada. */
-export function farmHealth(api, onOwner) {
+/** @param {object} api APIs da extensão. @param {Function} [onOwner] Reconcilia a proteção da sessão. @param {Function} [exclusive] Fila de intenções. @returns {Function} Solicita verificação agrupada. */
+export function farmHealth(api, onOwner, exclusive) {
   if (!api.tabs?.query || !api.storage?.local?.get || !api.storage.local.set) return () => {};
   const local = api.storage.local;
+  const monitor = exclusive ? recoveryMonitor(api, probe, exclusive) : null;
   let known = new Set();
   let dirty = false,
     running = false,
     sample = false;
   const config = () => local.get({ masterEnabled: false, riftEnergy: null });
-  /** @param {boolean} scheduled Alarme independente. */
-  async function check(scheduled) {
+  /** @param {boolean} scheduled Alarme independente. @param {string} action Comando do painel. */
+  async function check(scheduled, action) {
     const data = await config(),
       mode = energy(data.riftEnergy);
     const current = await api.alarms.get(alarm);
     if (!data.masterEnabled) {
       if (current) await api.alarms.clear(alarm);
       known.clear();
+      if (monitor) {
+        await api.storage.session?.remove?.("riftRescueOwner");
+        const { riftRescueLog: log } = await local.get({ riftRescueLog: null });
+        if (log && (log.owner != null || log.tabs?.length || log.pending))
+          await local.set({ riftRescueLog: { ...log, owner: null, tabs: [], pending: null } });
+      }
       await onOwner?.(null);
       await protectTab(api, null);
       return;
@@ -118,12 +126,14 @@ export function farmHealth(api, onOwner) {
       state.protection = "Não foi possível alterar a proteção";
     }
     await local.set({ riftFarmHealth: record(latest.riftFarmHealth, state, scheduled) });
+    return monitor?.(results, state.periodMs, action);
   }
-  /** @param {boolean} [scheduled] Chamado pelo alarme de saúde. */
-  async function refresh(scheduled = false) {
+  /** @param {boolean} [scheduled] Chamado pelo alarme de saúde. @param {string} [action] Ação explícita da interface. */
+  async function refresh(scheduled = false, action = "") {
+    let message;
     dirty = true;
     sample ||= scheduled;
-    if (running) return;
+    if (running) return "Verificação em andamento. Tente novamente em instantes.";
     running = true;
     try {
       while (dirty) {
@@ -131,7 +141,8 @@ export function farmHealth(api, onOwner) {
         const tick = sample;
         sample = false;
         try {
-          await check(tick);
+          message = (await check(tick, action)) ?? message;
+          action = "";
         } catch {
           await onOwner?.(null);
           console.warn("Verificação de execução pendente.");
@@ -140,8 +151,10 @@ export function farmHealth(api, onOwner) {
     } finally {
       running = false;
     }
+    return message;
   }
   api.alarms.onAlarm.addListener((a) => {
+    if (a.name === "rift-reload-confirm") void refresh();
     if (a.name === alarm) void refresh(true);
   });
   api.storage.onChanged.addListener((changes, area) => {

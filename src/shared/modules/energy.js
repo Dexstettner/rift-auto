@@ -7,7 +7,7 @@ export const modes = Object.freeze({
 });
 /**
  * @typedef {keyof typeof modes} Mode
- * @typedef {{role:string,online?:boolean,reconciling?:boolean,pauses?:Array<{type?:string,status:number}>,stalled?:boolean,lastReading?:number,idle?:boolean,lateCount?:number,delay?:number|null,lastCycle?:number,lastResponse?:number,lastSuccess?:number,lastRecovery?:number}} ExecutorHealth
+ * @typedef {{role:string,online?:boolean,reconciling?:boolean,pauses?:Array<{type?:string,status:number}>,stalled?:boolean,lastReading?:number,idle?:boolean,dueling?:boolean,nextDuel?:number,lateCount?:number,delay?:number|null,lastCycle?:number,lastResponse?:number,lastSuccess?:number,lastRecovery?:number}} ExecutorHealth
  * @typedef {{id:number,frozen?:boolean,discarded?:boolean,health?:ExecutorHealth|null}} TabProbe
  * @typedef {{at:number,status:string,ok:boolean,tab:number|null,pending:boolean,delay:number|null,lastCycle:number,lastResponse:number,lastSuccess:number,lastRecovery:number,periodMs?:number,protection?:string}} FarmState
  * @typedef {{samples:Array<{at:number,ok:boolean}>,events:Array<{at:number,status:string,tab:number|null}>}} HealthHistory
@@ -45,7 +45,9 @@ export function classify(tabs, pending, now) {
     status = now - (h.lastReading ?? now) > 300000 ? "Intervenção necessária" : "Recuperando leitura";
   else {
     ok = true;
-    if (h.idle) status = "Ociosa";
+    if (h.idle && h.dueling)
+      status = h.nextDuel && h.nextDuel > now ? "Aguardando recarga do duelo" : "Duelos ativos";
+    else if (h.idle) status = "Ociosa";
     else if ((h.lateCount ?? 0) >= 2) status = "Possível limitação de temporizadores";
     else if ((h.delay ?? 0) > 15000) status = "Atraso elevado";
     else if ((h.delay ?? 0) > 5000) status = "Atraso leve";

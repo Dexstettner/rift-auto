@@ -72,7 +72,11 @@ import { createRecycling } from "./modules/recycling.js";
   function nextStep(a, used, state = s) {
     const o = s.options;
     if (o.autoAlchemyLevel && canUpgrade(a, state)) return { upgrade: true };
-    const plan = recipe(a, state);
+    let plan = recipe(a, state);
+    if (plan) {
+      const qty = crafting.quantity(a, plan, state);
+      plan = qty ? { ...plan, qty } : null;
+    }
     const item =
       o.recycle &&
       allowRecycle(a) &&
@@ -114,6 +118,7 @@ import { createRecycling } from "./modules/recycling.js";
         o.autoCraft
           ? [
               inventory.capacity,
+              inventory.chests,
               inventory.items?.map((i) => i.id),
               s.autoFuse,
               s.fuseSlotsEnabled,
@@ -141,14 +146,20 @@ import { createRecycling } from "./modules/recycling.js";
         } else if (plan) {
           pendingCraft = { lab: a, options: o };
           try {
-            res = await request("CRAFT_EXECUTE", { slot: plan.slot, rarity: plan.rarity }, undefined, 0);
+            res = await request(
+              "CRAFT_EXECUTE",
+              { slot: plan.slot, rarity: plan.rarity, qty: plan.qty },
+              undefined,
+              0
+            );
           } finally {
             pendingCraft = null;
           }
           if (
             !res?.state ||
             !Array.isArray(res.state.fragments) ||
-            fragments(res.state, plan.rarity) > fragments(a, plan.rarity) - a.fragNeed
+            fragments(res.state, plan.rarity) !== fragments(a, plan.rarity) - a.fragNeed * plan.qty ||
+            (plan.qty > 1 && res.craftedAll?.length !== plan.qty)
           )
             return;
           if (!active() || !res.character || s.lastCharacterSnapshot !== res.character) return;
@@ -163,7 +174,7 @@ import { createRecycling } from "./modules/recycling.js";
                     availableForForge(i)
                   : i.rarity === plan.rarity)
             ).length;
-            if (amount <= plan.available) {
+            if (amount < plan.available + plan.qty) {
               if (demand) stalled.set(plan.slot + plan.rarity, amount);
               return;
             }
@@ -193,6 +204,35 @@ import { createRecycling } from "./modules/recycling.js";
       running = false;
     }
   }
+  const protectedChest = () =>
+    Object.entries(s.options || {}).some(([key, on]) => /^protectChest\d+$/.test(key) && on === true);
+  let nextMove = 0,
+    moving = false;
+  /** @returns {object|null} Recalcula cada baú com os dados da fila. */
+  function transfer() {
+    return ready()
+      ? window.RiftStock?.move?.(s, (i) => !blocked(i.id) && !ctx.isItemUnavailable(i.id))
+      : null;
+  }
+  /** Executa um lote por passagem, após conferir as proteções. */
+  async function organize() {
+    if (!s.options?.sortChests || busy || moving || running || Date.now() < nextMove) return;
+    const batch = transfer();
+    if (!batch) return;
+    moving = true;
+    nextMove = Date.now() + 15000;
+    try {
+      await request("MOVE_EXECUTE", batch);
+      const items = s.lastCharacterSnapshot?.items;
+      if (!items || !batch.itemIds.every((id) => items.some((i) => i.id === id && i.chest === batch.chest))) {
+        nextMove = Date.now() + 60000;
+        window.RiftStreamContentState.polls?.request("CHARACTER");
+        throw Error("Transferência sem confirmação. Aguardando nova leitura do inventário.");
+      }
+    } finally {
+      moving = false;
+    }
+  }
   /** @param {string} type Comando. @param {object} extra Dados da operação. @returns {boolean} Revalidação na fila. */
   function validate(type, extra) {
     if (!s.lastCharacterSnapshot || extra.seq !== s.snapshotSeq) return false;
@@ -203,14 +243,20 @@ import { createRecycling } from "./modules/recycling.js";
         return s.options?.recycle && p.itemIds.length === 1 && recyclable(find(p.itemIds[0]));
       case "RIFTSTREAM_COMPARE":
         return !!find(extra.id);
+      case "RIFTSTREAM_MOVE_EXECUTE":
+        return moving && s.options?.sortChests === true && JSON.stringify(transfer()) === JSON.stringify(p);
       case "RIFTSTREAM_ORGANIZE_EXECUTE":
-        return busy && ["level", "type", "rarity", "recent"].includes(p.by);
+        return busy && !protectedChest() && ["level", "type", "rarity", "recent"].includes(p.by);
       case "RIFTSTREAM_CRAFT_EXECUTE": {
         if (!slots.includes(p.slot) || !tiers.includes(p.rarity)) return false;
-        if (extra.manual) return busy;
+        if (extra.manual) return busy && (p.qty ?? 1) === 1;
         if (!running || !pendingCraft || pendingCraft.options !== s.options) return false;
         const current = recipe(pendingCraft.lab);
-        return current?.slot === p.slot && current.rarity === p.rarity;
+        return (
+          current?.slot === p.slot &&
+          current.rarity === p.rarity &&
+          crafting.quantity(pendingCraft.lab, current) === p.qty
+        );
       }
       case "RIFTSTREAM_LEVEL_EXECUTE":
         return busy || s.options?.autoAlchemyLevel;
@@ -255,6 +301,7 @@ import { createRecycling } from "./modules/recycling.js";
         window.RiftControl?.publish();
         return {
           cls: ch.cls,
+          transfer: transfer(),
           stock: window.RiftStock?.describe(s, ctx, reserves()),
           occupancy: window.RiftStock?.occupancy(s),
           cheap: s.options?.cheap === true,
@@ -300,13 +347,21 @@ import { createRecycling } from "./modules/recycling.js";
           text: "Força de combate " + c.power + " → " + c.newPower + " (Δ " + (c.newPower - c.power) + ")"
         };
       }
+      if (msg.action === "organize" && protectedChest())
+        throw Error("Organização geral indisponível enquanto houver um baú protegido.");
       if (msg.action === "organize")
         await request("ORGANIZE_EXECUTE", { by: msg.by }, undefined, undefined, true);
       else {
         const a = await request("ALCHEMY");
         if (!fresh()) throw Error("Inventário alterado.");
         if (msg.action === "craft" && slots.includes(msg.slot) && canCraft(a, msg.rarity))
-          await request("CRAFT_EXECUTE", { slot: msg.slot, rarity: msg.rarity }, undefined, undefined, true);
+          await request(
+            "CRAFT_EXECUTE",
+            { slot: msg.slot, rarity: msg.rarity, qty: 1 },
+            undefined,
+            undefined,
+            true
+          );
         else if (msg.action === "upgrade" && canUpgrade(a))
           await request("LEVEL_EXECUTE", {}, undefined, a.levelCost, true);
         else throw Error("Recursos insuficientes ou operação indisponível.");
@@ -325,6 +380,7 @@ import { createRecycling } from "./modules/recycling.js";
     if (Number.isFinite(delta)) metrics[delta < 0 ? "goldSpent" : "goldReceived"] += Math.abs(delta);
   }
   window.RiftWorkshop = {
+    organize,
     ready,
     recyclable,
     prepare,

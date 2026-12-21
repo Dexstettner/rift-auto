@@ -6,6 +6,8 @@ require("../dist/extension/routes.js");
 const { resolve, commands, history } = globalThis.RiftRoutes;
 const base = { epoch: 0, requestId: "test" };
 const inputs = {
+  DUEL_PREVIEW: { id: "12345678-1234-1234-1234-123456789abc" },
+  MOVE_EXECUTE: { payload: { itemIds: ["a"], chest: 1 } },
   DUEL_FIGHT: { payload: { opponentId: "12345678-1234-1234-1234-123456789abc" } },
   COMPARE: { id: "item-1" },
   TRIGGER_STAT_UPGRADE: { stat: "agi", payload: { amount: 1 } },
@@ -31,9 +33,9 @@ test("manifesto inicia o catálogo antes do hook e mantém as automações isola
   assert.equal(manifest.web_accessible_resources, undefined);
 });
 
-test("24 rotas limitadas ao host autorizado preservam respostas, consultas e POST sem corpo", () => {
+test("26 rotas limitadas ao host autorizado preservam respostas, consultas e POST sem corpo", () => {
   const polls = ["POLL_CHARACTER", "POLL_MISSIONS"];
-  assert.equal(Object.keys(commands).length, 24);
+  assert.equal(Object.keys(commands).length, 26);
   for (const [type, { op }] of Object.entries(commands)) {
     const route = resolve({ type, ...base, ...inputs[op], url: "https://example.test/" });
     const url = new URL(route.url);
@@ -41,8 +43,7 @@ test("24 rotas limitadas ao host autorizado preservam respostas, consultas e POS
     assert.ok(url.pathname.startsWith("/api/"));
     assert.equal(route.poll, polls.includes(op));
     assert.equal(route.resultType, route.poll ? null : type.replace("_TRIGGER_", "_") + "_RESULT");
-    if (route.method === "GET" || ["LEVEL_EXECUTE", "GEM_COMBINE_ALL_EXECUTE"].includes(op))
-      assert.equal(route.payload, undefined);
+    if (route.method === "GET" || op === "LEVEL_EXECUTE") assert.equal(route.payload, undefined);
     assert.ok(Object.isFrozen(commands[type]));
   }
   assert.ok(Object.isFrozen(history.HIGH_FORGE));
@@ -134,7 +135,7 @@ test("cada contrato classifica efeitos, perfil e orçamento, inclusive prévia, 
     assert.equal(route.write, write, route.op);
     assert.equal(route.inventory, write && route.op !== "DUEL_FIGHT");
     assert.equal(route.requiresProfile, write && route.op !== "MISSIONS_CLAIM");
-    assert.equal(route.budget, write && !["DUEL_FIGHT", "MISSIONS_CLAIM"].includes(route.op));
+    assert.equal(route.budget, write && !["MOVE_EXECUTE", "DUEL_FIGHT", "MISSIONS_CLAIM"].includes(route.op));
     assert.equal(history[route.metric][2], write ? "write" : "read");
   }
 });
@@ -160,4 +161,21 @@ test("ponte rejeita correlação inválida, prazo excessivo e argumentos inesper
       resolve({ ...base, type: "RIFTSTREAM_ENHANCE_EXECUTE", payload: { targetId: "a", donorIds } }),
       null
     );
+});
+test("combinação em lote exclui Supremas mesmo com opção injetada e mantém GET intacto", () => {
+  const request = (op, payload) => resolve({ ...base, type: "RIFTSTREAM_" + op, payload });
+  assert.deepEqual(request("GEM_COMBINE_ALL_EXECUTE", { includeSupreme: true }).payload, {
+    includeSupreme: false
+  });
+  assert.deepEqual(request("GEM_COMBINE_ALL_EXECUTE").payload, { includeSupreme: false });
+  assert.equal(request("GEM_COMBINE_ALL_PREVIEW").payload, undefined);
+  for (const qty of [0, 1.1, 101, "8"])
+    assert.equal(request("CRAFT_EXECUTE", { slot: "ring", rarity: 1, qty }), null);
+  assert.equal(request("CRAFT_EXECUTE", { slot: "ring", rarity: 1, qty: 100 }).payload.qty, 100);
+  for (const payload of [
+    { chest: 10, itemIds: ["a"] },
+    { chest: 0, itemIds: ["a", "a"] },
+    { chest: 0, itemIds: [] }
+  ])
+    assert.equal(request("MOVE_EXECUTE", payload), null);
 });

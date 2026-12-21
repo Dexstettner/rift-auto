@@ -474,16 +474,24 @@ function laboratory(options, count = 0) {
     const p = extra.payload;
     actions.push(p);
     let items = state.lastCharacterSnapshot.items;
-    if (p.slot) {
-      count -= 2;
-      items = [...items, { id: "new" + actions.length, itemLevel: 1, ...p }];
+    let craftedAll;
+    if (p.chest !== undefined) {
+      items = items.map((i) => (p.itemIds.includes(i.id) ? { ...i, chest: p.chest } : i));
+    } else if (p.slot) {
+      count -= 2 * p.qty;
+      craftedAll = Array.from({ length: p.qty }, (_, i) => ({
+        id: "new" + actions.length + (i ? "-" + i : ""),
+        itemLevel: 1,
+        ...p
+      }));
+      items = [...items, ...craftedAll];
     } else {
       count++;
       items = items.filter((i) => i.id !== p.itemIds[0]);
     }
     state.snapshotSeq++;
     const character = (state.lastCharacterSnapshot = { ...state.lastCharacterSnapshot, items });
-    return { ok: true, body: { state: lab(), character } };
+    return { ok: true, body: { state: lab(), character, craftedAll } };
   };
   return { w: c.RiftWorkshop, actions, state, ctx, lab };
 }
@@ -956,4 +964,34 @@ test("confirmação antiga não libera uma reserva mais recente em outra aba", a
   assert.equal((await send({ action: "reconcile", id: a.id })).ok, false);
   assert.equal(store.riftPendingWrite.id, b.id);
   assert.equal(store.riftLedger.hours[0].gold, 30);
+});
+test("criação em lotes revalida a quantidade a cada resposta e para na reserva", async () => {
+  const { w, state, actions } = laboratory(
+    { ...labPrefs, recycle: false, batchCraft: true, craftLot: 4, fragmentReserve: 3 },
+    23
+  );
+  state.lastCharacterSnapshot.chests = 1;
+  await w.automate();
+  assert.deepEqual(
+    actions.map((p) => p.qty),
+    [4, 4, 2]
+  );
+  assert.equal(state.lastCharacterSnapshot.items.length, 14);
+});
+test("transferência seletiva para baú protegido retira os doadores da reciclagem", async () => {
+  const { w, state, actions } = laboratory({
+    ...labPrefs,
+    autoCraft: false,
+    sortChests: true,
+    chest_helmet: 2,
+    protectChest2: true
+  });
+  state.lastCharacterSnapshot.chests = 2;
+  await w.prepare();
+  await w.organize();
+  await w.automate();
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].chest, 1);
+  assert.equal(actions[0].itemIds.length, 4);
+  assert.ok(state.lastCharacterSnapshot.items.every((i) => !w.recyclable(i)));
 });

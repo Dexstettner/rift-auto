@@ -1,4 +1,5 @@
 /** @fileoverview Política de energia e observações do monitor do navegador. */
+import { rescuePanel } from "./rescue-panel.js";
 import { feedback, busyState } from "../../modules/feedback.js";
 import { awakePanel } from "./awake-panel.js";
 import { tone, legend } from "./status.js";
@@ -13,6 +14,7 @@ export function energyPanel(api) {
   legend(el("healthTabs"));
   const store = window.RiftStreamStorage;
   const powerState = awakePanel(api, el);
+  const rescue = rescuePanel(api, el, store);
   const time = (at) => (at ? new Date(at).toLocaleTimeString("pt-BR") : "—");
   let seq = 0,
     visible = () => false;
@@ -21,11 +23,20 @@ export function energyPanel(api) {
     const run = ++seq;
     try {
       const {
+        riftRescue,
+        riftRescueLog,
         riftEnergy,
         masterEnabled,
         riftFarmHealth: h
-      } = await store.get({ riftEnergy: null, masterEnabled: false, riftFarmHealth: null });
+      } = await store.get({
+        riftRescue: {},
+        riftRescueLog: {},
+        riftEnergy: null,
+        masterEnabled: false,
+        riftFarmHealth: null
+      });
       if (run !== seq) return;
+      rescue?.(riftRescue, riftRescueLog);
       const config = energy(riftEnergy);
       const stale = h && Date.now() - h.at > (config.minutes * 60 + 30) * 1000;
       const status = !masterEnabled
@@ -155,6 +166,14 @@ export function energyPanel(api) {
   store.onChanged((changes) => {
     if (visible() && location.hash === "#energia" && (changes.riftEnergy || changes.masterEnabled))
       void powerState();
-    if (visible() && (changes.riftEnergy || changes.masterEnabled || changes.riftFarmHealth)) void render();
+    if (
+      visible() &&
+      (changes.riftEnergy ||
+        changes.masterEnabled ||
+        changes.riftFarmHealth ||
+        changes.riftRescue ||
+        changes.riftRescueLog)
+    )
+      void render();
   });
 }

@@ -16,6 +16,7 @@ import { feedback, busyState } from "../modules/feedback.js";
     )
   ];
   const defaults = { Order: "level", Reserve: 0, LossLimit: 0, Excluded: "" };
+  let options = {};
   let preferences = { ...defaults },
     ready = false,
     enabled = false,
@@ -36,6 +37,10 @@ import { feedback, busyState } from "../modules/feedback.js";
     applyClasses(saved);
   }
   window.RiftStreamStorage.onChanged((changes) => {
+    if (changes.advanced) {
+      options = changes.advanced.newValue || {};
+      plan();
+    }
     if (changes.riftAutoDuels) {
       enabled = changes.riftAutoDuels.newValue === true;
       plan();
@@ -189,7 +194,10 @@ import { feedback, busyState } from "../modules/feedback.js";
     const pick = policy.choose(data?.opponents || [], {
       order: el("Order").value,
       classes: selected(),
-      excluded: excluded()
+      excluded: excluded(),
+      options,
+      honor: s?.honor,
+      mission: data?.mission
     });
     const limit = el("LossLimit").valueAsNumber;
     const ok = s && Number.isInteger(reserve) && reserve >= 0 && reserve + s.energyCost <= s.energyMax;
@@ -199,7 +207,7 @@ import { feedback, busyState } from "../modules/feedback.js";
       : view.busy
         ? "Conferindo a arena…"
         : pick
-          ? "Próximo alvo previsto · " +
+          ? (options.duelInspect ? "Candidato antes da comparação · " : "Próximo alvo previsto · ") +
             (pick.name || "Sem nome") +
             " · " +
             label(pick.cls) +
@@ -259,6 +267,67 @@ import { feedback, busyState } from "../modules/feedback.js";
     );
     const snap = view.snapshot,
       s = snap?.state;
+    const progress = el("Progress");
+    if (progress) {
+      const rank = policy.rank(s?.honor);
+      progress.replaceChildren();
+      if (rank) {
+        const own = snap.history.filter((r) => r.mine && r.at >= snap.started && Number.isFinite(r.delta));
+        const gained = own.reduce((sum, r) => sum + Math.max(0, r.delta), 0),
+          lost = own.reduce((sum, r) => sum + Math.max(0, -r.delta), 0);
+        const net = gained - lost,
+          elapsed = Date.now() - snap.started,
+          rate = elapsed >= 60000 && own.length ? (net * 3600000) / elapsed : null;
+        progress.append(
+          node(
+            "strong",
+            rank.name +
+              " · " +
+              fmt(s.honor) +
+              (rank.next
+                ? " · faltam " + fmt(rank.next - s.honor) + " para " + policy.rank(rank.next).name
+                : " · patente máxima")
+          )
+        );
+        if (rank.next) {
+          const bar = node("progress", "");
+          bar.max = rank.next - rank.min;
+          bar.value = s.honor - rank.min;
+          bar.setAttribute("aria-label", "Progresso da patente");
+          progress.append(bar);
+        }
+        const num = (n) => (Number.isFinite(n) ? fmt(Math.round(n * 10) / 10) : "—");
+        progress.append(
+          node(
+            "p",
+            "Nesta aba · pico " +
+              (policy.rank(snap.peak)?.name || rank.name) +
+              " · ganhos +" +
+              fmt(gained) +
+              " · perdas −" +
+              fmt(lost) +
+              " · saldo " +
+              fmt(net) +
+              " · média por ataque " +
+              num(own.length ? net / own.length : null) +
+              " · honra/h " +
+              num(rate) +
+              (rank.next && rate > 0
+                ? " · próxima patente em ≈ " + num((rank.next - s.honor) / rate) + " h"
+                : "")
+          )
+        );
+        if (options.duelMissions)
+          progress.append(
+            node(
+              "small",
+              "Prioridade de missão · " +
+                ({ higher: "vencer acima da sua honra", win: "vencer", play: "participar" }[snap.mission] ||
+                  "nenhum objetivo reconhecido")
+            )
+          );
+      }
+    }
     el("Totals").replaceChildren();
     if (s) {
       const n = s.wins + s.losses;
@@ -416,12 +485,14 @@ import { feedback, busyState } from "../modules/feedback.js";
     }
   }, 2000);
   void window.RiftStreamStorage.get({
+    advanced: {},
     riftAutoDuels: false,
     duelClasses: [],
     duelStrategy: defaults,
     riftProfiles: null
   })
-    .then(({ riftAutoDuels, duelClasses, duelStrategy, riftProfiles }) => {
+    .then(({ advanced, riftAutoDuels, duelClasses, duelStrategy, riftProfiles }) => {
+      options = advanced || {};
       enabled = riftAutoDuels === true;
       active = riftProfiles?.active || "";
       preferences = { ...defaults, ...duelStrategy };

@@ -35,7 +35,7 @@ function register(op, label, path, method = "GET", options = {}) {
     metric,
     write,
     inventory: write && !arena,
-    budget: write && !claim && !arena,
+    budget: write && !claim && !arena && op !== "MOVE_EXECUTE",
     requiresProfile: write && !claim
   });
   history[metric] = Object.freeze([label, method + " " + path, category]);
@@ -51,6 +51,7 @@ register("REFRESH", "Atualizar personagem", character);
 register("POLL_CHARACTER", "Consulta de personagem", character, "GET", { poll: true });
 register("POLL_MISSIONS", "Consulta de missões", missions, "GET", { poll: true });
 register("DUELS", "Consultar duelos", "/api/duels");
+register("DUEL_PREVIEW", "Comparar adversário", "/api/duels/preview/{id}");
 register("DUEL_FIGHT", "Desafiar oponente", "/api/duels/fight", "POST");
 register("PRESETS", "Presets", "/api/me/presets");
 register("COMPARE", "Comparar equipamento", "/api/me/items/{id}/compare");
@@ -58,6 +59,7 @@ register("ALCHEMY", "Consultar alquimia", "/api/me/alchemy");
 register("RECYCLE_EXECUTE", "Reciclagem", "/api/me/alchemy/destroy", "POST");
 register("LEVEL_EXECUTE", "Nível de alquimia", "/api/me/alchemy/upgrade", "POST", { empty: true });
 register("CRAFT_EXECUTE", "Criação", "/api/me/alchemy/craft", "POST");
+register("MOVE_EXECUTE", "Transferir entre baús", "/api/me/items/move-selected", "POST");
 register("ORGANIZE_EXECUTE", "Organizar baús", "/api/me/items/organize", "POST");
 register("WIKI", "Regras da forja", "/api/wiki");
 register("STREAKS", "Histórico de forja", "/api/me/items/fuse-streaks");
@@ -70,7 +72,7 @@ alias("UNSOCKET_ROLL", "Retirada de gema com roleta", "UNSOCKET");
 history.OTHER = Object.freeze(["Outros", "Rota não identificada", "other"]);
 register("TRIGGER_STAT_UPGRADE", "Atributos", character + "/stats/{atributo}", "POST");
 register("GEM_COMBINE_ALL_PREVIEW", "Prévia de gemas", combine);
-register("GEM_COMBINE_ALL_EXECUTE", "Gemas em lote", combine, "POST", { empty: true });
+register("GEM_COMBINE_ALL_EXECUTE", "Gemas em lote", combine, "POST");
 register("GEM_SUPREME_EXECUTE", "Gema Suprema", "/api/me/gems/supreme", "POST");
 alias("PRISMATIC", "Gema Prismática", "GEM_SUPREME_EXECUTE");
 register("ENHANCE_PREVIEW", "Prévia de aprimoramento", "/api/me/items/enhance/preview", "POST", {

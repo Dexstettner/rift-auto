@@ -47,6 +47,7 @@ function fixture(opts = {}) {
     postMessage(msg) {
       calls.push(msg);
       let body = arena;
+      if (msg.type === "RIFTSTREAM_DUEL_PREVIEW") body = opts.preview;
       if (msg.type === "RIFTSTREAM_DUEL_FIGHT") {
         arena.state = { ...arena.state, energy: arena.state.energy - 20, secondsToNext: 48, losses: 1 };
         body = { state: arena.state, id: "fight" };
@@ -101,6 +102,7 @@ function fixture(opts = {}) {
   ])
     vm.runInContext(fs.readFileSync(path.join(root, file + ".js"), "utf8"), ctx);
   ctx.RiftStreamContentState.state.masterEnabled = true;
+  if (opts.options) ctx.RiftStreamContentState.state.options = opts.options;
   const send = (action, extra = {}) =>
     new Promise((resolve) => {
       handler(
@@ -341,4 +343,31 @@ test("duelos não repetem uma luta pendente ou incerta", async () => {
     assert.equal(data.riftAutoDuels, false);
     assert.equal(a.calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, pending ? 0 : 1);
   }
+});
+test("prévia confirma o adversário e impede queda de patente ou aposta incerta", async () => {
+  for (const lossHonor of [80, 100, null]) {
+    const { send, calls, settle } = fixture({
+      state: { honor: 990 },
+      options: { duelRank: true, duelInspect: true },
+      preview: { me: { honor: 990 }, opp, winHonor: 70, lossHonor }
+    });
+    await send("refresh");
+    await send("start");
+    await settle();
+    assert.equal(calls.filter((x) => x.type === "RIFTSTREAM_DUEL_PREVIEW").length, 1);
+    assert.equal(calls.filter((x) => x.type === "RIFTSTREAM_DUEL_FIGHT").length, lossHonor === 80 ? 1 : 0);
+  }
+});
+test("missão de honra e derrota recente respeitam a lista de exclusões", () => {
+  const { policy: p } = fixture();
+  assert.equal(p.rank(900).name, "Ouro");
+  assert.equal(p.rank(2500).next, null);
+  const mission = p.objective([{ title: "Vença um duelo com mais honra" }]);
+  const high = { ...opp, honor: 1000, name: "Lua", level: 500 },
+    low = { ...opp, honor: 400, name: "Sol" };
+  const config = { honor: 950, order: "level", mission, options: { duelMissions: true, duelAvoid: true } };
+  assert.equal(p.choose([low, high], config), high);
+  high.analysis = p.assess(high, {}, [{ mine: true, won: false, name: "Lua", at: Date.now() }]);
+  assert.equal(p.choose([low, high], config), low);
+  assert.equal(p.choose([low, high], { ...config, excluded: ["Sol"] }), undefined);
 });

@@ -1,3 +1,13 @@
+# Rift Auto 5.3.0-beta.1
+
+- Fusão em lote envia `includeSupreme: false`. Prismáticas e Supremas seguem nas ações individuais.
+- Criação de até 100 peças por pedido com cálculo de material, espaço e demanda.
+- Diagnóstico por aba, recuperação manual e recarga opcional com limites e histórico de sete dias.
+- Duelos com prévia opcional, patentes, limites de honra, histórico recente e prioridades por missão.
+- Destinos por tipo ou raridade, reserva de espaço para transferências e proteção de baús.
+
+Recarga automática, criação em lote, comparação avançada e movimentação automática começam desligadas. Teste com um perfil de baixo consumo antes de aumentar os limites.
+
 # Rift Auto 5.2.0
 
 Versão estável que reúne as três ondas de melhorias das betas 1 a 25.

@@ -1,5 +1,24 @@
 # Rift Auto — auditoria técnica e roadmap
 
+## 5.3.0-beta.1 · entrega consolidada
+
+- [x] Etapas 1 e 2 · Contratos de gemas e alquimia, criação em lote e validação do estoque.
+- [x] Etapas 4 a 6 · Monitor por aba, recuperação com limites e histórico local.
+- [x] Etapas 7 e 8 · Prévia de adversários, progressão, honra e prioridade por missão.
+- [x] Etapa 9 · Transferências seletivas e reservas por baú.
+- [x] Etapa 10 · Integração e cenários automatizados de regressão e duração.
+
+A etapa 3 foi excluída. A única mudança na fusão de gemas é o corpo do POST em lote com `includeSupreme: false`.
+
+### Aceite em campo da 5.3
+
+- [ ] Validar os retornos reais de criação múltipla, movimentação entre baús e prévia de duelo em uma conta de teste.
+- [ ] Conferir recuperação com duas abas, congelamento, descarte e perda de conexão em Chrome, Opera GX e Firefox.
+- [ ] Acompanhar uma sessão real de 24 horas conforme [roteiro de testes](docs/TESTING.md).
+
+## Histórico da 5.2
+
+
 **[Aceite da versão 5.2.0 · 17/17 concluídos](#aceite)**
 
 **Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Versão consolidada:** 5.2.0

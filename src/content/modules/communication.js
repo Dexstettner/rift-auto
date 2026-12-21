@@ -118,8 +118,19 @@ export function createCommunication({
         ? {
             confirmed: body?.goldSpent ?? body?.spentGold,
             estimate: op === "TRIGGER_STAT_UPGRADE" && payload?.amount !== 1 ? undefined : estimate,
-            consumed: body?.itemsKept ? 0 : (payload?.itemIds?.length ?? payload?.donorIds?.length),
-            created: op === "CRAFT_EXECUTE" || (forge && body?.success !== false) ? 1 : undefined,
+            consumed:
+              op === "MOVE_EXECUTE"
+                ? 0
+                : body?.itemsKept
+                  ? 0
+                  : (payload?.itemIds?.length ?? payload?.donorIds?.length),
+            created:
+              op === "CRAFT_EXECUTE"
+                ? (body?.craftedAll?.length ??
+                  (body?.crafted || !payload.qty || payload.qty === 1 ? 1 : undefined))
+                : forge && body?.success !== false
+                  ? 1
+                  : undefined,
             gems: operation === "GEM_SUPREME_EXECUTE" ? 4 : op === "LOW_EXECUTE" ? 3 : msg.units,
             won: op === "DUEL_FIGHT" ? body?.won : undefined,
             honor: op === "DUEL_FIGHT" ? body?.state?.honor : undefined,

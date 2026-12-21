@@ -67,6 +67,25 @@ import { actions } from "./modules/policy.js";
   limits.lossLimit = [0, 100];
   limits.forgeOrder = [0, 4];
   flags.push("reservePriority", "saveLuck");
+  flags.push(
+    "batchCraft",
+    "sortChests",
+    "duelInspect",
+    "duelRank",
+    "duelMissions",
+    "duelHistory",
+    "duelAvoid"
+  );
+  for (let i = 1; i <= 10; i++) flags.push("protectChest" + i);
+  for (const slot of [...Object.keys(slots), "rare"]) limits["chest_" + slot] = [0, 10];
+  Object.assign(limits, {
+    craftLot: [1, 100],
+    chestTier: [0, 8],
+    chestReserve: [0, 49],
+    duelCandidates: [1, 5],
+    duelGain: [0, 9999],
+    duelLoss: [0, 9999]
+  });
   const advanced = Object.fromEntries(
     [...flags, ...Object.keys(limits), ...Object.keys(choices)].map((k) => [k, true])
   );
