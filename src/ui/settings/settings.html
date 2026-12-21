@@ -262,13 +262,7 @@
           </div>
           <div class="card">
             <h3>Salvar configuração atual</h3>
-            <p>
-              Crie um modelo para farm, progressão, alquimia, forja superior ou economia. O vínculo é opcional
-              e vale para todas as contas da mesma classe neste navegador. Para experimentar um modelo sem
-              alterar o vínculo, use <b>Usar na sessão</b> quando disponível.
-              <b>Copiar sobre ativo</b> substitui as opções do perfil ativo após a confirmação e preserva uma
-              cópia manual.
-            </p>
+            <p>O vínculo por classe é opcional e vale para todas as contas neste navegador.</p>
             <div class="profileFields">
               <label
                 >Nome do perfil<input
@@ -287,14 +281,22 @@
               >
               <button type="button" id="modelSave">Salvar perfil</button>
             </div>
-            <p>
-              A troca automática usa a classe confirmada na aba principal. As alterações feitas em um perfil
-              de classe ativo são mantidas. Classes sem vínculo usam as preferências gerais.
-            </p>
-            <p>
-              Favoritos aparecem primeiro. A proteção bloqueia alterações, substituição e exclusão, inclusive
-              pelo salvamento automático. O perfil continua disponível para uso e duplicação.
-            </p>
+            <details class="modelHelp">
+              <summary>Como funcionam os perfis?</summary>
+              <p>
+                A classe confirmada ativa o perfil vinculado. As edições ficam salvas nele. Sem vínculo, valem
+                as preferências gerais.
+              </p>
+              <p>
+                Para testar um perfil sem alterar o vínculo, escolha Mais ações → Usar na sessão. Copiar sobre
+                ativo preserva uma cópia antes da substituição.
+              </p>
+              <p>
+                Favoritos aparecem primeiro. Perfis protegidos podem ser usados e duplicados, mas ficam
+                bloqueados para edição, substituição e exclusão.
+              </p>
+            </details>
+            <h3>Perfis salvos</h3>
             <div id="modelList"></div>
           </div>
           <div class="card" id="profileStudio" hidden>
@@ -2873,17 +2875,6 @@
         </section>
         <section id="debug" hidden>
           <h2>Debug e diagnóstico</h2>
-          <details id="acceptPanel" class="card">
-            <summary>Aceite da versão <span id="acceptCount" role="status"></span></summary>
-            <p>Marque o que validou nesta versão. O progresso fica neste navegador e não altera o roadmap.</p>
-            <div class="updateActions">
-              <label><input id="acceptPending" type="checkbox" disabled /> Só pendentes</label>
-              <button type="button" id="acceptCopy" disabled>Copiar relatório</button>
-            </div>
-            <p id="acceptNotice" role="status"></p>
-            <ul id="acceptList"></ul>
-            <p id="acceptEmpty" hidden>Todos os itens foram conferidos neste navegador.</p>
-          </details>
           <div class="card">
             <h3>Diagnóstico das automações</h3>
             <p id="debugTime" role="status"></p>

@@ -244,6 +244,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
     el("modelClass").value = "";
     text("Perfil salvo.");
   });
+  let closeActions;
   /** @param {object} item Modelo. @param {string} active Perfil mostrado no painel. @returns {HTMLElement} Linha editável. */
   function model(item, active) {
     const target = active && active !== item.name ? active : "";
@@ -254,8 +255,40 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       node("strong", (item.favorite ? "★ " : "") + item.name),
       node("small", (P.classes[item.cls] || "Manual") + (item.locked ? " · Protegido" : ""))
     );
-    box.append(
-      label,
+    const controls = node("div", "");
+    controls.className = "modelControls";
+    const extra = node("div", "");
+    extra.className = "modelExtra";
+    extra.id = "model-extra-" + item.id;
+    extra.hidden = true;
+    const more = node("button", "Mais ações");
+    more.type = "button";
+    more.className = "modelMore";
+    more.setAttribute("aria-label", "Mais ações de " + item.name);
+    more.title = "Mais ações";
+    more.setAttribute("aria-controls", extra.id);
+    more.setAttribute("aria-expanded", "false");
+    const close = () => {
+      extra.hidden = true;
+      more.setAttribute("aria-expanded", "false");
+      closeActions = null;
+    };
+    more.onclick = () => {
+      if (!extra.hidden) return close();
+      closeActions?.();
+      extra.hidden = false;
+      more.setAttribute("aria-expanded", "true");
+      closeActions = close;
+    };
+    box.onkeydown = (event) => {
+      if (event.key === "Escape" && !extra.hidden) {
+        event.stopPropagation();
+        close();
+        more.focus();
+      }
+    };
+    box.append(label, controls, extra);
+    controls.append(
       button(target ? "Copiar sobre ativo" : "Aplicar", async () => {
         const { live } = await selectedModel();
         if ((live.book.active || "") !== active) throw Error("O perfil ativo mudou. Atualize o painel.");
@@ -283,7 +316,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         throw Error("O perfil mudou. Confira os dados e tente novamente.");
       return { live, selected };
     };
-    box.append(
+    extra.append(
       button("Duplicar", async () => {
         const { live, selected } = await selectedModel();
         const next = P.appendModel(live, P.single(selected));
@@ -295,9 +328,12 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         download("perfil", P.single(selected));
       })
     );
-    box.append(button("Editar e comparar", () => tools.open(item)));
+    controls.append(
+      button("Editar e comparar", () => tools.open(item)),
+      more
+    );
     if (session?.set)
-      box.append(
+      extra.append(
         button("Usar na sessão", async () => {
           const { live, selected } = await selectedModel();
           if (
@@ -328,12 +364,12 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       );
       text("Perfil atualizado · " + item.name);
     };
-    box.append(
+    extra.append(
       button(item.favorite ? "Desfavoritar" : "Favoritar", () => toggle("favorite")),
       button(item.locked ? "Desproteger" : "Proteger", () => toggle("locked"))
     );
     if (item.locked) return box;
-    box.append(
+    extra.append(
       button("Renomear", async () => {
         const name = window.prompt("Novo nome do perfil", item.name)?.trim();
         if (name === undefined || name === item.name) return;
@@ -346,27 +382,29 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
         text("Perfil renomeado · " + name);
       })
     );
-    for (const action of item.cls ? ["Desvincular", "Excluir"] : ["Excluir"])
-      box.append(
-        button(action, async () => {
-          const { live } = await selectedModel(),
-            next = globalThis.structuredClone(live);
-          const selected = next.book.items.find((i) => i.name === item.name);
-          if (!selected) return;
-          if (next.book.active === item.name) {
-            next.settings = {
-              ...next.book.base,
-              settingsScale: live.settings.settingsScale,
-              debug: live.settings.debug
-            };
-            next.book.active = "";
-            next.book.base = null;
-          }
-          if (action === "Excluir") next.book.items = next.book.items.filter((i) => i !== selected);
-          else selected.cls = "";
-          review(live, next, action + " " + item.name);
-        })
-      );
+    for (const action of item.cls ? ["Desvincular", "Excluir"] : ["Excluir"]) {
+      const actionButton = button(action, async () => {
+        const { live } = await selectedModel(),
+          next = globalThis.structuredClone(live);
+        const selected = next.book.items.find((i) => i.name === item.name);
+        if (!selected) return;
+        if (next.book.active === item.name) {
+          next.settings = {
+            ...next.book.base,
+            settingsScale: live.settings.settingsScale,
+            debug: live.settings.debug
+          };
+          next.book.active = "";
+          next.book.base = null;
+        }
+        if (action === "Excluir") next.book.items = next.book.items.filter((i) => i !== selected);
+        else selected.cls = "";
+        review(live, next, action + " " + item.name);
+      });
+      if (action === "Excluir") actionButton.className = "modelDelete";
+      extra.append(actionButton);
+    }
+
     return box;
   }
   let journalRun = 0;
@@ -613,6 +651,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
           : "Este navegador não oferece storage.session.";
       if (temporary) el("activeModel").textContent = "Temporário · " + temporary.name;
       if (!same(renderedItems, [book.active, book.items])) {
+        closeActions = null;
         el("modelList").replaceChildren(
           ...[...book.items]
             .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))

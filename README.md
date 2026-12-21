@@ -6,7 +6,7 @@
 
 Extensão para automatizar forja, aprimoramento, gemas, atributos, missões e alquimia no RiftStream.
 
-**[Pendências para a versão estável](ACEITE.md)** · Na beta, abra **Debug e diagnóstico → Aceite da versão** ou execute `npm run aceite`.
+**[Roadmap e aceite da versão](ROADMAP.md#aceite)**
 
 ## Primeiros passos
 

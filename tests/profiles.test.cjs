@@ -432,6 +432,7 @@ test("painel migra, revisa importação sem gravar e restaura a cópia anterior"
   const nodes = new Map();
   const element = () => ({
     dataset: {},
+    setAttribute() {},
     append() {},
     replaceChildren() {},
     scrollIntoView() {},

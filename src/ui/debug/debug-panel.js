@@ -1,8 +1,6 @@
-import { acceptancePanel } from "./modules/acceptance-panel.js";
 /** @fileoverview Console do bot por aba, sem consultas à API do jogo. */
 (() => {
   const api = globalThis.browser || chrome;
-  acceptancePanel(window.RiftStreamStorage, window.RiftUpdates.installed(api.runtime.getManifest()));
   const el = (key) => document.getElementById("log" + key);
   const picker = document.getElementById("gameTab"),
     lines = el("Lines");

@@ -1,10 +1,9 @@
 {
   "name": "riftstream-watcher",
   "private": true,
-  "version": "5.2.0-beta.22",
+  "version": "5.2.0-beta.23",
   "description": "Ferramentas auxiliares para a plataforma RiftStream",
   "scripts": {
-    "aceite": "node scripts/acceptance.cjs",
     "test": "node scripts/build.cjs && node --test tests/*.test.cjs",
     "test:integration": "node scripts/build.cjs && node --test tests/contexts.test.cjs",
     "test:soak": "node scripts/build.cjs && node --expose-gc scripts/soak.cjs",

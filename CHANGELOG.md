@@ -1,9 +1,14 @@
+# Rift Auto 5.2.0-beta.23
+
+- Perfis salvos agora mostram Aplicar, Editar e comparar e Mais ações. Em telas estreitas, use o botão de três pontos. Esc fecha as ações adicionais.
+- O painel de Debug volta a exibir o diagnóstico no início. O acompanhamento da homologação fica no ROADMAP.md.
+- Os perfis salvos, vínculos e configurações de automação continuam inalterados.
+
 # Rift Auto 5.2.0-beta.22
 
 Candidata à versão estável · Aceite das três ondas
 
 - Abra **Debug e diagnóstico → Aceite da versão** para conferir o roteiro por onda, filtrar pendências e copiar o relatório em Markdown. O progresso é local e separado por versão.
-- Consulte ACEITE.md na raiz do projeto ou execute npm run aceite para ver as pendências do repositório.
 - O ensaio de atualização compara as preferências completas após a importação e testa os instaladores da beta.19 e da beta.21. A migração da 5.1.0 exige instalação manual.
 - A versão continua em beta até que as validações de campo tenham evidências.
 

@@ -2178,8 +2178,7 @@ html {
   border-radius: var(--radius-sm);
 }
 #perfis .profileFields,
-#perfis .profileButtons,
-.modelLine {
+#perfis .profileButtons {
   display: flex;
   align-items: end;
   gap: 10px;
@@ -2188,7 +2187,7 @@ html {
 }
 #perfis .profileFields label,
 #perfis .profileButtons > label,
-.modelLine > div {
+.modelLine > div:first-child {
   flex: 1 1 155px;
   min-width: 0;
   display: grid;
@@ -3133,42 +3132,133 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
   width: min(100%, 26rem);
   margin-top: 6px;
 }
-
-#acceptPanel summary {
+.modelHelp {
+  margin: 12px 0 22px;
+}
+.modelHelp summary {
+  color: #9acbff;
   cursor: pointer;
-  color: var(--text);
+}
+#modelList {
+  container-type: inline-size;
+}
+.modelLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  padding: 14px 0;
+}
+.modelLine:last-child {
+  padding-bottom: 0;
+}
+.modelControls,
+.modelExtra:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.modelExtra {
+  grid-column: 1/-1;
+  background: var(--control-bg);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: var(--radius-sm);
+}
+#perfis #modelList button {
+  font-size: 14px;
+  padding: 7px 12px;
+  min-height: 36px;
+  line-height: 1.3;
+}
+#perfis #modelList .modelControls button:first-child {
+  background: #92bdff;
+  color: #0d2038;
+  border-color: #92bdff;
   font-weight: 650;
 }
-#acceptCount {
-  color: var(--success-text);
-  font-size: 0.9em;
-  margin-inline-start: 8px;
+#perfis #modelList .modelControls button:first-child:hover {
+  background: #b4d2ff;
 }
-#acceptList {
-  padding: 0;
-  margin: 0;
-  list-style: none;
+#perfis #modelList .modelMore,
+#perfis #modelList .modelExtra button {
+  background: transparent;
+  border-color: transparent;
+  color: #b1d1ff;
 }
-#acceptList li {
-  padding-block: 12px;
-  border-top: 1px solid var(--border);
+#perfis #modelList :is(.modelMore, .modelExtra button):hover,
+#perfis #modelList .modelMore[aria-expanded="true"] {
+  background: #243753;
+  border-color: #425a7c;
 }
-#acceptList label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  font-weight: 600;
+.modelMore::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 10px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
-#acceptList input {
-  flex: none;
-  margin: 0;
+.modelMore[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
 }
-#acceptList p {
-  margin: 6px 0 0 30px;
-  color: var(--muted);
-  line-height: 1.55;
+#perfis #modelList .modelExtra .modelDelete {
+  color: var(--error-text);
+  margin-inline-start: auto;
 }
-#acceptPanel [hidden] {
-  display: none;
+@container (max-width: 640px) {
+  #perfis #modelList button {
+    padding: 7px 8px;
+  }
+  .modelExtra:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  #perfis #modelList .modelExtra .modelDelete {
+    margin: 0;
+  }
+}
+@container (max-width: 510px) {
+  .modelLine {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .modelLine > div:first-child {
+    grid-column: 1/-1;
+    padding-right: 54px;
+    grid-row: 1;
+  }
+  .modelControls {
+    display: contents;
+  }
+  #perfis #modelList .modelControls .modelMore {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 0;
+    min-width: 44px;
+  }
+  .modelControls .modelMore::after {
+    content: "•••";
+    transform: none;
+    border: none;
+    font-size: 15px;
+    letter-spacing: 2px;
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+  .modelExtra:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #perfis #modelList button {
+    min-height: 42px;
+    overflow-wrap: anywhere;
+    padding: 6px;
+    align-self: stretch;
+  }
 }

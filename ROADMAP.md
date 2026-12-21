@@ -1,6 +1,6 @@
 # Rift Auto — auditoria técnica e roadmap
 
-**[Abrir roteiro de aceite e pendências](ACEITE.md)** · No painel, abra Debug e diagnóstico → Aceite da versão.
+**[Aceite da versão · 3 testes de energia pendentes](#aceite)**
 
 **Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Próxima versão proposta:** 5.2.0
 
@@ -911,15 +911,61 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.22** · 74 de 85 itens consolidados concluídos (87,1%). Faltam 3 objetivos e 8 critérios de aceite.
+**Progresso na beta.23** · 82 de 85 itens concluídos (96,5%). Os 68 objetivos foram concluídos. Restam 3 dos 17 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
-| 1 · Estabilidade e compatibilidade | 22/25 | 4/6 | 26/31 |
-| 2 · Perfis e resiliência | 24/24 | 3/7 | 27/31 |
-| 3 · Interface, desempenho e entrega | 19/19 | 2/4 | 21/23 |
+| 1 · Estabilidade e compatibilidade | 25/25 | 6/6 | 31/31 |
+| 2 · Perfis e resiliência | 24/24 | 4/7 | 28/31 |
+| 3 · Interface, desempenho e entrega | 19/19 | 4/4 | 23/23 |
 
 Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
+
+<a id="aceite"></a>
+
+### Aceite da versão 5.2.0
+
+Na homologação da beta.22 foram confirmados 8 dos 11 itens restantes, incluindo Edge, Brave e Vivaldi. As três pendências abaixo pertencem à onda 2. A seção reúne os critérios das três ondas. Os registros históricos por beta não representam pendências adicionais.
+
+#### Pendentes · Energia e retomada
+
+- [ ] **Retomada após congelamento** — Em duas abas de teste, congele a principal durante uma operação pendente. Verifique se a nova executora aguarda o prazo e consulta o personagem antes de outra escrita. Registre a sequência de chamadas e confira se o consumo foi contabilizado uma única vez.
+- [ ] **Controle de energia** — Ative a proteção por 30 minutos no modo Prolongado. Em tentativas separadas, confira encerramento manual, expiração, pausa do bot e perda da aba principal. A proteção deve ser liberada sem reativação espontânea.
+- [ ] **Sessão real de 24 horas** — Preencha a tabela, registre eventuais trocas de ritmo, atrasos, reconciliações e descartes. Compare saldo, ações e erros com os relatórios de início e fim.
+
+Registre navegador, versão, sistema, GPU, modo de energia e horário inicial. O histórico de mudanças de estado ajuda a identificar atrasos. Para confirmar congelamento e retomada, inclua o registro do ciclo de vida e das chamadas.
+
+| Momento | Memória | Foco e energia | Pausas e descartes | Ações, erros e saldo |
+|---|---|---|---|---|
+| Início | | | | |
+| 2 h | | | | |
+| 6 h | | | | |
+| 24 h | | | | |
+
+#### Critérios concluídos
+
+##### Onda 1
+
+- [x] Nenhuma perda de preferências nas edições concorrentes simuladas.
+- [x] Operação cancelada antes do envio não contabilizada como enviada.
+- [x] Nenhum POST incerto repetido automaticamente.
+- [x] Backups atuais continuam legíveis e divergências são explicadas.
+- [x] Atualização validada a partir da 5.1.0.
+- [x] Todos os testes existentes e as novas regressões passam na suíte local da beta.18.
+
+##### Onda 2
+
+- [x] Migração preserva preferências efetivas, inclusive proteções de consumo.
+- [x] Revisão e perfil anteriores podem ser recuperados.
+- [x] Proteção financeira preservada entre abas. Ensaios automatizados com reserva concorrente, débito e confirmação tardia.
+- [x] Procedimento para novas permissões documentado e testado.
+
+##### Onda 3
+
+- [x] Sem regressões de layout ou perda de foco nas telas e escalas de referência.
+- [x] Testes visuais, funcionais, de acessibilidade e de atualização com evidências reproduzíveis.
+- [x] Pacote validado com a versão anterior e procedimento de recuperação documentado.
+- [x] Registrar resultados dos testes prolongados e limitações por navegador.
 
 ### Política de publicação
 
@@ -935,12 +981,12 @@ A primeira entrega trata A01–A03. A proteção inicial de A02 consiste em conf
 
 **Validação manual com o bot desligado**
 
-- [ ] Exportar a configuração na 5.1.0 e registrar o total de eventos antes de atualizar pelo canal beta.
-- [ ] Reabrir as configurações e recarregar o jogo. Conferir preferências, perfis e histórico.
-- [ ] Editar reserva e limite de ouro em duas janelas. Repetir com o mesmo campo e verificar o aviso de conflito.
-- [ ] Trocar de classe durante a edição de um limite. Confirmar que o perfil de destino continua intacto.
-- [ ] Cancelar uma prévia sem criar cópias. Confirmar outra e recuperar o perfil anterior pela cópia.
-- [ ] Importar um backup válido e tentar importar uma cópia divergente. Conferir que a segunda tentativa mantém o estado anterior.
+- Ensaio histórico · Exportar a configuração na 5.1.0 e registrar o total de eventos antes de atualizar pelo canal beta.
+- Ensaio histórico · Reabrir as configurações e recarregar o jogo. Conferir preferências, perfis e histórico.
+- Ensaio histórico · Editar reserva e limite de ouro em duas janelas. Repetir com o mesmo campo e verificar o aviso de conflito.
+- Ensaio histórico · Trocar de classe durante a edição de um limite. Confirmar que o perfil de destino continua intacto.
+- Ensaio histórico · Cancelar uma prévia sem criar cópias. Confirmar outra e recuperar o perfil anterior pela cópia.
+- Ensaio histórico · Importar um backup válido e tentar importar uma cópia divergente. Conferir que a segunda tentativa mantém o estado anterior.
 
 #### 5.2.0-beta.2 · Reservas e transferência de controle
 
@@ -952,10 +998,10 @@ A fronteira para devolver recursos é o envio ao script da página. Depois desse
 
 **Validação manual em ambiente de teste**
 
-- [ ] Atualizar da beta.1 com a fila vazia. Conferir perfis, histórico e orçamento.
-- [ ] Com duas abas abertas, verificar a troca de controle durante uma operação de baixo custo. Conferir as requisições no painel de rede.
-- [ ] Simular interrupção da conexão após o envio. Confirmar o aviso na Visão geral e em Debug e a consulta do personagem antes de outra escrita.
-- [ ] Verificar a retomada no Chrome, Firefox e Opera GX, inclusive com a aba anterior suspensa.
+- Ensaio histórico · Atualizar da beta.1 com a fila vazia. Conferir perfis, histórico e orçamento.
+- Ensaio histórico · Com duas abas abertas, verificar a troca de controle durante uma operação de baixo custo. Conferir as requisições no painel de rede.
+- Ensaio histórico · Simular interrupção da conexão após o envio. Confirmar o aviso na Visão geral e em Debug e a consulta do personagem antes de outra escrita.
+- Ensaio histórico · Verificar a retomada no Chrome, Firefox e Opera GX, inclusive com a aba anterior suspensa.
 
 #### 5.2.0-beta.3 · Forja, catálogo e simulação
 
@@ -967,11 +1013,11 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 
 **Validação manual**
 
-- [ ] Com limite de perdas baixo, transferir a aba e recarregar a página. Conferir a contagem em Debug.
-- [ ] Alternar entre dois personagens identificados e voltar ao primeiro. Repetir com dois perfis.
-- [ ] Confirmar que a redefinição manual exige confirmação e que uma nova sessão do navegador inicia sem perdas.
-- [ ] Simular dois lotes com saldo para apenas um. Comparar o bloqueio por orçamento e o mínimo de chance com a execução.
-- [ ] Conferir a ação inicial da alquimia com criação, reciclagem e evolução habilitadas.
+- Ensaio histórico · Com limite de perdas baixo, transferir a aba e recarregar a página. Conferir a contagem em Debug.
+- Ensaio histórico · Alternar entre dois personagens identificados e voltar ao primeiro. Repetir com dois perfis.
+- Ensaio histórico · Confirmar que a redefinição manual exige confirmação e que uma nova sessão do navegador inicia sem perdas.
+- Ensaio histórico · Simular dois lotes com saldo para apenas um. Comparar o bloqueio por orçamento e o mínimo de chance com a execução.
+- Ensaio histórico · Conferir a ação inicial da alquimia com criação, reciclagem e evolução habilitadas.
 
 #### 5.2.0-beta.4 · Contratos, segurança e compatibilidade
 
@@ -982,9 +1028,9 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 
 **Antes da estável**
 
-- [ ] Confirmar o resultado da pipeline no Windows e executar a instalação assistida a partir da beta.3 em uma cópia de teste.
-- [ ] Conferir Debug, troca de personagem, automações e atualização manual no Chrome, Opera GX e Firefox.
-- [ ] Registrar os resultados da matriz de navegadores abaixo.
+- Ensaio histórico · Confirmar o resultado da pipeline no Windows e executar a instalação assistida a partir da beta.3 em uma cópia de teste.
+- Ensaio histórico · Conferir Debug, troca de personagem, automações e atualização manual no Chrome, Opera GX e Firefox.
+- Ensaio histórico · Registrar os resultados da matriz de navegadores abaixo.
 
 #### Confiabilidade
 
@@ -1015,19 +1061,10 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 
 - [x] Implementar fallback para ausência de `storage.session`.
 - [x] Diagnosticar APIs indisponíveis no painel.
-- [ ] Validar Edge.
-- [ ] Validar Brave.
-- [ ] Validar Vivaldi.
+- [x] Validar Edge.
+- [x] Validar Brave.
+- [x] Validar Vivaldi.
 - [x] Preservar a build universal para os navegadores atuais.
-
-#### Aceite da onda 1
-
-- [x] Nenhuma perda de preferências nas edições concorrentes simuladas.
-- [x] Operação cancelada antes do envio não contabilizada como enviada.
-- [ ] Nenhum POST incerto repetido automaticamente.
-- [x] Backups atuais continuam legíveis e divergências são explicadas.
-- [ ] Atualização validada a partir da 5.1.0.
-- [x] Todos os testes existentes e as novas regressões passam na suíte local da beta.18.
 
 ### Onda 2 · Perfis V2 e resiliência
 
@@ -1085,7 +1122,7 @@ O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. D
 - [x] Solicitar `power` por gesto explícito no modo Prolongado e limitar a proteção à sessão, executora e prazo escolhidos.
 - [x] Testar com APIs simuladas a recusa, o cancelamento, a expiração, a troca de aba e o reinício do serviço.
 - [x] Documentar a migração no CHANGELOG e verificar a recusa do pacote pelo instalador anterior.
-- [ ] Validar em navegador real a migração, preservação dos dados, consumo, revogação e funcionamento sem suporte. Registrar o ensaio de 24 horas antes da versão estável.
+- Ensaio histórico · Validar em navegador real a migração, preservação dos dados, consumo, revogação e funcionamento sem suporte. Registrar o ensaio de 24 horas antes da versão estável.
 
 A validação em uso prolongado segue pendente durante a onda 3.
 
@@ -1102,16 +1139,6 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Diagnosticar congelamento e recuperar após suspensão.
 - [x] Manter histórico de interrupções e relatório de disponibilidade.
 
-#### Aceite da onda 2
-
-- [x] Migração preserva preferências efetivas, inclusive proteções de consumo.
-- [x] Revisão e perfil anteriores podem ser recuperados.
-- [x] Proteção financeira preservada entre abas. Ensaios automatizados com reserva concorrente, débito e confirmação tardia.
-- [ ] Retomada após congelamento exige reconciliação segura.
-- [ ] O usuário controla o consumo de energia e pode desativar a proteção.
-- [ ] Teste de 24 horas com métricas registradas.
-- [ ] Procedimento para novas permissões documentado e testado.
-
 ### Onda 3 · Interface, performance e entrega
 
 **Prioridade média/alta.** Usar os estados e dados das ondas anteriores.
@@ -1120,7 +1147,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 
 - [x] Unificar campos de texto, valores e seletores, preservar caixas de seleção e destacar foco por teclado.
 - [x] Exibir o resultado das gravações da página no cabeçalho, incluindo falhas concorrentes, conflitos e bloqueios.
-- [ ] Conferir o painel em Firefox e Opera GX com os perfis de uso diário.
+- Ensaio histórico · Conferir o painel em Firefox e Opera GX com os perfis de uso diário.
 
 #### 5.2.0-beta.11 · Navegação e controles de energia
 
@@ -1146,33 +1173,33 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Ajustar contraste, foco de teclado e nomes acessíveis no painel e no popup.
 - [x] Vincular ajuda às opções e permitir leitura por teclado e ponteiro.
 - [x] Oferecer navegação horizontal nos gráficos, preservando a posição durante atualizações.
-- [ ] Validar com leitor de tela e em Firefox e Opera GX. A verificação automatizada cobre apenas os estados exercitados.
+- Ensaio histórico · Validar com leitor de tela e em Firefox e Opera GX. A verificação automatizada cobre apenas os estados exercitados.
 
 #### 5.2.0-beta.15 · Relatórios de sessão e saúde
 
 - [x] Consultar a execução atual e anteriores, com tempos estimados, cobertura, tentativas de recuperação e atraso máximo observado.
 - [x] Exportar as métricas e separar forjas comuns, superiores, perdas efetivas e erros HTTP.
-- [ ] Conferir em sessão real prolongada os intervalos de suspensão, a troca de ritmo e o encerramento em cada navegador.
+- Ensaio histórico · Conferir em sessão real prolongada os intervalos de suspensão, a troca de ritmo e o encerramento em cada navegador.
 
 #### 5.2.0-beta.16 · Contratos e cobertura
 
 - [x] Ampliar o checkJs estrito de quatro para oito módulos.
 - [x] Aplicar limites agregados de 95% de linhas, 85% de ramificações e 95% de funções nesses módulos em testes e publicação.
 - [x] Exercitar os contratos diretamente, inclusive com dados de sessão ausentes ou inválidos.
-- [ ] Expandir gradualmente o conjunto verificado e acompanhar a cobertura dos demais contextos.
+- Ensaio histórico · Expandir gradualmente o conjunto verificado e acompanhar a cobertura dos demais contextos.
 
 #### 5.2.0-beta.17 · Integração entre contextos
 
 - [x] Conectar os scripts compilados do painel, background, conteúdo e página em ambientes isolados.
 - [x] Verificar edições concorrentes, falha de persistência, mensagens restritas e sincronização de estado.
 - [x] Validar a suspensão por HTTP 401 e a entrega de métricas sem duplicação após perda da confirmação.
-- [ ] Conferir em navegadores reais a reinicialização do serviço e o descarte de abas.
+- Ensaio histórico · Conferir em navegadores reais a reinicialização do serviço e o descarte de abas.
 
 #### 5.2.0-beta.18 · Regressões visuais
 
 - [x] Verificar as 14 abas, o popup, o alinhamento dos títulos e cartões, o foco ao acessar a seção e a restauração da escala após erro.
 - [x] Integrar Playwright à CI e à publicação com evidências em PNG e JSON.
-- [ ] Repetir a matriz com a extensão instalada, incluindo Firefox, Opera GX e DPI nativo do Windows.
+- Ensaio histórico · Repetir a matriz com a extensão instalada, incluindo Firefox, Opera GX e DPI nativo do Windows.
 
 #### 5.2.0-beta.19 · Acessibilidade, perfis, assinatura e documentação
 
@@ -1182,30 +1209,34 @@ Consolida as antigas propostas 19, 20, 23 e 24. A contagem registra entregas té
 - [x] Separar cópia explícita para o perfil ativo e uso temporário. Cobrir migração e preservação de limites.
 - [x] Assinar e verificar ZIPs de teste com Ed25519. Documentar preparação, rotação e recuperação das chaves.
 - [x] Separar a documentação de uso e manutenção, com inventário de rotas verificado por teste.
-- [ ] Configurar RIFT_RELEASE_KEY, confirmar a chave pública no repositório e validar a primeira publicação.
-- [ ] Revisar manualmente os itens incompletos do axe-core, teclado e leitor de tela.
+- Ensaio histórico · Configurar RIFT_RELEASE_KEY, confirmar a chave pública no repositório e validar a primeira publicação.
+- Ensaio histórico · Revisar manualmente os itens incompletos do axe-core, teclado e leitor de tela.
 
 #### 5.2.0-beta.20 · Atualização e recuperação
 
 - [x] Ensaiar o ZIP universal com os instaladores da beta.19 e da versão atual, incluindo assinatura de teste, falha de escrita e recuperação.
 - [x] Conferir instalação manual obrigatória da 5.1.0, importação dos perfis e preservação do histórico em banco simulado.
 - [x] Automatizar a matriz visual local e documentar a validação manual.
-- [ ] Confirmar a instalação em navegadores reais e comparar os dados antes e depois.
+- Ensaio histórico · Confirmar a instalação em navegadores reais e comparar os dados antes e depois.
 
 #### 5.2.0-beta.21 · Desempenho, energia e reconciliação
 
 - [x] Simular dois dias em cada modo com oito congelamentos, limites de retenção e encerramento das consultas.
 - [x] Medir heap, nós do DOM e listeners durante 280 navegações com Chromium em escala de 110%.
 - [x] Conferir falha de leitura local, transferência, confirmação duplicada e alarme antecipado.
-- [ ] Registrar o ensaio real de 24 horas e repetir o roteiro nos navegadores de destino antes da estável.
+- Ensaio histórico · Registrar o ensaio real de 24 horas e repetir o roteiro nos navegadores de destino antes da estável.
 
 #### 5.2.0-beta.22 · Candidata à versão estável
 
-O [roteiro de aceite](ACEITE.md) concentra as pendências consolidadas e indica como registrar os resultados. As marcações feitas na extensão ficam no navegador.
+O roteiro daquela beta foi consolidado na [seção de aceite](#aceite) da beta.23.
 
 - Backups e migração passaram pelas suítes de perfis e de atualização. Os testes comparam configurações completas e recusam referências inválidas.
 - O histórico de revisões, a restauração de cópia e a lixeira foram verificados em testes locais com IndexedDB simulado.
-- As evidências automatizadas são reproduzíveis conforme [Testes](docs/TESTING.md). Conferências manuais do leitor de tela, energia, atualização, assinatura publicada e execução prolongada continuam no roteiro.
+- As evidências automatizadas são reproduzíveis conforme [Testes](docs/TESTING.md). A seção de aceite registra o resultado da homologação posterior.
+
+#### 5.2.0-beta.23 · Perfis salvos
+
+A lista de perfis agrupa as ações secundárias em um painel expansível. O roteiro de homologação passou a existir exclusivamente neste documento.
 
 Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reservar betas adicionais.
 
@@ -1233,13 +1264,6 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 - [x] Documentar arquitetura, compatibilidade e instalação.
 - [x] Criar guia de diagnóstico de farm prolongado.
 - [x] Manter inventário de contratos da API.
-
-#### Aceite proposto para a onda 3
-
-- [ ] Sem regressões de layout ou perda de foco nas telas e escalas de referência.
-- [x] Testes visuais, funcionais, de acessibilidade e de atualização com evidências reproduzíveis.
-- [x] Pacote validado com a versão anterior e procedimento de recuperação documentado.
-- [ ] Registrar resultados dos testes prolongados e limitações por navegador.
 
 ## 19. Ordem de prioridade consolidada
 

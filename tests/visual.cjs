@@ -23,8 +23,9 @@ const matrix = [
   [360, 800, 130]
 ];
 /** @param {object} config Preferências em memória. Nenhuma conexão externa. */
-function simulate({ manifest, scale }) {
+function simulate({ manifest, scale, profiles }) {
   const db = { settingsScale: scale, masterEnabled: true, riftEnergy: { mode: "long" } };
+  if (profiles) db.riftProfiles = profiles;
   const event = { addListener() {}, removeListener() {} };
   const area = {
     get: async (keys) => {
@@ -49,6 +50,25 @@ function simulate({ manifest, scale }) {
   };
 }
 
+/** @returns {object} Quatro perfis locais com o esquema da extensão compilada. */
+function sampleProfiles() {
+  const sandbox = { crypto: globalThis.crypto, structuredClone };
+  sandbox.window = sandbox;
+  for (const file of ["constants", "helpers-core", "profiles"])
+    require("node:vm").runInNewContext(fs.readFileSync(resolve(root, file + ".js"), "utf8"), sandbox);
+  const p = sandbox.RiftProfiles,
+    state = p.snapshot({});
+  state.book.items = ["Forja até Imortal", "Aprimorar equipados", "Alquimia máxima", "Somente gemas"].map(
+    (name, i) => ({
+      name,
+      cls: "",
+      settings: state.settings,
+      id: globalThis.crypto.randomUUID(),
+      locked: i === 3
+    })
+  );
+  return p.identify(state).book;
+}
 /** @returns {object} Coordenadas em CSS px após a navegação. */
 function measure() {
   const d = globalThis.document;
@@ -88,7 +108,8 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(5000);
   await context.route(/^https?:/, (route) => route.abort());
-  await context.addInitScript(simulate, { manifest, scale });
+  const profiles = sampleProfiles();
+  await context.addInitScript(simulate, { manifest, scale, profiles });
   const tag = width + "-" + scale + "-" + dpi;
   let current = "inicio";
   try {
@@ -129,9 +150,20 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
       await page.keyboard.press("Enter");
       assert.ok(await page.locator("#" + id + " h2:focus").count(), "Foco perdido");
       await page.evaluate(() => globalThis.scrollTo(0, 0));
-      if (id === "debug" && manifest.version_name?.includes("-beta.")) {
-        await page.locator("#acceptPanel summary").press("Enter");
-        await page.waitForSelector("#acceptCopy:enabled");
+      if (id === "perfis") {
+        const more = page.locator(".modelMore");
+        await more.first().waitFor();
+        assert.equal(await more.count(), 4);
+        assert.equal(await page.locator(".modelExtra:visible").count(), 0);
+        await more.last().press("Enter");
+        assert.equal(await page.locator(".modelExtra:visible .modelDelete").count(), 0);
+        await more.first().press("Enter");
+        assert.equal(await page.locator(".modelExtra:visible").count(), 1);
+        assert.equal(await page.locator(".modelExtra:visible .modelDelete").count(), 1);
+        assert.ok((await page.evaluate(measure)).overflow <= 1);
+        await more.first().press("Escape");
+        assert.equal(await page.locator(".modelExtra:visible").count(), 0);
+        assert.ok(await more.first().evaluate((el) => el === globalThis.document.activeElement));
         await page.evaluate(() => globalThis.scrollTo(0, 0));
       }
       const m = await page.evaluate(measure);
@@ -150,31 +182,6 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
         assert.ok(brand.equals(image), "Marca ou status mudou entre abas");
         await page.screenshot({ path: resolve(output, id + ".png") });
       }
-    }
-    if (manifest.version_name?.includes("-beta.")) {
-      current = "aceite";
-      await page.evaluate(() => {
-        globalThis.location.hash = "debug";
-      });
-      await page.waitForSelector("#acceptCopy:enabled");
-      const first = page.locator("#accept-edge");
-      await first.press("Space");
-      await page.waitForSelector("#accept-edge:enabled:checked");
-      await page.locator("#acceptPending").check();
-      assert.equal(await first.isVisible(), false);
-      await page.locator("#acceptPending").uncheck();
-      const key = "riftAcceptance." + manifest.version_name + ".edge";
-      assert.equal(
-        await page.evaluate(async (key) => (await globalThis.browser.storage.local.get(key))[key], key),
-        true
-      );
-      await first.uncheck();
-      await page.waitForSelector("#accept-edge:enabled:not(:checked)");
-
-      assert.equal(
-        await page.evaluate(async (key) => (await globalThis.browser.storage.local.get(key))[key], key),
-        false
-      );
     }
     if (width === 1440 && scale === 110) {
       current = "rollback";
