@@ -39,3 +39,7 @@ O comando valida a assinatura dos bytes. Confira também a versão pretendida. A
 4. Remova a chave pública antiga quando encerrar a transição. Preserve cópias privadas apenas conforme sua política de segurança.
 
 Em caso de vazamento, interrompa a publicação e revogue o secret. Não use a chave comprometida para estabelecer confiança em uma nova chave. Distribua uma versão limpa por canal independente e verificado. A remoção de uma chave no repositório não altera as instalações anteriores. Se faltar a chave privada e não houver cópia recuperável, faça nova distribuição manual. Para recuperar uma instalação interrompida, consulte [Instalação](INSTALLATION.md).
+
+## Ensaio antes da publicação
+
+Após assinar, a pipeline executa `node scripts/upgrade.cjs --signed` sem expor a chave privada a essa etapa. Ela usa os três anexos locais e as chaves públicas da tag v5.2.0-beta.19. Em caso de falha, a publicação para. Confira a tag, o ZIP e a assinatura antes de tentar novamente. Na rotação, atualize a referência e a versão esperada em scripts/upgrade.cjs para a tag de transição antes de assinar com a nova chave. Mantenha a tag v5.1.0 para o teste do caminho manual.

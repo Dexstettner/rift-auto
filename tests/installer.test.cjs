@@ -18,47 +18,7 @@ const current = { ...manifest, version: "3.5.0", version_name: undefined };
 const text = (s) => new TextEncoder().encode(s);
 const decode = (b) => new TextDecoder().decode(b);
 const payload = { "manifest.json": text("new-manifest"), "a.js": text("new"), "b.js": text("second") };
-/** @returns {object} Diretório simulado com substituição atômica por arquivo. */
-function folder() {
-  const map = new Map([
-      ["a.js", text("old")],
-      ["manifest.json", text("original")]
-    ]),
-    writes = [];
-  const dir = {
-    name: "rift",
-    map,
-    writes,
-    blocks: new Set(),
-    async removeEntry(name) {
-      map.delete(name);
-    },
-    async getFileHandle(name, opts) {
-      if (!map.has(name)) {
-        if (!opts?.create) throw new DOMException("missing", "NotFoundError");
-        map.set(name, new Uint8Array());
-      }
-      return {
-        getFile: async () => new Blob([map.get(name)]),
-        createWritable: async () => {
-          if (dir.blocks.has(name)) throw new DOMException("locked", "NoModificationAllowedError");
-          let bytes;
-          return {
-            write: async (b) => {
-              bytes = b;
-            },
-            close: async () => {
-              map.set(name, bytes);
-              writes.push(name);
-            },
-            abort: async () => {}
-          };
-        }
-      };
-    }
-  };
-  return dir;
-}
+const { folder } = require("./install-folder.cjs");
 /** @param {object} dir Diretório simulado. @returns {object} Transação de atualização simulada. */
 function job(dir) {
   const j = {
@@ -196,7 +156,7 @@ test("valida SHA-256 do anexo, detecta adulteração e recusa ausência de hash"
   );
 });
 /** @returns {Promise<object>} Simula IndexedDB, seleção e permissões na página dedicada. */
-async function panel() {
+async function panel({ ed = true, picker = true, firefox = false } = {}) {
   const store = new Map(),
     nodes = {},
     calls = [];
@@ -238,8 +198,9 @@ async function panel() {
       return directory;
     }
   };
+  if (!picker) delete win.showDirectoryPicker;
   const ctx = vm.createContext({
-    RiftUpdates: U,
+    RiftUpdates: { ...U, firefox },
     crypto: globalThis.crypto,
     AbortSignal: globalThis.AbortSignal,
     structuredClone: globalThis.structuredClone,
@@ -257,7 +218,10 @@ async function panel() {
       runtime: { getManifest: () => current, reload: () => calls.push("reload") },
       storage: {
         local: {
-          get: async () => ({ riftUpdates: { release: { version, ready: true }, beta: true } }),
+          get: async (defaults) => ({
+            ...defaults,
+            riftUpdates: { release: { version, ready: true }, beta: true }
+          }),
           set: async (patch) => {
             assert.equal(patch.masterEnabled, false);
             assert.equal(patch.riftUpdateBackup.format, "rift-auto-preferences");
@@ -267,6 +231,7 @@ async function panel() {
       }
     },
     RiftInstaller: {
+      supportsSignature: async () => ed,
       verifyFolder: async () => {},
       fetchRelease: async () => calls.push("download"),
       unpack: () => ({}),
@@ -278,7 +243,7 @@ async function panel() {
   ctx.RiftProfiles = win.RiftProfiles;
   vm.runInContext(fs.readFileSync(path.join(root, "install-panel.js"), "utf8"), ctx);
   await new Promise(setImmediate);
-  ctx.RiftInstallPanel.show({ available: true, version });
+  ctx.RiftInstallPanel?.show({ available: true, version });
   return { get, calls, directory, ctx, store };
 }
 test("primeiro clique seleciona a pasta, próximo usa permissão antes do download", async () => {
@@ -312,6 +277,7 @@ test("instalador aceita a inicialização dupla e rejeita alterações de script
   assert.ok(I.unpack(pkg(both), current, version)["background.js"]);
   for (const background of [
     { scripts },
+    { service_worker: "background.js" },
     { ...both, scripts: scripts.slice(1) },
     { ...both, scripts: [...scripts].reverse() },
     { ...both, page: "popup.html" },
@@ -338,4 +304,69 @@ test("instalador aceita a inicialização dupla e rejeita alterações de script
     () => I.unpack(pkg(both, { content_scripts: scriptsChanged }), current, version),
     /content_scripts/
   );
+});
+
+test("arquivos criados por terceiros depois do backup não são substituídos nem removidos", async () => {
+  const dir = folder(),
+    j = job(dir);
+  j.report = (_, label) => {
+    if (label.includes("b.js")) dir.map.set("b.js", text("externo"));
+  };
+  await assert.rejects(I.apply(j), /alterado durante/);
+  assert.equal(decode(dir.map.get("b.js")), "externo");
+  assert.equal(decode(dir.map.get("a.js")), "old");
+  assert.equal(j.backup, null);
+  assert.ok(!dir.writes.includes("manifest.json"));
+});
+test("mudança em arquivo inicialmente idêntico impede a publicação do manifesto", async () => {
+  const dir = folder(),
+    j = job(dir);
+  j.files = { ...payload, "same.js": text("ok") };
+  dir.map.set("same.js", text("ok"));
+  j.report = (_, label) => {
+    if (label.includes("manifest.json")) dir.map.set("same.js", text("alterado"));
+  };
+  await assert.rejects(I.apply(j), /divergente/);
+  assert.equal(decode(dir.map.get("same.js")), "alterado");
+  assert.equal(decode(dir.map.get("a.js")), "old");
+  assert.equal(decode(dir.map.get("manifest.json")), "original");
+  assert.equal(dir.map.has("b.js"), false);
+});
+test("restauração protege edição posterior e permite retomada idempotente", async () => {
+  const dir = folder(),
+    j = job(dir);
+  j.report = (_, label) => {
+    if (label.includes("manifest.json")) dir.map.set("a.js", text(""));
+  };
+  await assert.rejects(I.apply(j), /Recuperação pendente/);
+  assert.equal(decode(dir.map.get("a.js")), "");
+  assert.deepEqual(await I.restore(j.backup), ["a.js"]);
+  dir.map.set("a.js", payload["a.js"]);
+  assert.deepEqual(await I.restore(j.backup), []);
+  assert.deepEqual(await I.restore(j.backup), []);
+  assert.equal(decode(dir.map.get("a.js")), "old");
+});
+test("painel oferece instalação manual em Firefox, sem seletor ou sem Ed25519", async () => {
+  for (const options of [{ firefox: true }, { picker: false }, { ed: false }]) {
+    const h = await panel(options);
+    assert.equal(h.get("localInstall").hidden, true);
+    await h.get("installNow").onclick?.();
+    assert.deepEqual(h.calls, []);
+    assert.match(h.get("installMessage").textContent, /Firefox|manual/);
+  }
+});
+test("operação pendente antes ou durante a pausa impede escrita e recarga", async () => {
+  for (const during of [false, true]) {
+    const h = await panel();
+    const area = h.ctx.chrome.storage.local,
+      get = area.get;
+    area.get = async (defaults) => ({
+      ...(await get(defaults)),
+      riftPendingWrite: !during || h.calls.includes("pause") ? { id: "x" } : null
+    });
+    await h.get("installNow").onclick();
+    assert.equal(h.calls.includes("pause"), during);
+    assert.ok(!h.calls.includes("write") && !h.calls.includes("reload"));
+    assert.match(h.get("installMessage").textContent, /pendente|estado do bot mudou/);
+  }
 });

@@ -3090,6 +3090,8 @@
               <a id="downloadUpdate" target="_blank" rel="noopener noreferrer" hidden
                 >Baixar ZIP manualmente</a
               >
+              <a id="signatureUpdate" target="_blank" rel="noopener noreferrer" hidden>Assinatura (.sig)</a>
+              <a id="checksumUpdate" target="_blank" rel="noopener noreferrer" hidden>SHA-256</a>
               <a id="releaseNotes" target="_blank" rel="noopener noreferrer" hidden>Ver changelog ↗</a>
               <button id="ignoreVersion" hidden>Ignorar esta versão</button>
             </div>
@@ -3124,7 +3126,8 @@
             <strong>Instalação na pasta local</strong>
             <p>
               Selecione a pasta carregada no navegador, onde está o manifest.json. O navegador pode pedir
-              permissão a cada atualização.
+              permissão a cada atualização. O instalador confere o SHA-256 e a assinatura Ed25519 antes de
+              gravar. Aguarde a conclusão de operações pendentes.
             </p>
             <div class="updateActions">
               <button type="button" id="bindFolder" disabled>Vincular pasta</button>

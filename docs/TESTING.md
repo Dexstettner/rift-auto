@@ -45,3 +45,17 @@ Execute `npm run test:a11y` com o Chromium do Playwright instalado. O axe-core v
 Execute `npm run test:profiles` para isolar perfis e integração entre contextos. Esses mesmos arquivos entram em `test:coverage` no Linux e no Windows. A suíte cobre migração de documentos sintéticos, falha de escrita, edição concorrente, restauração e sessão temporária. Verifique separadamente a atualização de uma instalação real.
 
 A assinatura usa chaves descartáveis nos testes. Nunca disponibilize o segredo de publicação a jobs de pull requests.
+
+## Atualização e navegadores locais
+
+No CMD, rode com Node 24 em uma cópia que tenha as duas tags de origem.
+
+```cmd
+git fetch origin tag v5.1.0 tag v5.2.0-beta.19
+npm run test:upgrade
+npm run test:browsers
+```
+
+O primeiro ensaio recompila o código das tags com o empacotador atual e uma chave descartável na cópia de teste da beta.19. Simula a API de releases, a pasta instalada e IndexedDB. Confere os backups V1 e V2, eventos sem duplicação, rejeição de assinatura adulterada, restauração após bloqueio do manifesto e instalação completa. A 5.1.0 deve exigir instalação manual.
+
+A matriz verifica geometria em perfis temporários com APIs simuladas. Procura instalações comuns no Windows e aceita caminhos completos pelas variáveis RIFT_CHROME_PATH, RIFT_EDGE_PATH, RIFT_BRAVE_PATH, RIFT_VIVALDI_PATH, RIFT_OPERA_PATH e RIFT_CHROMIUM_PATH. Consulte dist/visual/matriz.json e os resultados por navegador. Falha se nenhum executável for encontrado ou se algum ensaio executado falhar. Confirme o carregamento real conforme [Compatibilidade](COMPATIBILITY.md).

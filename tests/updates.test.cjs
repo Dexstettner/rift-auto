@@ -196,7 +196,11 @@ test("painel habilita download e changelog somente para a release validada", asy
     el("downloadUpdate").href,
     "https://github.com/Dexstettner/rift-auto/releases/download/v3.6.0/rift-auto-3.6.0.zip"
   );
+  assert.equal(el("signatureUpdate").href, el("downloadUpdate").href + ".sig");
+  assert.equal(el("checksumUpdate").href, el("downloadUpdate").href + ".sha256");
   await el("ignoreVersion").onclick();
+  assert.equal(el("signatureUpdate").hidden, true);
+  assert.equal(el("checksumUpdate").hidden, true);
   assert.equal(el("downloadUpdate").hidden, true);
   await el("ignoreVersion").onclick();
   assert.equal(el("newVersion").hidden, false);

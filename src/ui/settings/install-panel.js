@@ -19,6 +19,7 @@ import { capabilities } from "../../shared/modules/capabilities.js";
     info = {},
     busy = false,
     writing = false,
+    compatible = false,
     ready = false;
   /** @returns {Promise<IDBDatabase>} Banco privado da extensão, independente das estatísticas. */
   function open() {
@@ -52,10 +53,10 @@ import { capabilities } from "../../shared/modules/capabilities.js";
   /** @param {object} [view] Resultado da comparação com a release atual. */
   function show(view = info) {
     info = view;
-    el("installBanner").hidden = !info.available || !!pending;
+    el("installBanner").hidden = !info.available || !compatible || !!pending;
     el("installTitle").textContent = info.available ? "Nova versão v" + info.version + " disponível" : "";
-    el("installNow").disabled = !ready || busy || !!pending;
-    el("bindFolder").disabled = !ready || busy || !!pending;
+    el("installNow").disabled = !compatible || !ready || busy || !!pending;
+    el("bindFolder").disabled = !compatible || !ready || busy || !!pending;
     el("bindFolder").textContent = dir ? "Trocar pasta" : "Vincular pasta";
     el("restoreFiles").hidden = !pending;
     el("restoreFiles").disabled = busy;
@@ -117,10 +118,26 @@ import { capabilities } from "../../shared/modules/capabilities.js";
     await I.verifyFolder(folder, current);
     report(45, "Pausando a automação e preparando o backup…");
     const prefs = globalThis.RiftProfiles;
-    const backup = prefs.exportV2(prefs.snapshot(await api.storage.local.get(prefs.keys)));
+    const values = await api.storage.local.get({ ...prefs.keys, riftPendingWrite: null });
+    if (values.riftPendingWrite)
+      throw Error("Há uma operação pendente. Aguarde a reconciliação no jogo e tente novamente.");
+    const backup = prefs.exportV2(prefs.snapshot(values));
     await api.storage.local.set({ masterEnabled: false, riftUpdateBackup: backup });
 
     writing = true;
+    const paused = await api.storage.local.get({
+      masterEnabled: false,
+      riftPendingWrite: null,
+      riftPrefRevision: 0
+    });
+    if (
+      paused.masterEnabled ||
+      paused.riftPendingWrite ||
+      (values.riftPrefRevision ?? 0) !== paused.riftPrefRevision
+    ) {
+      writing = false;
+      throw Error("O estado do bot mudou. Confira a fila e as preferências antes de atualizar.");
+    }
     await I.apply({ dir: folder, files, version, save, report });
     writing = false;
     report(100, "Versão " + version + " verificada. Recarregando a extensão…");
@@ -128,7 +145,7 @@ import { capabilities } from "../../shared/modules/capabilities.js";
   }
   /** @param {string} action Ação escolhida pelo clique. O pedido de permissão antecede rede e locks. */
   async function start(action) {
-    if (!ready || busy) return;
+    if (!ready || busy || (!compatible && action !== "recover")) return;
     const target = info.version;
     busy = true;
     show();
@@ -174,12 +191,20 @@ import { capabilities } from "../../shared/modules/capabilities.js";
   /** Pré-carrega a referência antes de qualquer clique para preservar a ativação do usuário. */
   async function init() {
     if (!supported) {
-      report(0, "Este navegador não oferece a escrita necessária. Use o download manual.");
+      el("localInstall").hidden = true;
+      report(0, "Instalação manual neste navegador. Baixe o ZIP e confira a assinatura.");
       return;
     }
     db = await open();
     [dir, pending] = await Promise.all([local("directory"), local("backup")]);
+    compatible = await I.supportsSignature();
     ready = true;
+    el("localInstall").hidden = !compatible && !pending;
+    if (!compatible && !pending)
+      report(
+        0,
+        "Sem suporte a Ed25519 ou sem chave de confiança. Verifique a assinatura externamente e instale o ZIP manualmente."
+      );
     show();
     if (pending) report(0, "Instalação interrompida. Recupere os arquivos antes de tentar novamente.", true);
   }

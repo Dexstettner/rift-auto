@@ -18,3 +18,7 @@ Antes de trocar de versão, exporte as preferências e os relatórios importante
 A beta.18 pode instalar a beta.19 pelo fluxo anterior. Essa transição confia no canal de entrega e no SHA-256 existente. A partir da beta.19, o instalador exige também a assinatura do ZIP, validada com uma chave pública da versão já instalada. Para conferir um download manual, consulte [Assinatura e recuperação](RELEASE.md).
 
 Se a gravação falhar, mantenha o bot pausado. Feche os arquivos bloqueados e use **Recuperar instalação** na pasta original. O instalador tenta restaurar os arquivos anteriores e grava o manifesto por último na atualização. Se precisar recuperar manualmente, preserve uma cópia da pasta e use um ZIP confiável. Confira a versão, os perfis e o histórico antes de ligar o bot.
+
+Da 5.1.0 para esta beta, use instalação manual. A permissão opcional power altera o manifesto e o instalador antigo rejeita essa mudança. Com o bot desligado e sem operações pendentes, guarde uma cópia externa da pasta, confira a assinatura e extraia a nova versão na mesma pasta. Recarregue a extensão existente. A exportação de preferências não contém o histórico de estatísticas.
+
+A proteção adicional contra alterações concorrentes entra em vigor ao instalar **pela beta.20**. Se houver um conflito, confira os arquivos divergentes antes de repetir. Evite editar a pasta ou mudar preferências enquanto a atualização estiver em andamento.

@@ -5,7 +5,9 @@ const { resolve } = require("node:path");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const root = resolve(__dirname, "../dist/extension");
-const output = resolve(__dirname, "../dist/visual");
+const variant = process.env.RIFT_VISUAL_VARIANT || "";
+assert.ok(/^[a-z]*$/.test(variant));
+const output = resolve(__dirname, "../dist/visual", variant);
 const manifest = require("../dist/extension/manifest.json");
 const url = (name) => pathToFileURL(resolve(root, name + ".html")).href;
 const matrix = [

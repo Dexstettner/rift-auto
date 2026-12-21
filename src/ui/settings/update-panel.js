@@ -66,13 +66,18 @@ import { feedback } from "../modules/feedback.js";
     el("newVersion").hidden = !info.available;
     globalThis.RiftInstallPanel?.show(info);
     el("downloadUpdate").hidden = !info.available;
+    el("signatureUpdate").hidden = el("checksumUpdate").hidden = !info.available;
     el("releaseNotes").hidden = !info.version;
     el("ignoreVersion").hidden = !info.newer;
     el("ignoreVersion").textContent = info.ignored ? "Restaurar aviso" : "Ignorar esta versão";
     if (info.version) {
       const urls = U.links(info.version);
       el("releaseNotes").href = urls.notes;
-      if (info.available) el("downloadUpdate").href = urls.download;
+      if (info.available) {
+        el("downloadUpdate").href = urls.download;
+        el("signatureUpdate").href = urls.download + ".sig";
+        el("checksumUpdate").href = urls.download + ".sha256";
+      }
     }
   }
   /** @param {string} action Operação do serviço. @param {object} options Dados locais da ação. */

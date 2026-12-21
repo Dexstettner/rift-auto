@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.20
+
+Onda 3 · Atualização assinada e recuperação
+
+- O instalador verifica se há operações pendentes e confere os arquivos antes de gravar o manifesto. Em caso de conflito, tenta restaurar os arquivos que começou a gravar.
+- O painel oferece links para o ZIP, o SHA-256 e a assinatura. Sem suporte à instalação assistida, use o caminho manual.
+- A publicação testa o pacote assinado com o instalador da beta.19. A matriz visual local gera relatórios separados por navegador.
+- Para migrar da 5.1.0, siga docs/INSTALLATION.md. A beta.19 usa o instalador anterior ao receber esta versão.
+
 # Rift Auto 5.2.0-beta.19
 
 Onda 3 · Acessibilidade, perfis, assinatura e documentação

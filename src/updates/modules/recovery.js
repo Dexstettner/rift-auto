@@ -47,7 +47,8 @@ async function restore(backup) {
       if (!found && !before) continue;
       const digest = found && (await hash(found));
       if (before && digest === (await hash(before))) continue;
-      if (found?.length && digest !== after) throw Error("Arquivo alterado por outro processo.");
+      if (found && (before || found.length) && digest !== after)
+        throw Error("Arquivo alterado por outro processo.");
       if (before) await write(backup.dir, name, before);
       else await backup.dir.removeEntry(name);
     } catch {
@@ -60,10 +61,12 @@ async function restore(backup) {
  * Mantém o manifesto por último e só retorna sucesso depois de reler todos os arquivos. */
 async function apply({ dir, files, version, save, report }) {
   const entries = [];
+  const expected = new Map();
   let size = 0;
   for (const name of [...Object.keys(files).filter((n) => n !== "manifest.json"), "manifest.json"]) {
     const before = await read(dir, name),
       after = await hash(files[name]);
+    expected.set(name, after);
     if (before && (await hash(before)) === after) continue;
     size += before?.length || 0;
     if (size > limit * 3) throw Error("A cópia local excede o limite de segurança.");
@@ -72,21 +75,38 @@ async function apply({ dir, files, version, save, report }) {
   if (entries.at(-1)?.name !== "manifest.json") throw Error("A pasta mudou durante a instalação.");
   const backup = { dir, entries, version };
   await save(backup);
+  let attempted = 0;
   try {
-    for (const [i, { name }] of entries.entries()) {
+    for (const [i, { name, before }] of entries.entries()) {
       report(50 + Math.floor((48 * i) / entries.length), "Gravando " + name + "…");
+      if (name === "manifest.json") {
+        // A pasta pode ter mudado desde a cópia, inclusive em arquivos antes idênticos.
+        for (const [file, digest] of expected) {
+          if (file === name) continue;
+          const actual = await read(dir, file);
+          if (!actual || (await hash(actual)) !== digest)
+            throw Error("Arquivo divergente antes de concluir: " + file);
+        }
+      }
+      const current = await read(dir, name);
+      if (before ? !current || (await hash(current)) !== (await hash(before)) : current !== null)
+        throw Error("Arquivo alterado durante a instalação: " + name);
+      attempted = i + 1;
       await write(dir, name, files[name]);
     }
     await save(null);
   } catch (error) {
     report(50, "Restaurando a versão anterior…");
-    const failed = await restore(backup);
-    if (failed.length)
+    const touched = { ...backup, entries: entries.slice(0, attempted) };
+    const failed = await restore(touched);
+    if (failed.length) {
+      await save(touched);
       throw Error(
         "Recuperação pendente em " +
           failed.join(", ") +
           ". Desbloqueie os arquivos e clique em Recuperar instalação."
       );
+    }
     await save(null);
     throw error;
   }

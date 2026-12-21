@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -47,6 +48,8 @@ jobs:
         env:
           RIFT_RELEASE_KEY: ${{ secrets.RIFT_RELEASE_KEY }}
         run: node scripts/signing.cjs sign "$GITHUB_REF_NAME"
+      - name: Conferir pacote assinado com o instalador anterior
+        run: node scripts/upgrade.cjs --signed
       - name: Publicar release com notas, assinatura e SHA-256
         env:
           GH_TOKEN: ${{ github.token }}

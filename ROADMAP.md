@@ -909,13 +909,13 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.19** · 65 de 85 itens consolidados concluídos (76,5%). Faltam 6 objetivos e 14 critérios de aceite.
+**Progresso na beta.20** · 68 de 85 itens consolidados concluídos (80%). Faltam 4 objetivos e 13 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
-| 1 · Estabilidade e compatibilidade | 21/25 | 3/6 | 24/31 |
+| 1 · Estabilidade e compatibilidade | 22/25 | 3/6 | 25/31 |
 | 2 · Perfis e resiliência | 24/24 | 0/7 | 24/31 |
-| 3 · Interface, desempenho e entrega | 17/19 | 0/4 | 17/23 |
+| 3 · Interface, desempenho e entrega | 18/19 | 1/4 | 19/23 |
 
 Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
 
@@ -1016,7 +1016,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [ ] Validar Edge.
 - [ ] Validar Brave.
 - [ ] Validar Vivaldi.
-- [ ] Preservar a build universal para os navegadores atuais.
+- [x] Preservar a build universal para os navegadores atuais.
 
 #### Aceite da onda 1
 
@@ -1183,11 +1183,17 @@ Consolida as antigas propostas 19, 20, 23 e 24. A contagem registra entregas té
 - [ ] Configurar RIFT_RELEASE_KEY, confirmar a chave pública no repositório e validar a primeira publicação.
 - [ ] Revisar manualmente os itens incompletos do axe-core, teclado e leitor de tela.
 
+#### 5.2.0-beta.20 · Atualização e recuperação
+
+- [x] Ensaiar o ZIP universal com os instaladores da beta.19 e da versão atual, incluindo assinatura de teste, falha de escrita e recuperação.
+- [x] Conferir instalação manual obrigatória da 5.1.0, importação dos perfis e preservação do histórico em banco simulado.
+- [x] Automatizar a matriz visual local e documentar a validação manual.
+- [ ] Confirmar a instalação em navegadores reais e comparar os dados antes e depois.
+
 **Próximas etapas de alta complexidade**
 
 | Versão prevista | Escopo |
 |---|---|
-| Beta.20 | Atualização entre versões, recuperação e matriz de compatibilidade, incluindo Edge, Brave e Vivaldi |
 | Beta.21 | Desempenho, memória, reconciliação, energia e testes prolongados |
 | Beta.22 | Candidata final, regressões e fechamento dos aceites das três ondas |
 
@@ -1211,7 +1217,7 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 - [x] Automatizar testes visuais com Playwright.
 - [x] Incorporar testes de acessibilidade.
 - [x] Validar migrações de perfis na pipeline.
-- [ ] Testar atualização entre versões e manifesto universal.
+- [x] Testar atualização entre versões e manifesto universal.
 - [ ] Medir performance e uso prolongado de memória.
 - [x] Assinar releases e documentar gestão de chaves.
 - [x] Documentar arquitetura, compatibilidade e instalação.
@@ -1222,7 +1228,7 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 
 - [ ] Sem regressões de layout ou perda de foco nas telas e escalas de referência.
 - [ ] Testes visuais, funcionais, de acessibilidade e de atualização com evidências reproduzíveis.
-- [ ] Pacote validado com a versão anterior e procedimento de recuperação documentado.
+- [x] Pacote validado com a versão anterior e procedimento de recuperação documentado.
 - [ ] Registrar resultados dos testes prolongados e limitações por navegador.
 
 ## 19. Ordem de prioridade consolidada

@@ -61,7 +61,7 @@ function unpack(bytes, current, version) {
     !manifest.content_scripts?.length ||
     bg?.service_worker !== "background.js" ||
     Object.keys(bg).some((key) => !["scripts", "service_worker"].includes(key)) ||
-    (bg.scripts !== undefined && !U.validScripts(bg.scripts))
+    !U.validScripts(bg.scripts)
   )
     throw Error("Estrutura MV3 inválida.");
   const required = [
