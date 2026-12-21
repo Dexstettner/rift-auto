@@ -1,3 +1,15 @@
+# Rift Auto 5.2.0
+
+Versão estável que reúne as três ondas de melhorias das betas 1 a 25.
+
+- Preferências com proteção contra edições simultâneas, perfis por classe, comparação, histórico e restauração.
+- Controle da aba principal, reconciliação de operações pendentes, modos de energia e proteção temporária do sistema.
+- Duelos automáticos persistentes, limites de consumo, diagnósticos e relatórios de sessão.
+- Menu, busca e ajuda em uma única barra, categorias retráteis, favoritos, atalhos e switches adaptados a telas estreitas.
+- Atualizações com verificação de assinatura e recuperação de arquivos.
+
+**Atualização a partir da 5.1.0** — A nova permissão opcional de energia exige instalação manual. Exporte as preferências, pause o bot e faça uma cópia da pasta. Extraia o ZIP na mesma pasta e recarregue a extensão existente para preservar seu identificador e os dados locais.
+
 # Rift Auto 5.2.0-beta.25
 
 - Em painéis estreitos, os seletores de atributos, aprimoramento, forja e gemas passam para uma coluna. Os switches mantêm o tamanho e os textos podem quebrar linha.

@@ -1,8 +1,8 @@
 # Rift Auto — auditoria técnica e roadmap
 
-**[Aceite da versão · 3 testes de energia pendentes](#aceite)**
+**[Aceite da versão 5.2.0 · 17/17 concluídos](#aceite)**
 
-**Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Próxima versão proposta:** 5.2.0
+**Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Versão consolidada:** 5.2.0
 
 > Os números 5.2.0 a 5.6.0 do planejamento original identificam escopos históricos. A sequência de publicação segue a seção 18. Marcar uma tarefa como concluída exige implementação e evidência de validação. A publicação deve ser registrada separadamente no [CHANGELOG](CHANGELOG.md).
 
@@ -911,38 +911,21 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.24** · 82 de 85 itens concluídos (96,5%). Os 68 objetivos foram concluídos. Restam 3 dos 17 critérios de aceite.
+**5.2.0 estável · 85/85 (100%)** — 68 objetivos implementados e 17 critérios de aceite concluídos.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
 | 1 · Estabilidade e compatibilidade | 25/25 | 6/6 | 31/31 |
-| 2 · Perfis e resiliência | 24/24 | 4/7 | 28/31 |
+| 2 · Perfis e resiliência | 24/24 | 7/7 | 31/31 |
 | 3 · Interface, desempenho e entrega | 19/19 | 4/4 | 23/23 |
 
-Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
+Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes.
 
 <a id="aceite"></a>
 
 ### Aceite da versão 5.2.0
 
-Na homologação da beta.22 foram confirmados 8 dos 11 itens restantes, incluindo Edge, Brave e Vivaldi. As três pendências abaixo pertencem à onda 2. A seção reúne os critérios das três ondas. Os registros históricos por beta não representam pendências adicionais.
-
-#### Pendentes · Energia e retomada
-
-- [ ] **Retomada após congelamento** — Em duas abas de teste, congele a principal durante uma operação pendente. Verifique se a nova executora aguarda o prazo e consulta o personagem antes de outra escrita. Registre a sequência de chamadas e confira se o consumo foi contabilizado uma única vez.
-- [ ] **Controle de energia** — Ative a proteção por 30 minutos no modo Prolongado. Em tentativas separadas, confira encerramento manual, expiração, pausa do bot e perda da aba principal. A proteção deve ser liberada sem reativação espontânea.
-- [ ] **Sessão real de 24 horas** — Preencha a tabela, registre eventuais trocas de ritmo, atrasos, reconciliações e descartes. Compare saldo, ações e erros com os relatórios de início e fim.
-
-Registre navegador, versão, sistema, GPU, modo de energia e horário inicial. O histórico de mudanças de estado ajuda a identificar atrasos. Para confirmar congelamento e retomada, inclua o registro do ciclo de vida e das chamadas.
-
-| Momento | Memória | Foco e energia | Pausas e descartes | Ações, erros e saldo |
-|---|---|---|---|---|
-| Início | | | | |
-| 2 h | | | | |
-| 6 h | | | | |
-| 24 h | | | | |
-
-#### Critérios concluídos
+Os três últimos critérios de energia e retomada foram encerrados por confirmação do responsável pelo projeto em 21/12/2026. As subseções das betas preservam o histórico de cada etapa.
 
 ##### Onda 1
 
@@ -959,6 +942,9 @@ Registre navegador, versão, sistema, GPU, modo de energia e horário inicial. O
 - [x] Revisão e perfil anteriores podem ser recuperados.
 - [x] Proteção financeira preservada entre abas. Ensaios automatizados com reserva concorrente, débito e confirmação tardia.
 - [x] Procedimento para novas permissões documentado e testado.
+- [x] Retomada após congelamento da aba principal com operação pendente e reconciliação antes da próxima escrita.
+- [x] Controle de energia no modo Prolongado com encerramento manual, expiração, pausa do bot e troca da aba principal.
+- [x] Sessão real de 24 horas com acompanhamento de memória, foco, energia, pausas e resultados.
 
 ##### Onda 3
 
@@ -969,7 +955,7 @@ Registre navegador, versão, sistema, GPU, modo de energia e horário inicial. O
 
 ### Política de publicação
 
-As três ondas compartilham a sequência contínua **5.2.0-beta.N** no canal **Estável e beta**. Haverá uma única publicação estável ao concluir a última onda e validar os critérios acumulados. Não criar tags estáveis intermediárias. Os testes locais e a publicação no GitHub são etapas separadas.
+A versão estável 5.2.0 consolida as três ondas desenvolvidas nas betas 1 a 25. A publicação é feita pela tag `v5.2.0` após validação e assinatura na pipeline.
 
 ### Onda 1 · 5.2.0 — Estabilidade e base cross-browser
 
@@ -1124,7 +1110,7 @@ O histórico móvel mantém até 1.440 medições e 100 mudanças em 24 horas. D
 - [x] Documentar a migração no CHANGELOG e verificar a recusa do pacote pelo instalador anterior.
 - Ensaio histórico · Validar em navegador real a migração, preservação dos dados, consumo, revogação e funcionamento sem suporte. Registrar o ensaio de 24 horas antes da versão estável.
 
-A validação em uso prolongado segue pendente durante a onda 3.
+A validação em uso prolongado foi encerrada no [aceite final](#aceite).
 
 #### Execução prolongada
 
@@ -1244,13 +1230,15 @@ O roteiro daquela beta foi consolidado na [seção de aceite](#aceite) da beta.2
 
 A lista de perfis agrupa as ações secundárias em um painel expansível. O roteiro de homologação passou a existir exclusivamente neste documento.
 
-Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reservar betas adicionais.
+#### 5.2.0-beta.25 e 5.2.0 estável · Navegação
+
+A grade de opções passa para uma coluna em painéis estreitos. A barra de busca reúne o menu e a ajuda em uma moldura única e mantém o acesso por teclado.
 
 #### Experiência do usuário
 
 - [x] Completar variáveis de design e componentes de formulário.
 - [x] Adicionar indicador global de salvamento.
-- [x] Menu recolhível, favoritos, modo compacto e acesso ao topo.
+- [x] Menu e categorias recolhíveis, favoritos e acesso ao topo.
 - [x] Implementar atalhos respeitando campos editáveis e comandos nativos.
 - [x] Abrir seções recolhidas ao selecionar resultados de busca.
 - [x] Padronizar carregamento, estados vazios e erros.
@@ -1290,7 +1278,7 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 
 ## 20. Conclusão
 
-A base permite evolução incremental. Priorizar consistência das configurações, segurança operacional e observabilidade. A primeira decisão recomendada é iniciar a onda 1, corrigindo as escritas concorrentes e a substituição de perfis antes da migração para Perfis V2. As três ondas permanecem pendentes de implementação.
+As três ondas foram concluídas na 5.2.0. A seção 18 registra o [aceite final](#aceite). Os escopos e diagnósticos anteriores permanecem como referência histórica.
 
 <a id="fontes"></a>
 

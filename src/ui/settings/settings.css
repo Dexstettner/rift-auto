@@ -1911,10 +1911,7 @@ input[role="switch"]:checked::before {
   width: 100%;
   min-width: 0;
   color: inherit;
-  background: #101723;
-  border: 1px solid #384862;
-  border-radius: 9px;
-  padding: 11px 12px;
+
   font: inherit;
   font-size: 14px;
 }
@@ -2050,16 +2047,11 @@ body > header {
     position: sticky;
     top: 0;
     z-index: 6;
-    background: var(--bg);
-    padding-block: 2px 6px;
-    margin: 0;
+    margin: 0 0 6px;
   }
   #settingFinder {
     position: relative;
     top: auto;
-    background: var(--bg);
-    margin: 0;
-    padding-bottom: 5px;
   }
   #settingResults {
     max-height: calc(100vh / var(--settings-scale) - 252px);
@@ -2793,9 +2785,6 @@ details.supportView {
   cursor: pointer;
 }
 
-#menuToggle {
-  padding: 7px 9px;
-}
 #menuGroups:not([hidden]) {
   display: contents;
 }
@@ -2847,7 +2836,7 @@ nav :focus-visible {
   padding: 0;
 }
 .menuCollapsed .navTools {
-  gap: 12px;
+  max-width: 100%;
   margin: 0;
 }
 .menuCollapsed #navFavorites {
@@ -2888,16 +2877,9 @@ nav :focus-visible {
   gap: 6px;
 }
 #showShortcuts {
-  flex: none;
-  width: 32px;
-  height: 36px;
   color: #c6dfff;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
   cursor: pointer;
 }
-#showShortcuts:hover,
 #shortcutHelp button:hover {
   background: #315784;
 }
@@ -3209,17 +3191,21 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
 }
 
 .navTools {
-  display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 6px;
+  gap: 0;
   min-width: 0;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+}
+.navTools:focus-within {
+  border-color: var(--focus-ring);
 }
 .navTools #settingFinder:not([hidden]) {
   flex: 1;
-  gap: 6px;
+  gap: 0;
   margin: 0;
-  padding: 0;
   align-items: stretch;
 }
 .navTools #settingQuery,
@@ -3229,7 +3215,14 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
   height: var(--control-height);
   min-height: var(--control-height);
   margin: 0;
-  padding: 0 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.navTools :is(#settingQuery, #menuToggle, #showShortcuts):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -3px;
 }
 .navTools #menuToggle,
 .navTools #showShortcuts {
@@ -3239,13 +3232,15 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
   place-items: center;
   font-size: 18px;
   line-height: 1;
-  background: var(--card);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
 }
 .navTools #settingQuery {
   flex: 1;
   min-width: 0;
+  padding-inline: 2px;
+}
+.navTools #settingResults {
+  left: calc(-1 * var(--control-height));
+  width: calc(100% + var(--control-height));
 }
 .navTools #menuToggle:hover,
 .navTools #showShortcuts:hover,
