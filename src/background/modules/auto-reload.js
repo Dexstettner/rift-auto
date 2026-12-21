@@ -18,6 +18,20 @@ const busy = (h) =>
     h.reconciling ||
     h.pauses?.length ||
     !h.online);
+/** Verifica a janela antes de tratar a aba selecionada como visível.
+ * @param {object} api Navegador. @param {object} tab Última leitura da aba.
+ * @param {boolean} allow Permissão de recarga em primeiro plano.
+ * @returns {Promise<boolean>} Protege a janela em foco e casos sem sinal confiável. */
+async function inUse(api, tab, allow) {
+  if (allow || !tab.active) return false;
+  if (!api.windows?.get || !Number.isInteger(tab.windowId)) return true;
+  try {
+    const win = await api.windows.get(tab.windowId);
+    return win.state !== "minimized" && win.focused !== false;
+  } catch {
+    return true;
+  }
+}
 /** @param {object} api APIs da extensão. @param {Function} probe Leitura da aba principal. @param {Function} exclusive Exclusão mútua com as reservas financeiras. @returns {Function} Coordenador de um único ciclo. */
 export function recoveryMonitor(api, probe, exclusive) {
   const local = api.storage.local;
@@ -86,12 +100,11 @@ export function recoveryMonitor(api, probe, exclusive) {
       } else if (now >= pending.until) {
         add("failed", pending.id, "Recarga sem confirmação");
         pending = null;
-      } else note = "Aguardando nova executora e leitura válida.";
+      } else note = "Verificando automaticamente se o jogo voltou a responder.";
       await save();
       return note || events[0]?.text;
     }
-    const manual = action === "reload";
-    const wanted = manual || action === "recover" || (period && due(row, o, now));
+    const wanted = action === "recover" || (period && due(row, o, now));
     const refuse = async (text) => {
       note = text;
       await save();
@@ -103,7 +116,7 @@ export function recoveryMonitor(api, probe, exclusive) {
     }
     if (!target || !row || leaders.length > 1) return refuse("Sem executora identificada com segurança.");
     const h = target.health;
-    if (!manual && action !== "recover" && !row.key) return refuse("Nenhuma falha elegível.");
+
     if (
       busy(h) ||
       (h && !["Principal", "Suspensa"].includes(h.role)) ||
@@ -111,7 +124,7 @@ export function recoveryMonitor(api, probe, exclusive) {
     )
       return refuse("Aguardando conexão, sessão ou fila livre.");
     const other = results.find((t) => t.id !== id && t.health?.canTake && t.health.online && !busy(t.health));
-    if (!manual && o.handoff && other && (action === "recover" || (!row.handoff && row.key))) {
+    if (o.handoff && other && (action === "recover" || (!row.handoff && row.key))) {
       let timer;
       row.handoff = true;
       try {
@@ -131,7 +144,7 @@ export function recoveryMonitor(api, probe, exclusive) {
     if (action === "recover") {
       if (h?.role !== "Principal") return refuse("Sem resposta para solicitar nova leitura.");
       await probe(api, { id }, "read");
-      return refuse("Sondagem concluída. Se a aba continuar indisponível, confira a recarga.");
+      return refuse("Sondagem concluída. O monitor continuará avaliando a aba.");
     }
     if (!withinLimits(attempts, o, now)) return refuse("Intervalo ou limite de recargas atingido.");
     if (!api.tabs.reload || !api.tabs.get) return refuse("Recarga indisponível neste navegador.");
@@ -140,13 +153,13 @@ export function recoveryMonitor(api, probe, exclusive) {
       !fresh.url?.startsWith(game) ||
       fresh.pendingUrl ||
       fresh.status === "loading" ||
-      (!manual && fresh.active && !o.foreground)
+      (await inUse(api, fresh, o.foreground))
     )
       return refuse("Aba em uso, carregando ou fora do jogo.");
     const check = await probe(api, fresh, false);
     if (
       busy(check.health) ||
-      (!manual && problem(check, Date.now()) !== row.key) ||
+      problem(check, Date.now()) !== row.key ||
       (check.health && !["Principal", "Suspensa"].includes(check.health.role))
     )
       return refuse("A condição mudou. Nova avaliação no próximo ciclo.");
@@ -168,7 +181,7 @@ export function recoveryMonitor(api, probe, exclusive) {
         last.riftDuelPending ||
         last.riftRateUntil > Date.now() ||
         last.riftHandoff?.until > Date.now() ||
-        (!manual && JSON.stringify(settings(last.riftRescue)) !== JSON.stringify(o))
+        JSON.stringify(settings(last.riftRescue)) !== JSON.stringify(o)
       )
         return refuse("Recarga bloqueada por pendência ou alteração de estado.");
       const tab = await api.tabs.get(id);
@@ -176,7 +189,7 @@ export function recoveryMonitor(api, probe, exclusive) {
         tab.url !== fresh.url ||
         tab.pendingUrl ||
         tab.status === "loading" ||
-        (!manual && tab.active && !o.foreground)
+        (await inUse(api, tab, o.foreground))
       )
         return refuse("Aba alterada antes da recarga.");
       const at = Date.now();
@@ -185,12 +198,12 @@ export function recoveryMonitor(api, probe, exclusive) {
       row.handoff = false;
       row.count = 0;
       row.since = at;
-      add("reload", id, manual ? "Recarga manual" : reasons[row.key]);
+      add("reload", id, reasons[row.key]);
       await save();
       try {
         await api.alarms.create("rift-reload-confirm", { when: pending.until });
         await api.tabs.reload(id);
-        return "Recarga solicitada. Aguardando confirmação.";
+        return "Verificando a nova página automaticamente.";
       } catch {
         pending = null;
         add("failed", id, "Navegador recusou a recarga");

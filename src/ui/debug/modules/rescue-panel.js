@@ -32,13 +32,6 @@ export function rescuePanel(api, el, store) {
   for (const button of buttons)
     button.onclick = async () => {
       const action = button.dataset.repair;
-      if (
-        action === "reload" &&
-        !window.confirm(
-          "Recarregar a última aba principal, inclusive se estiver em uso? Alterações não salvas no jogo podem ser perdidas."
-        )
-      )
-        return;
       for (const b of buttons) b.disabled = true;
       notice.textContent = "Verificando…";
       try {

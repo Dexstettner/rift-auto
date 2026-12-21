@@ -176,6 +176,23 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
         assert.ok(await more.first().evaluate((el) => el === globalThis.document.activeElement));
         await page.evaluate(() => globalThis.scrollTo(0, 0));
       }
+      if (id === "energia") {
+        const cells = page.locator("#rescuePanel > .adaptiveGrid .stockCheck");
+        const heights = await cells.evaluateAll((nodes) =>
+          nodes.map((n) => n.getBoundingClientRect().height)
+        );
+        assert.equal(heights.length, 8);
+        assert.ok(Math.max(...heights) - Math.min(...heights) < 1, "Alturas da recuperação");
+        assert.equal(await page.locator('[data-repair="reload"]').count(), 0);
+      }
+      if (id === "inventario") {
+        const gap = await page
+          .locator("#workshop")
+          .evaluate(
+            (el) => el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom
+          );
+        assert.ok(gap > 8, "Espaço antes do inventário manual: " + gap);
+      }
       const wrong = await page.locator('input[type="checkbox"]:visible').evaluateAll((nodes) =>
         nodes
           .filter((n) => {

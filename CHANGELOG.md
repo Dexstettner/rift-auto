@@ -1,3 +1,9 @@
+# Rift Auto 5.3.0-beta.2
+
+- Recarga automática por padrão, inclusive com o painel fechado e a janela minimizada. A preferência salva permanece válida.
+- Remoção da recarga manual e da caixa de confirmação. O monitor verifica automaticamente o retorno do jogo.
+- Controles de recuperação com altura uniforme e espaçamento entre progressão de alquimia e ações manuais.
+
 # Rift Auto 5.3.0-beta.1
 
 - Fusão em lote envia `includeSupreme: false`. Prismáticas e Supremas seguem nas ações individuais.

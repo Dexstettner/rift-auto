@@ -222,8 +222,8 @@
           <div class="card featureGroup" id="rescuePanel">
             <h3>Recuperação da página</h3>
             <p>
-              Vale para a última aba principal deste navegador com o bot ligado. O monitor aguarda o tempo e o
-              número mínimo de falhas. Uma recarga pode interromper ações manuais do jogo.
+              Com o bot ligado, o monitor recarrega a última aba principal automaticamente após o tempo e o
+              número de falhas definidos. Funciona com o painel fechado e a janela minimizada.
             </p>
             <div class="adaptiveGrid">
               <div class="stockCheck">
@@ -243,7 +243,8 @@
                   >
                     i</button
                   ><span role="tooltip" id="tip-cfg-enabled"
-                    >Desligada por padrão. As ações manuais continuam disponíveis.</span
+                    >Recarrega sem pedir confirmação. Desative para manter apenas o diagnóstico e a
+                    recuperação por leitura.</span
                   ></span
                 >
               </div>
@@ -387,8 +388,8 @@
                   >
                     i</button
                   ><span role="tooltip" id="tip-cfg-foreground"
-                    >Permite recarga automática mesmo na aba selecionada. Pode descartar alterações não
-                    salvas.</span
+                    >Permite recarregar a aba visível da janela em foco. Pode descartar alterações não salvas.
+                    Janelas minimizadas ou sem foco já permitem a recarga.</span
                   ></span
                 >
               </div>
@@ -471,8 +472,7 @@
             </details>
             <div class="awakeControls">
               <button type="button" data-repair="check">Diagnosticar agora</button
-              ><button type="button" data-repair="recover">Tentar recuperar</button
-              ><button type="button" data-repair="reload">Recarregar página</button>
+              ><button type="button" data-repair="recover">Tentar recuperar</button>
             </div>
             <p role="status" id="rescueNotice"></p>
             <p id="rescueState"></p>

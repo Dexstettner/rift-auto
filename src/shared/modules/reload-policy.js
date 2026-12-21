@@ -1,6 +1,6 @@
 /** @fileoverview Limites e decisões locais da recuperação. Tempos de configuração em minutos, salvo indicação contrária. */
 export const reloadDefaults = Object.freeze({
-  enabled: false,
+  enabled: true,
   silent: true,
   frozen: true,
   discarded: true,

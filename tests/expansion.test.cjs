@@ -99,7 +99,7 @@ test("aba congelada exige dona conhecida, fila livre, retorno válido e limites 
   assert.equal(data.riftRescueLog.events[0].kind, "failed");
 });
 test("transferência prefere outra executora e respeita a desativação da recarga", async () => {
-  const data = { masterEnabled: true },
+  const data = { masterEnabled: true, riftRescue: { enabled: false } },
     requests = [];
   const api = {
     storage: { local: { get: async () => data, set: async (v) => Object.assign(data, v) } },
@@ -172,4 +172,69 @@ test("lote respeita reserva, alvo, demanda, espaço e teto de ocupação", (t) =
     w.RiftStock.move(s, () => true),
     null
   );
+});
+test("alarme sem painel recupera automaticamente a aba selecionada em janela minimizada", async (t) => {
+  const { farmHealth } = require("../src/background/modules/farm-health.js");
+  let time = now,
+    alarm,
+    focused = true,
+    reloads = 0;
+  t.mock.method(Date, "now", () => time);
+  const data = { masterEnabled: true, riftEnergy: { mode: "long" } };
+  const tab = { id: 3, active: true, windowId: 4, url: "https://riftstream.com.br/", frozen: false };
+  const ignore = { addListener() {} };
+  const api = {
+    storage: {
+      local: { get: async (keys) => ({ ...keys, ...data }), set: async (v) => Object.assign(data, v) },
+      onChanged: ignore
+    },
+    windows: { get: async () => ({ focused, state: focused ? "normal" : "minimized" }) },
+    tabs: {
+      query: async () => [tab],
+      get: async () => tab,
+      sendMessage: async () => ({ ...healthy.health, startedAt: time }),
+      reload: async (id) => {
+        assert.equal(id, 3);
+        reloads++;
+      },
+      onRemoved: ignore,
+      onUpdated: ignore
+    },
+    alarms: {
+      get: async () => ({ periodInMinutes: 1 }),
+      create: async () => {},
+      onAlarm: {
+        addListener(fn) {
+          alarm = fn;
+        }
+      }
+    }
+  };
+  const settle = () => new Promise(setImmediate);
+  farmHealth(
+    api,
+    async () => {},
+    (fn) => fn()
+  );
+  await settle();
+  assert.equal(data.riftRescueLog.owner, 3);
+  const tick = async () => {
+    time += minute;
+    alarm({ name: "rift-farm-health" });
+    await settle();
+  };
+  tab.frozen = true;
+  for (let i = 0; i < 5; i++) await tick();
+  assert.equal(reloads, 0);
+  focused = false;
+  data.riftRescue = { enabled: false };
+  await tick();
+  assert.equal(reloads, 0);
+  delete data.riftRescue;
+  await tick();
+  assert.equal(reloads, 1);
+  tab.frozen = false;
+  await tick();
+  assert.equal(data.riftRescueLog.events[0].kind, "success");
+  assert.equal(reloads, 1);
 });

@@ -43,7 +43,7 @@ import { createPreferenceWriter } from "./modules/preference-writer.js";
       msg?.channel === "rift-rescue" &&
       sender.id === api.runtime.id &&
       sender.url?.split(/[?#]/)[0] === api.runtime.getURL("settings.html") &&
-      ["check", "recover", "reload"].includes(msg.action)
+      ["check", "recover"].includes(msg.action)
     ) {
       Promise.resolve(refreshHealth(false, msg.action)).then(
         (answer) => reply(answer || "Verifique o bot e a disponibilidade da aba."),
