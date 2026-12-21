@@ -1,3 +1,8 @@
+# Rift Auto 5.2.0-beta.25
+
+- Em painéis estreitos, os seletores de atributos, aprimoramento, forja e gemas passam para uma coluna. Os switches mantêm o tamanho e os textos podem quebrar linha.
+- O teste visual verifica se cada switch da grade fica dentro da própria opção, inclusive em 360 px com escala de 130%.
+
 # Rift Auto 5.2.0-beta.24
 
 - Duelos automáticos ficam salvos no navegador. A aba principal retoma a estratégia e respeita a recarga. Uma luta sem confirmação, o limite de derrotas ou a meta de honra exigem reativação manual.

@@ -126,6 +126,17 @@ html {
   width: 100%;
 }
 
+@container settings (width < 480px) {
+  .options-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.check-pill > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .check-pill {
   display: flex;
   align-items: center;

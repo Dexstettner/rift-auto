@@ -180,6 +180,9 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
         nodes
           .filter((n) => {
             const css = globalThis.getComputedStyle(n);
+            const card = n.closest(".check-pill")?.getBoundingClientRect();
+            const control = n.getBoundingClientRect();
+            if (card && (control.left < card.left - 1 || control.right > card.right + 1)) return true;
             return (
               n.role !== "switch" ||
               Math.abs(parseFloat(css.width) - 40) > 0.1 ||
