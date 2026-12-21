@@ -3133,3 +3133,42 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
   width: min(100%, 26rem);
   margin-top: 6px;
 }
+
+#acceptPanel summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 650;
+}
+#acceptCount {
+  color: var(--success-text);
+  font-size: 0.9em;
+  margin-inline-start: 8px;
+}
+#acceptList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#acceptList li {
+  padding-block: 12px;
+  border-top: 1px solid var(--border);
+}
+#acceptList label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#acceptList input {
+  flex: none;
+  margin: 0;
+}
+#acceptList p {
+  margin: 6px 0 0 30px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+#acceptPanel [hidden] {
+  display: none;
+}

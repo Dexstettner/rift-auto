@@ -78,6 +78,8 @@ async function run() {
               node.open = true;
             })
           );
+          if (tab === "debug" && manifest.version_name?.includes("-beta."))
+            await page.waitForSelector("#acceptCopy:enabled");
           await page.evaluate(
             () =>
               new Promise((done) => {

@@ -82,12 +82,40 @@ function backup(previous, current) {
     autoFuse: true,
     maxFuseRarity: 2,
     settingsScale: 110,
-    advanced: { reserve: 750 }
+    advanced: {
+      reserve: 750,
+      conservative: true,
+      period: 6,
+      cap_gold: 8500,
+      cap_items: 10,
+      cap_gems: 4,
+      cap_scrolls: 2,
+      keepBest: 2,
+      keepLevel: 60,
+      stockMin: 1
+    }
   });
   state.book.items.push({ name: "Teste", cls: "warrior", settings: state.settings });
   const active = p.snapshot(p.transition(state, "warrior"));
   const doc = p.exportV2 ? p.exportV2(active) : p.pack(active);
   const imported = current.RiftProfiles.unpack(JSON.parse(JSON.stringify(doc)));
+  const roundTrip = current.RiftProfiles.unpack(
+    JSON.parse(JSON.stringify(current.RiftProfiles.exportV2(imported)))
+  );
+  for (const restored of [imported, roundTrip]) {
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(restored.settings)),
+      JSON.parse(JSON.stringify(active.settings))
+    );
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(restored.book.base)),
+      JSON.parse(JSON.stringify(active.book.base))
+    );
+    assert.throws(
+      () => current.RiftProfiles.unpack({ ...current.RiftProfiles.exportV2(restored), activeId: "unknown" }),
+      /perfil ativo/i
+    );
+  }
   assert.equal(imported.settings.settingsScale, 110);
   assert.equal(imported.settings.maxFuseRarity, 2);
   assert.equal(imported.settings.advanced.reserve, 750);
@@ -95,7 +123,7 @@ function backup(previous, current) {
   assert.equal(imported.book.active, "Teste");
   assert.equal(imported.book.items[0].cls, "warrior");
 }
-/** @param {object} old Instalador da beta.19. @param {Uint8Array[]} data ZIP, hash e assinatura. */
+/** @param {object} old Instalador da versão de origem. @param {Uint8Array[]} data ZIP, hash e assinatura. */
 async function download(old, data) {
   const u = old.RiftUpdates;
   const { name, download } = u.links(version);
@@ -161,38 +189,44 @@ async function run(temp) {
   const legacy = runtime(baseline(temp, "v5.1.0"));
   const key = signed ? null : crypto.generateKeyPairSync("ed25519").privateKey;
   const testKey = key ? publicId(key) : undefined;
-  const dir = baseline(temp, "v5.2.0-beta.19", testKey);
-  const old = runtime(dir);
-  assert.equal(old.RiftUpdates.installed(old.manifest), "5.2.0-beta.19");
+
   assert.equal(legacy.manifest.version, "5.1.0");
   const name = current.RiftUpdates.links(version).name;
   const asset = (ext) => new Uint8Array(fs.readFileSync(path.join(dist, name + ext)));
   const zip = signed ? asset("") : archive(built, fs.readdirSync(built));
   assert.throws(() => legacy.RiftInstaller.unpack(zip, legacy.manifest, version), /instalação manual/);
   backup(legacy, current);
-  backup(old, current);
+  console.log("5.1.0 · instalação manual exigida. Preferências V1 e V2 importadas.");
+
   const row = { at: Date.now(), op: "TRIGGER_FUSE", status: 200, ms: 32 };
   await legacy.RiftHistory.transact("append", row, "legacy");
-  await old.RiftHistory.transact("append", row, "beta");
-  await current.RiftHistory.transact("append", row, "beta");
-  assert.deepEqual(await current.RiftHistory.transact("read"), [row, row]);
-  console.log("5.1.0 · instalação manual exigida. Preferências V1 e V2 importadas.");
-  const sum = signed
-    ? asset(".sha256")
-    : new TextEncoder().encode((await old.RiftInstaller.hash(zip)) + "  " + name);
-  const sig = signed ? asset(".sig") : sign(zip, key.export({ format: "pem", type: "pkcs8" }), [testKey]);
-  await download(old, [zip, sum, sig]);
-  const target = old.RiftInstaller.unpack(zip, old.manifest, version);
-  assert.deepEqual(Object.keys(target).sort(), fs.readdirSync(built).sort());
-  for (const [file, bytes] of Object.entries(files(built))) assert.deepEqual(target[file], bytes, file);
-  await install(old.RiftInstaller, dir, target);
-  await install(current.RiftInstaller, dir, target);
-  console.log(
-    "beta.19 → " +
-      version +
-      " · ZIP, restauração e instalação conferidos · chave " +
-      (signed ? "da tag" : "de teste")
-  );
+  for (const origin of ["5.2.0-beta.19", "5.2.0-beta.21"]) {
+    const dir = baseline(temp, "v" + origin, testKey);
+    const old = runtime(dir);
+    assert.equal(old.RiftUpdates.installed(old.manifest), origin);
+    backup(old, current);
+    await old.RiftHistory.transact("append", row, "beta");
+    await current.RiftHistory.transact("append", row, "beta");
+    assert.deepEqual(await current.RiftHistory.transact("read"), [row, row]);
+
+    const sum = signed
+      ? asset(".sha256")
+      : new TextEncoder().encode((await old.RiftInstaller.hash(zip)) + "  " + name);
+    const sig = signed ? asset(".sig") : sign(zip, key.export({ format: "pem", type: "pkcs8" }), [testKey]);
+    await download(old, [zip, sum, sig]);
+    const target = old.RiftInstaller.unpack(zip, old.manifest, version);
+    assert.deepEqual(Object.keys(target).sort(), fs.readdirSync(built).sort());
+    for (const [file, bytes] of Object.entries(files(built))) assert.deepEqual(target[file], bytes, file);
+    await install(old.RiftInstaller, dir, target);
+    await install(current.RiftInstaller, dir, target);
+    console.log(
+      origin +
+        " → " +
+        version +
+        " · ZIP, restauração e instalação conferidos · chave " +
+        (signed ? "da tag" : "de teste")
+    );
+  }
 }
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "rift-upgrade-"));
 run(temp)

@@ -1,5 +1,7 @@
 # Rift Auto — auditoria técnica e roadmap
 
+**[Abrir roteiro de aceite e pendências](ACEITE.md)** · No painel, abra Debug e diagnóstico → Aceite da versão.
+
 **Referência:** [Rift Auto 5.1.0](https://github.com/Dexstettner/rift-auto) · **Auditoria:** 20/12/2026 · **Próxima versão proposta:** 5.2.0
 
 > Os números 5.2.0 a 5.6.0 do planejamento original identificam escopos históricos. A sequência de publicação segue a seção 18. Marcar uma tarefa como concluída exige implementação e evidência de validação. A publicação deve ser registrada separadamente no [CHANGELOG](CHANGELOG.md).
@@ -909,13 +911,13 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.21** · 70 de 85 itens consolidados concluídos (82,4%). Faltam 3 objetivos e 12 critérios de aceite.
+**Progresso na beta.22** · 74 de 85 itens consolidados concluídos (87,1%). Faltam 3 objetivos e 8 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
-| 1 · Estabilidade e compatibilidade | 22/25 | 3/6 | 25/31 |
-| 2 · Perfis e resiliência | 24/24 | 1/7 | 25/31 |
-| 3 · Interface, desempenho e entrega | 19/19 | 1/4 | 20/23 |
+| 1 · Estabilidade e compatibilidade | 22/25 | 4/6 | 26/31 |
+| 2 · Perfis e resiliência | 24/24 | 3/7 | 27/31 |
+| 3 · Interface, desempenho e entrega | 19/19 | 2/4 | 21/23 |
 
 Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
 
@@ -1023,7 +1025,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [x] Nenhuma perda de preferências nas edições concorrentes simuladas.
 - [x] Operação cancelada antes do envio não contabilizada como enviada.
 - [ ] Nenhum POST incerto repetido automaticamente.
-- [ ] Backups atuais continuam legíveis e divergências são explicadas.
+- [x] Backups atuais continuam legíveis e divergências são explicadas.
 - [ ] Atualização validada a partir da 5.1.0.
 - [x] Todos os testes existentes e as novas regressões passam na suíte local da beta.18.
 
@@ -1102,8 +1104,8 @@ A validação em uso prolongado segue pendente durante a onda 3.
 
 #### Aceite da onda 2
 
-- [ ] Migração preserva preferências efetivas, inclusive proteções de consumo.
-- [ ] Revisão e perfil anteriores podem ser recuperados.
+- [x] Migração preserva preferências efetivas, inclusive proteções de consumo.
+- [x] Revisão e perfil anteriores podem ser recuperados.
 - [x] Proteção financeira preservada entre abas. Ensaios automatizados com reserva concorrente, débito e confirmação tardia.
 - [ ] Retomada após congelamento exige reconciliação segura.
 - [ ] O usuário controla o consumo de energia e pode desativar a proteção.
@@ -1197,11 +1199,13 @@ Consolida as antigas propostas 19, 20, 23 e 24. A contagem registra entregas té
 - [x] Conferir falha de leitura local, transferência, confirmação duplicada e alarme antecipado.
 - [ ] Registrar o ensaio real de 24 horas e repetir o roteiro nos navegadores de destino antes da estável.
 
-**Próximas etapas de alta complexidade**
+#### 5.2.0-beta.22 · Candidata à versão estável
 
-| Versão prevista | Escopo |
-|---|---|
-| Beta.22 | Candidata final, regressões e fechamento dos aceites das três ondas |
+O [roteiro de aceite](ACEITE.md) concentra as pendências consolidadas e indica como registrar os resultados. As marcações feitas na extensão ficam no navegador.
+
+- Backups e migração passaram pelas suítes de perfis e de atualização. Os testes comparam configurações completas e recusam referências inválidas.
+- O histórico de revisões, a restauração de cópia e a lixeira foram verificados em testes locais com IndexedDB simulado.
+- As evidências automatizadas são reproduzíveis conforme [Testes](docs/TESTING.md). Conferências manuais do leitor de tela, energia, atualização, assinatura publicada e execução prolongada continuam no roteiro.
 
 Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reservar betas adicionais.
 
@@ -1233,7 +1237,7 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 #### Aceite proposto para a onda 3
 
 - [ ] Sem regressões de layout ou perda de foco nas telas e escalas de referência.
-- [ ] Testes visuais, funcionais, de acessibilidade e de atualização com evidências reproduzíveis.
+- [x] Testes visuais, funcionais, de acessibilidade e de atualização com evidências reproduzíveis.
 - [x] Pacote validado com a versão anterior e procedimento de recuperação documentado.
 - [ ] Registrar resultados dos testes prolongados e limitações por navegador.
 

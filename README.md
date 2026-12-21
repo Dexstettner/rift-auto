@@ -6,6 +6,8 @@
 
 Extensão para automatizar forja, aprimoramento, gemas, atributos, missões e alquimia no RiftStream.
 
+**[Pendências para a versão estável](ACEITE.md)** · Na beta, abra **Debug e diagnóstico → Aceite da versão** ou execute `npm run aceite`.
+
 ## Primeiros passos
 
 1. Baixe o ZIP em [Releases](https://github.com/Dexstettner/rift-auto/releases) e siga o [guia de instalação](docs/INSTALLATION.md).

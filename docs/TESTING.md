@@ -48,15 +48,15 @@ A assinatura usa chaves descartáveis nos testes. Nunca disponibilize o segredo 
 
 ## Atualização e navegadores locais
 
-No CMD, rode com Node 24 em uma cópia que tenha as duas tags de origem.
+No CMD, rode com Node 24 em uma cópia que tenha as três tags de origem.
 
 ```cmd
-git fetch origin tag v5.1.0 tag v5.2.0-beta.19
+git fetch origin tag v5.1.0 tag v5.2.0-beta.19 tag v5.2.0-beta.21
 npm run test:upgrade
 npm run test:browsers
 ```
 
-O primeiro ensaio recompila o código das tags com o empacotador atual e uma chave descartável na cópia de teste da beta.19. Simula a API de releases, a pasta instalada e IndexedDB. Confere os backups V1 e V2, eventos sem duplicação, rejeição de assinatura adulterada, restauração após bloqueio do manifesto e instalação completa. A 5.1.0 deve exigir instalação manual.
+O primeiro ensaio recompila o código das tags com o empacotador atual e uma chave descartável nas cópias de teste da beta.19 e beta.21. Simula a API de releases, a pasta instalada e IndexedDB. Confere os backups V1 e V2, eventos sem duplicação, rejeição de assinatura adulterada, restauração após bloqueio do manifesto e instalação completa. A 5.1.0 deve exigir instalação manual.
 
 A matriz verifica geometria em perfis temporários com APIs simuladas. Procura instalações comuns no Windows e aceita caminhos completos pelas variáveis RIFT_CHROME_PATH, RIFT_EDGE_PATH, RIFT_BRAVE_PATH, RIFT_VIVALDI_PATH, RIFT_OPERA_PATH e RIFT_CHROMIUM_PATH. Consulte dist/visual/matriz.json e os resultados por navegador. Falha se nenhum executável for encontrado ou se algum ensaio executado falhar. Confirme o carregamento real conforme [Compatibilidade](COMPATIBILITY.md).
 

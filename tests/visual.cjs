@@ -129,6 +129,11 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
       await page.keyboard.press("Enter");
       assert.ok(await page.locator("#" + id + " h2:focus").count(), "Foco perdido");
       await page.evaluate(() => globalThis.scrollTo(0, 0));
+      if (id === "debug" && manifest.version_name?.includes("-beta.")) {
+        await page.locator("#acceptPanel summary").press("Enter");
+        await page.waitForSelector("#acceptCopy:enabled");
+        await page.evaluate(() => globalThis.scrollTo(0, 0));
+      }
       const m = await page.evaluate(measure);
       report.push({ tag, section: id, ...m });
       origin ??= m;
@@ -145,6 +150,31 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
         assert.ok(brand.equals(image), "Marca ou status mudou entre abas");
         await page.screenshot({ path: resolve(output, id + ".png") });
       }
+    }
+    if (manifest.version_name?.includes("-beta.")) {
+      current = "aceite";
+      await page.evaluate(() => {
+        globalThis.location.hash = "debug";
+      });
+      await page.waitForSelector("#acceptCopy:enabled");
+      const first = page.locator("#accept-edge");
+      await first.press("Space");
+      await page.waitForSelector("#accept-edge:enabled:checked");
+      await page.locator("#acceptPending").check();
+      assert.equal(await first.isVisible(), false);
+      await page.locator("#acceptPending").uncheck();
+      const key = "riftAcceptance." + manifest.version_name + ".edge";
+      assert.equal(
+        await page.evaluate(async (key) => (await globalThis.browser.storage.local.get(key))[key], key),
+        true
+      );
+      await first.uncheck();
+      await page.waitForSelector("#accept-edge:enabled:not(:checked)");
+
+      assert.equal(
+        await page.evaluate(async (key) => (await globalThis.browser.storage.local.get(key))[key], key),
+        false
+      );
     }
     if (width === 1440 && scale === 110) {
       current = "rollback";

@@ -1,3 +1,12 @@
+# Rift Auto 5.2.0-beta.22
+
+Candidata à versão estável · Aceite das três ondas
+
+- Abra **Debug e diagnóstico → Aceite da versão** para conferir o roteiro por onda, filtrar pendências e copiar o relatório em Markdown. O progresso é local e separado por versão.
+- Consulte ACEITE.md na raiz do projeto ou execute npm run aceite para ver as pendências do repositório.
+- O ensaio de atualização compara as preferências completas após a importação e testa os instaladores da beta.19 e da beta.21. A migração da 5.1.0 exige instalação manual.
+- A versão continua em beta até que as validações de campo tenham evidências.
+
 # Rift Auto 5.2.0-beta.21
 
 Onda 3 · Retomada do farm, energia e memória

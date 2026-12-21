@@ -2873,6 +2873,17 @@
         </section>
         <section id="debug" hidden>
           <h2>Debug e diagnóstico</h2>
+          <details id="acceptPanel" class="card">
+            <summary>Aceite da versão <span id="acceptCount" role="status"></span></summary>
+            <p>Marque o que validou nesta versão. O progresso fica neste navegador e não altera o roadmap.</p>
+            <div class="updateActions">
+              <label><input id="acceptPending" type="checkbox" disabled /> Só pendentes</label>
+              <button type="button" id="acceptCopy" disabled>Copiar relatório</button>
+            </div>
+            <p id="acceptNotice" role="status"></p>
+            <ul id="acceptList"></ul>
+            <p id="acceptEmpty" hidden>Todos os itens foram conferidos neste navegador.</p>
+          </details>
           <div class="card">
             <h3>Diagnóstico das automações</h3>
             <p id="debugTime" role="status"></p>
