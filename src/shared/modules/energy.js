@@ -67,10 +67,14 @@ export function classify(tabs, pending, now) {
  * @param {boolean} sample Contabiliza somente alarmes agendados. @returns {FarmState & HealthHistory} Até 24 h de observações. */
 export function record(prev, state, sample) {
   const cutoff = state.at - 86400000;
-  const samples = (prev?.samples ?? []).filter((s) => s.at > cutoff);
-  const events = (prev?.events ?? []).filter((s) => s.at > cutoff);
+  const samples = (prev?.samples ?? []).filter((s) => s.at > cutoff && s.at <= state.at);
+  const events = (prev?.events ?? []).filter((s) => s.at > cutoff && s.at <= state.at);
+  // Alarmes duplicados no mesmo instante não devem inflar a disponibilidade.
+  if (sample && samples.at(-1)?.at === state.at) samples.pop();
   if (sample) samples.push({ at: state.at, ok: state.ok });
-  if (prev?.status !== state.status || prev?.tab !== state.tab)
+  if (!events.length || prev?.status !== state.status || prev?.tab !== state.tab)
     events.unshift({ at: state.at, status: state.status, tab: state.tab });
-  return { ...state, samples: samples.slice(-1440), events: events.slice(0, 100) };
+  if (samples.length > 1440) samples.splice(0, samples.length - 1440);
+  if (events.length > 100) events.length = 100;
+  return { ...state, samples, events };
 }

@@ -146,3 +146,15 @@ test("painel solicita acesso no clique, respeita recusa e encerra antes de revog
   awakePanel(api, el);
   assert.equal(el("awakeControls").hidden, true);
 });
+test("alarme antecipado preserva o prazo e revalida a aba antes de manter a proteção", async () => {
+  const { dispatch, api, memo, events, calls } = fixture();
+  await dispatch(start);
+  const until = memo.riftAwake.until;
+  await dispatch({ action: "expire" });
+  assert.equal(events.deadline.when, until);
+  assert.deepEqual(calls, ["system"]);
+  api.tabs.query = async () => [];
+  await dispatch({ action: "expire" });
+  assert.equal(memo.riftAwake.until, 0);
+  assert.deepEqual(calls, ["system", "release"]);
+});

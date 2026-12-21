@@ -235,6 +235,9 @@ test("alternância de modos não acumula timers nem dispara leituras em rajada a
   apply({ riftEnergy: {} });
   assert.deepEqual([...timers.values()], [20000, 600000]);
   handlers.freeze();
+  handlers.focus();
+  handlers.visibilitychange();
+  apply();
   assert.equal(timers.size, 0);
   now += 120000;
   handlers.resume();
@@ -242,4 +245,14 @@ test("alternância de modos não acumula timers nem dispara leituras em rajada a
   apply();
   assert.deepEqual(calls, ["MISSIONS", "CHARACTER"]);
   assert.equal(state.energyDelays.at(-1), 100000);
+});
+test("alarme duplicado e relógio atrasado não inflam a disponibilidade", () => {
+  const state = { at: 100, tab: 1, ok: true, status: "Normal" };
+  const first = record(null, state, true);
+  const second = record(first, { ...state, ok: false }, true);
+  assert.deepEqual(second.samples, [{ at: 100, ok: false }]);
+  assert.equal(first.samples[0].ok, true);
+  const previous = record(second, { ...state, at: 90 }, true);
+  assert.deepEqual(previous.samples, [{ at: 90, ok: true }]);
+  assert.equal(previous.events[0].at, 90);
 });

@@ -17,3 +17,9 @@ Antes de investigar um consumo inesperado, desligue o bot. Anote a versão, o na
 Registre horário, modo de energia, GPU, estado da janela e consumo de memória inicial. Colete as mesmas medições após 2, 6 e 24 horas. Exporte Sessões e Histórico antes da limpeza. Registre descartes, recuperações, erros, saldo e alterações de configuração. Compare cenários com o mesmo personagem e estratégia.
 
 A proteção contra descarte e a solicitação de energia não garantem execução com o sistema suspenso. Ao concluir, encerre a proteção e desligue DEBUG. Remova dados identificáveis antes de enviar os relatórios.
+
+### Retomada na beta.21
+
+Se o armazenamento falhar na eleição, a aba permanece observadora e libera a trava para outra aba. A espera entre tentativas de leitura começa em um segundo e dobra até 30 segundos. Se a aba continuar em espera, confira as permissões e os erros de armazenamento do navegador. Evite apagar os dados locais com uma operação pendente.
+
+Na transferência, confira se a nova aba respeita o prazo da operação, consulta o personagem e só depois retoma o ciclo. Registre o saldo e a reserva. Um alarme antecipado não estende o prazo de energia. Confirme também o encerramento ao perder a aba, desligar o bot ou revogar a permissão.

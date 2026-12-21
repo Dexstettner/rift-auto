@@ -95,9 +95,14 @@ import { timing } from "../shared/modules/policy.js";
 
   /** Agrupa eventos simultâneos de foco, visibilidade e retorno à página. */
   function evaluateBackgroundPolling() {
-    frozen = false;
+    if (frozen) return;
     clearTimeout(debounce);
     debounce = setTimeout(() => applyBackgroundPollingState(), FOCUS_DEBOUNCE_MS);
+  }
+  /** Só o retorno efetivo do documento permite retomar as consultas. */
+  function resume() {
+    frozen = false;
+    evaluateBackgroundPolling();
   }
   /** Suspende os agendamentos sem apagar a sessão ou repetir escritas. */
   function suspend() {
@@ -108,9 +113,9 @@ import { timing } from "../shared/modules/policy.js";
   }
   document.addEventListener("freeze", suspend);
   window.addEventListener("pagehide", suspend);
-  for (const event of ["visibilitychange", "resume"])
-    document.addEventListener(event, evaluateBackgroundPolling);
-  for (const event of ["pageshow", "blur", "focus"])
-    window.addEventListener(event, evaluateBackgroundPolling);
+  document.addEventListener("resume", resume);
+  window.addEventListener("pageshow", resume);
+  document.addEventListener("visibilitychange", evaluateBackgroundPolling);
+  for (const event of ["blur", "focus"]) window.addEventListener(event, evaluateBackgroundPolling);
   window.RiftStreamContentPolling = { applyBackgroundPollingState };
 })();

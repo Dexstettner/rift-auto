@@ -33,15 +33,12 @@ export function awakeController(api, owner) {
       if (!start) return ended;
       saved = null;
     }
-    if (msg.action === "expire") {
-      await api.alarms.create(alarm, { when: saved.until });
-      return { ok: true };
-    }
+
     if (!(await api.permissions.contains(permission)) || !canApply(api)) {
       if (saved?.until) await release("Permissão ou API indisponível.");
       return unsupported;
     }
-    const tab = start ? await owner() : msg.tab;
+    const tab = start || msg.action === "expire" ? await owner() : msg.tab;
     const { masterEnabled, riftEnergy } = await api.storage.local.get({
       masterEnabled: false,
       riftEnergy: null
@@ -60,8 +57,8 @@ export function awakeController(api, owner) {
       return { ok: false, error: "Já existe uma proteção ativa. Encerre-a antes de iniciar outra." };
     const state = start ? { tab, until: Date.now() + msg.minutes * 60000 } : saved;
     if (state.until <= Date.now()) return release("Prazo encerrado.");
+    if (!applied || start || msg.action === "expire") await api.alarms.create(alarm, { when: state.until });
     if (!applied || start) {
-      await api.alarms.create(alarm, { when: state.until });
       await api.power.requestKeepAwake("system");
       applied = true;
       if (start) await session.set({ riftAwake: state });

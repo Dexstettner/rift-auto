@@ -946,3 +946,14 @@ test("prévia da alquimia escolhe a mesma primeira ação sem avançar o rodízi
   await w.automate();
   assert.equal(actions[0].slot, first.plan.slot);
 });
+test("confirmação antiga não libera uma reserva mais recente em outra aba", async () => {
+  const { send, intent, store } = worker();
+  const a = intent({ gold: 10 }),
+    b = intent({ gold: 20 });
+  assert.ok((await send(a)).ok);
+  assert.ok((await send({ action: "finish", id: a.id })).ok);
+  assert.ok((await send(b, 2)).ok);
+  assert.equal((await send({ action: "reconcile", id: a.id })).ok, false);
+  assert.equal(store.riftPendingWrite.id, b.id);
+  assert.equal(store.riftLedger.hours[0].gold, 30);
+});

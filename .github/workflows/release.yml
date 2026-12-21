@@ -30,6 +30,8 @@ jobs:
           npm run test:coverage
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps --only-shell chromium
+      - name: Simular execução prolongada e medir retenção no painel
+        run: npm run test:soak && npm run test:memory
       - name: Conferir painel e popup
         run: npm run test:visual
       - name: Auditar acessibilidade do painel e popup
@@ -39,7 +41,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: visual-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/visual/
+          path: |
+            dist/visual/
+            dist/soak.json
           retention-days: 7
           if-no-files-found: warn
       - name: Conferir versão e preparar ZIP

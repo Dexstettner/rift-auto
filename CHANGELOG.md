@@ -1,3 +1,13 @@
+# Rift Auto 5.2.0-beta.21
+
+Onda 3 · Retomada do farm, energia e memória
+
+- A aba que não conseguir ler a reserva cede o controle e tenta novamente com espera progressiva de até 30 segundos.
+- Confirmações simultâneas da mesma operação são agrupadas. Uma confirmação antiga não libera uma reserva nova.
+- Foco e visibilidade respeitam a suspensão. O alarme de energia antecipado confere novamente a aba principal e mantém o prazo original.
+- O histórico de disponibilidade trata alarmes duplicados e relógio atrasado.
+- A pipeline simula 48 horas em cada modo e mede a memória do painel ao longo de 280 navegações. Consulte docs/TESTING.md para reproduzir.
+
 # Rift Auto 5.2.0-beta.20
 
 Onda 3 · Atualização assinada e recuperação

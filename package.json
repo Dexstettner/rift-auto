@@ -1,11 +1,13 @@
 {
   "name": "riftstream-watcher",
   "private": true,
-  "version": "5.2.0-beta.20",
+  "version": "5.2.0-beta.21",
   "description": "Ferramentas auxiliares para a plataforma RiftStream",
   "scripts": {
     "test": "node scripts/build.cjs && node --test tests/*.test.cjs",
     "test:integration": "node scripts/build.cjs && node --test tests/contexts.test.cjs",
+    "test:soak": "node scripts/build.cjs && node --expose-gc scripts/soak.cjs",
+    "test:memory": "node scripts/build.cjs && node tests/memory.cjs",
     "test:upgrade": "node scripts/build.cjs && node scripts/upgrade.cjs",
     "test:browsers": "node scripts/build.cjs && node scripts/browser-matrix.cjs",
     "test:visual": "node scripts/build.cjs && node tests/visual.cjs",

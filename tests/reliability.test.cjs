@@ -70,7 +70,7 @@ test("Erros temporários recuam progressivamente e uma resposta válida reinicia
   assert.ok(!r.blocked("B"));
 });
 /** @returns {object} Fila de exclusão e duas páginas com relógio e rede locais. */
-function tabs() {
+function tabs(failRead = false) {
   let tail = Promise.resolve();
   const locks = {
     request(_name, opts, fn) {
@@ -115,7 +115,10 @@ function tabs() {
         return 1;
       },
       clearInterval() {},
-      setTimeout() {},
+      setTimeout(fn, ms) {
+        listeners.timer = { fn, ms };
+      },
+      Date: { now: () => local.now ?? Date.now() },
       clearTimeout() {},
       RiftRecovery: { list: () => [] },
       RiftControl: {
@@ -126,7 +129,16 @@ function tabs() {
         }
       },
       RiftStreamContentPolling: { applyBackgroundPollingState() {} },
-      RiftStreamStorage: { get: async () => local, set: async (data) => broadcast(data.riftHandoff) },
+      RiftStreamStorage: {
+        get: async () => {
+          if (failRead) {
+            failRead = false;
+            throw Error("storage");
+          }
+          return local;
+        },
+        set: async (data) => broadcast(data.riftHandoff)
+      },
       RiftStreamContentState: {
         state,
         queueStatus: () => ({}),
@@ -198,7 +210,7 @@ test("congelamento transfere a pendência e só uma leitura da época correta li
   second.state.lastCharacterSnapshot = { items: [] };
   await second.reconcile(1);
   assert.deepEqual(confirmations, []);
-  await second.reconcile(2);
+  await Promise.all([second.reconcile(2), second.reconcile(2)]);
   assert.deepEqual(confirmations, ["pendente"]);
   assert.equal(second.health().reconciling, false);
 });
@@ -226,4 +238,21 @@ test("alarme independente recupera só leitura vencida da principal e respeita a
   first.state.reconciling = { id: "pendente", until: Date.now() + 10000 };
   first.listeners.message({ channel: "rift-health", action: "watchdog" }, { id: "local" }, () => {});
   assert.deepEqual(first.polls, ["CHARACTER"]);
+});
+test("falha de storage cede a trava e só retoma após reler a reserva", async () => {
+  const { first, second, local } = tabs(true);
+  local.now = Date.now();
+  await flush();
+  assert.equal(first.health().role, "Observadora");
+  assert.equal(second.health().role, "Principal");
+  assert.equal(first.listeners.timer.ms, 1000);
+  assert.deepEqual(first.polls, []);
+  local.riftPendingWrite = { id: "nova", until: local.now + 60000 };
+  second.listeners.freeze();
+  local.now += 1000;
+  first.listeners.timer.fn();
+  await flush();
+  assert.equal(first.health().role, "Principal");
+  assert.equal(first.health().reconciling, true);
+  assert.deepEqual(first.polls, []);
 });

@@ -59,3 +59,13 @@ npm run test:browsers
 O primeiro ensaio recompila o código das tags com o empacotador atual e uma chave descartável na cópia de teste da beta.19. Simula a API de releases, a pasta instalada e IndexedDB. Confere os backups V1 e V2, eventos sem duplicação, rejeição de assinatura adulterada, restauração após bloqueio do manifesto e instalação completa. A 5.1.0 deve exigir instalação manual.
 
 A matriz verifica geometria em perfis temporários com APIs simuladas. Procura instalações comuns no Windows e aceita caminhos completos pelas variáveis RIFT_CHROME_PATH, RIFT_EDGE_PATH, RIFT_BRAVE_PATH, RIFT_VIVALDI_PATH, RIFT_OPERA_PATH e RIFT_CHROMIUM_PATH. Consulte dist/visual/matriz.json e os resultados por navegador. Falha se nenhum executável for encontrado ou se algum ensaio executado falhar. Confirme o carregamento real conforme [Compatibilidade](COMPATIBILITY.md).
+
+## Estabilidade e memória
+
+Com Node 24 e Chromium do Playwright instalado, execute `npm run test:soak` e `npm run test:memory`. A CI guarda os relatórios com as evidências visuais.
+
+- `dist/soak.json` registra 48 horas de relógio simulado para cada modo, horários de coleta a cada seis horas, memória do processo Node em bytes, chamadas simuladas, limites do histórico e temporizadores. O agendador compilado roda sem acesso ao jogo. O ensaio interrompe as consultas por um minuto a cada seis horas. Os tempos de execução e a memória do Node são dados de diagnóstico.
+- `dist/visual/memory.json` registra o painel local em Chromium com APIs simuladas a 110%. O teste navega pelas 14 seções 20 vezes e mede após coleta de lixo a cada cinco voltas. Entre a primeira e a última medição, aumentos acima de 20 listeners, 250 nós ou 4 MiB de heap falham no teste. São limites iniciais de regressão. Investigue também tendências crescentes abaixo desses limites.
+- Na beta.21, o ensaio inicial no Chromium 158 manteve 6.858 nós e 1.753 listeners nas quatro medições. O heap passou de 3.291.340 para 3.469.264 bytes. Nos três modos o agendador terminou sem temporizadores e o maior histórico medido foi de 40.896 bytes.
+
+O [ensaio real de 24 horas](TROUBLESHOOTING.md) continua necessário para medir o jogo, o processo da extensão, o sistema operacional e o descarte real de abas.

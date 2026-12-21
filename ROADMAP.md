@@ -909,13 +909,13 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.20** · 68 de 85 itens consolidados concluídos (80%). Faltam 4 objetivos e 13 critérios de aceite.
+**Progresso na beta.21** · 70 de 85 itens consolidados concluídos (82,4%). Faltam 3 objetivos e 12 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
 | 1 · Estabilidade e compatibilidade | 22/25 | 3/6 | 25/31 |
-| 2 · Perfis e resiliência | 24/24 | 0/7 | 24/31 |
-| 3 · Interface, desempenho e entrega | 18/19 | 1/4 | 19/23 |
+| 2 · Perfis e resiliência | 24/24 | 1/7 | 25/31 |
+| 3 · Interface, desempenho e entrega | 19/19 | 1/4 | 20/23 |
 
 Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
 
@@ -1104,7 +1104,7 @@ A validação em uso prolongado segue pendente durante a onda 3.
 
 - [ ] Migração preserva preferências efetivas, inclusive proteções de consumo.
 - [ ] Revisão e perfil anteriores podem ser recuperados.
-- [ ] Proteção financeira preservada entre abas.
+- [x] Proteção financeira preservada entre abas. Ensaios automatizados com reserva concorrente, débito e confirmação tardia.
 - [ ] Retomada após congelamento exige reconciliação segura.
 - [ ] O usuário controla o consumo de energia e pode desativar a proteção.
 - [ ] Teste de 24 horas com métricas registradas.
@@ -1190,11 +1190,17 @@ Consolida as antigas propostas 19, 20, 23 e 24. A contagem registra entregas té
 - [x] Automatizar a matriz visual local e documentar a validação manual.
 - [ ] Confirmar a instalação em navegadores reais e comparar os dados antes e depois.
 
+#### 5.2.0-beta.21 · Desempenho, energia e reconciliação
+
+- [x] Simular dois dias em cada modo com oito congelamentos, limites de retenção e encerramento das consultas.
+- [x] Medir heap, nós do DOM e listeners durante 280 navegações com Chromium em escala de 110%.
+- [x] Conferir falha de leitura local, transferência, confirmação duplicada e alarme antecipado.
+- [ ] Registrar o ensaio real de 24 horas e repetir o roteiro nos navegadores de destino antes da estável.
+
 **Próximas etapas de alta complexidade**
 
 | Versão prevista | Escopo |
 |---|---|
-| Beta.21 | Desempenho, memória, reconciliação, energia e testes prolongados |
 | Beta.22 | Candidata final, regressões e fechamento dos aceites das três ondas |
 
 Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reservar betas adicionais.
@@ -1218,7 +1224,7 @@ Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reser
 - [x] Incorporar testes de acessibilidade.
 - [x] Validar migrações de perfis na pipeline.
 - [x] Testar atualização entre versões e manifesto universal.
-- [ ] Medir performance e uso prolongado de memória.
+- [x] Medir performance e uso prolongado de memória.
 - [x] Assinar releases e documentar gestão de chaves.
 - [x] Documentar arquitetura, compatibilidade e instalação.
 - [x] Criar guia de diagnóstico de farm prolongado.

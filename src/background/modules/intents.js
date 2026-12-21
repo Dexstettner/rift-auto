@@ -56,6 +56,8 @@ export async function transactIntent({ area, msg, tab, now, options, book, row, 
   }
   if (!["cancel", "finish", "reconcile"].includes(action)) return { ok: false };
   if (!pending || pending.id !== id) {
+    // Uma confirmação antiga não pode liberar o ciclo se já existe outra reserva.
+    if (action === "reconcile" && pending) return { ok: false };
     // Um cancelamento pode chegar antes da autorização atrasada.
     if (action === "cancel" && !closed.includes(id))
       await area.set({ riftClosedWrites: [...closed.slice(-127), id] });

@@ -18,6 +18,9 @@ import { timing } from "../shared/modules/policy.js";
     watch,
     recoveryTimer,
     preference,
+    readFailures = 0,
+    retryAt = 0,
+    confirming = null,
     failed = false;
   s.observer = true;
   const eligible = () =>
@@ -48,12 +51,23 @@ import { timing } from "../shared/modules/policy.js";
     const intent = s.reconciling;
     if (
       !intent ||
+      confirming === intent ||
       !s.lastCharacterSnapshot ||
       s.observer ||
       Date.now() < intent.until ||
       s.characterEpoch !== epoch
     )
       return;
+    confirming = intent;
+    try {
+      await confirm(intent, epoch);
+    } finally {
+      if (confirming === intent) confirming = null;
+    }
+  }
+  /** @param {object} intent Reserva observada. @param {number} epoch Sessão da leitura.
+   * Une confirmações simultâneas e descarta respostas de uma executora anterior. */
+  async function confirm(intent, epoch) {
     const ack = await window.RiftControl.ledger({ action: "reconcile", id: intent.id });
     if (s.observer || s.reconciling !== intent || s.characterEpoch !== epoch) return;
     if (!ack?.ok) {
@@ -129,12 +143,25 @@ import { timing } from "../shared/modules/policy.js";
       return;
     }
     if (waiting || failed) return;
+    if (retryAt > Date.now()) {
+      hold = setTimeout(sync, Math.min(timing.maxWait, retryAt - Date.now()));
+      return;
+    }
     const controller = new AbortController();
     waiting = controller;
     locks
       .request("rift-auto-executor", { signal: controller.signal }, async () => {
         if (controller.signal.aborted || !eligible() || preferred()) return;
-        const { riftPendingWrite } = await storage.get({ riftPendingWrite: null });
+        let riftPendingWrite;
+        try {
+          ({ riftPendingWrite } = await storage.get({ riftPendingWrite: null }));
+          readFailures = retryAt = 0;
+        } catch {
+          // Cede a trava e repete somente a leitura local. Nunca assume sem conhecer a reserva.
+          readFailures = Math.min(6, readFailures + 1);
+          retryAt = Date.now() + Math.min(timing.maxWait, 1000 * 2 ** (readFailures - 1));
+          return;
+        }
         if (controller.signal.aborted || !eligible() || preferred()) return;
         const held = new Promise((resolve) => {
           release = resolve;
