@@ -1,5 +1,5 @@
-import { feedback } from "../modules/feedback.js";
 /** @fileoverview Diagnóstico local da aba selecionada e exportação de suporte. */
+import { feedback } from "../modules/feedback.js";
 (() => {
   const el = (name) => document.getElementById("support" + name);
   let selection,
@@ -52,7 +52,7 @@ import { feedback } from "../modules/feedback.js";
     );
     const { queued, type, correlation, polls, pauses } = data.queue;
     return {
-      version: (globalThis.browser || chrome).runtime.getManifest().version,
+      version: window.RiftUpdates.installed((globalThis.browser || chrome).runtime.getManifest()),
       browser: match ? match[1] + " " + match[2] : "Desconhecido",
       createdAt: new Date().toISOString(),
       role: data.role,

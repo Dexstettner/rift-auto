@@ -1,7 +1,4 @@
-/**
- * @fileoverview Evolução automática round-robin dos atributos do personagem (`str`, `vit`, `def`, `agi`, `luk`).
- * @module RiftStreamStats
- */
+/** @fileoverview Evolução automática round-robin dos atributos do personagem (`str`, `vit`, `def`, `agi`, `luk`). */
 (() => {
   const { STAT_ORDER, UPGRADE_AMOUNT } = window.RiftStreamConstants;
 

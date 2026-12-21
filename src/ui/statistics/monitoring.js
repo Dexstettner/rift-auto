@@ -181,7 +181,7 @@
       [keys.map(cell).join(";"), ...rows.map((r) => keys.map((k) => cell(r[k])).join(";"))].join("\r\n")
     );
   }
-  /** @param {string} ext Formato do relatório. @param {string} report Nome da exportação. @param {object[]} data Registros exibidos. */
+  /** @param {string} ext Formato do relatório. @param {string} report Nome da exportação. @param {object[]|object} data Registros da tabela ou diagnóstico de suporte em JSON. */
   function save(ext, report, data) {
     const a = document.createElement("a"),
       json = ext === "json";

@@ -1,7 +1,7 @@
+/** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
 import { feedback, busyState } from "../modules/feedback.js";
 import { studio } from "./modules/profile-studio.js";
 import { previous, retained, available } from "../../shared/modules/profile-journal.js";
-/** @fileoverview Perfis por classe, portabilidade, restauração e avisos locais. */
 (() => {
   const P = window.RiftProfiles,
     store = window.RiftStreamStorage,
@@ -56,7 +56,12 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
       throw Error("Os perfis mudaram durante a migração. Reabra as configurações.");
     return fresh;
   }
+  let noticeTimer;
   const text = (msg, state = "success") => {
+    window.clearTimeout?.(noticeTimer);
+    el("profileNotice").hidden = !msg;
+    el("dismissProfile").onclick = () => text("");
+    if (msg && state === "success") noticeTimer = window.setTimeout?.(() => text(""), 6000);
     feedback(el("modelStatus"), state, msg);
   };
   let renderedItems,

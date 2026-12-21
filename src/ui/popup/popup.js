@@ -1,6 +1,6 @@
+/** @fileoverview Resumo local da sessão, interruptor geral e acesso às configurações. */
 import { sessionStart } from "../../shared/modules/session-clock.js";
 import { actions, flags as switches } from "../../shared/modules/policy.js";
-/** @fileoverview Resumo local da sessão, interruptor geral e acesso às configurações. */
 (async () => {
   const api = globalThis.browser || chrome;
   const el = (id) => document.getElementById(id);
@@ -8,7 +8,7 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
     error = el("error");
   const current = globalThis.RiftUpdates.installed(api.runtime.getManifest());
   const flags = Object.fromEntries(switches.map((k) => [k, actions[k]]));
-  const keys = [...Object.keys(flags), "advanced", "masterEnabled", "riftUpdates"];
+  const keys = [...Object.keys(flags), "advanced", "riftAutoDuels", "masterEnabled", "riftUpdates"];
   let state = {},
     started = 0;
   el("popupVersion").textContent = "v" + current;
@@ -23,42 +23,6 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
             .map((v) => String(v).padStart(2, "0"))
             .join(":");
   }
-  let dueling = false,
-    checking = false;
-  /** Consulta somente as abas do jogo enquanto o popup está aberto. Não envia requisições à arena. */
-  async function checkDuels() {
-    if (!api.tabs || !state.masterEnabled || checking) return;
-    checking = true;
-    try {
-      const tabs = await api.tabs.query({ url: "https://riftstream.com.br/*" });
-      const results = await Promise.all(
-        tabs
-          .filter((t) => !t.discarded)
-          .map(async (t) => {
-            let timer;
-            try {
-              const result = await Promise.race([
-                api.tabs.sendMessage(t.id, { channel: "duels", action: "active" }),
-                new Promise((resolve) => {
-                  timer = setTimeout(() => resolve(null), 1200);
-                })
-              ]);
-              return result?.active === true;
-            } catch {
-              return false;
-            } finally {
-              clearTimeout(timer);
-            }
-          })
-      );
-      dueling = results.some(Boolean);
-    } catch {
-      dueling = false;
-    } finally {
-      checking = false;
-      render();
-    }
-  }
   /** Conta uma vez cada automação, mesmo com várias abas do jogo. */
   function render() {
     master.checked = state.masterEnabled === true;
@@ -69,9 +33,9 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
     if (state.advanced?.recycle) enabled.push("Reciclagem");
     if (state.advanced?.autoCraft) enabled.push("Criação automática");
     if (state.advanced?.autoAlchemyLevel) enabled.push("Nível de alquimia");
-    if (!master.checked) dueling = false;
+
     if (master.checked) enabled.push("Missões");
-    if (dueling) enabled.push("Duelos");
+    if (state.riftAutoDuels === true) enabled.push("Duelos");
     el("automationCount").textContent = String(enabled.length);
     el("automationCount").title = enabled.join(", ") || "Nenhuma automação habilitada";
     const notice = el("updateNotice"),
@@ -123,11 +87,7 @@ import { actions, flags as switches } from "../../shared/modules/policy.js";
     started = session;
     render();
     master.disabled = false;
-    void checkDuels();
-    setInterval(() => {
-      tick();
-      void checkDuels();
-    }, 1000);
+    setInterval(tick, 1000);
   } catch {
     error.textContent = "Não foi possível ler as opções.";
   }

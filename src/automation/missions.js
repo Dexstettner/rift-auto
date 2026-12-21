@@ -1,7 +1,4 @@
-/**
- * @fileoverview Resgate sequencial de missões e pausa temporária até a renovação diária.
- * @module RiftStreamMissions
- */
+/** @fileoverview Resgate sequencial de missões e pausa temporária até a renovação diária. */
 (() => {
   /**
    * Normaliza respostas de GET /missions e POST /claim, exigindo ambas as listas.

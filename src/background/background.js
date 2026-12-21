@@ -1,6 +1,6 @@
+/** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
 import { awakeController } from "./modules/awake.js";
 import { currentOwner, farmHealth } from "./modules/farm-health.js";
-/** @fileoverview Gravação assíncrona e expiração do histórico no contexto da extensão. */
 import { temporaryPatch, sessionValid, recoverTemporary } from "./modules/temporary-profile.js";
 import { prepareProfiles } from "./modules/profile-write.js";
 import { transactIntent } from "./modules/intents.js";

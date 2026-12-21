@@ -1,5 +1,5 @@
-import { logText } from "../shared/modules/log-text.js";
 /** @fileoverview Estado da aba e composição dos módulos de automação. */
+import { logText } from "../shared/modules/log-text.js";
 (() => {
   const state = {
     masterEnabled: false,

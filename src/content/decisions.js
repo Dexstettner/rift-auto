@@ -1,7 +1,7 @@
+/** @fileoverview Decisões locais por classe. O simulador só consulta a fotografia já recebida. */
 import { project } from "./modules/projection.js";
 import { losses, profileScope } from "../shared/modules/forge-session.js";
 import { order, block, gate } from "../shared/modules/policy.js";
-/** @fileoverview Decisões locais por classe. O simulador só consulta a fotografia já recebida. */
 (() => {
   const H = window.RiftStreamHelpersCore,
     C = window.RiftStreamConstants;

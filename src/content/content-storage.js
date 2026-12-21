@@ -1,7 +1,4 @@
-/**
- * @fileoverview Carga inicial e sincronização reativa das configurações via WebExtension storage (`browser.storage.local` / `chrome.storage.local`).
- * @module RiftStreamContentStorage
- */
+/** @fileoverview Carga inicial e sincronização reativa das configurações via WebExtension storage (`browser.storage.local` / `chrome.storage.local`). */
 (() => {
   const { DEFAULT_SETTINGS } = window.RiftStreamConstants;
   const { normalizeSettings } = window.RiftStreamHelpersCore;
@@ -26,6 +23,7 @@
   function applyStorageChanges(changes) {
     if (!changes || typeof changes !== "object") return;
 
+    if (changes.riftAutoDuels) window.RiftDuels?.changed?.(changes);
     if (changes.riftEnergy) {
       state.energy = changes.riftEnergy.newValue;
       window.RiftExecutor?.configureWatch?.();

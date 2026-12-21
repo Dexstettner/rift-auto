@@ -1,5 +1,5 @@
-import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Orçamento, seleção de gemas e previsão da forja. */
+import { timing } from "../shared/modules/policy.js";
 (() => {
   /** @param {object} state Estado local. @returns {number} Ouro disponível depois da reserva. */
   function available(state) {

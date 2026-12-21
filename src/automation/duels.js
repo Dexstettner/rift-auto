@@ -1,9 +1,13 @@
+/** @fileoverview Duelos na aba principal com preferência persistente e uma luta por recarga. */
 import { timing } from "../shared/modules/policy.js";
-/** @fileoverview Sessão de duelos da aba. Uma luta por recarga, sem compra de adversários. */
 (() => {
   const { state, botCtx: ctx } = window.RiftStreamContentState;
   const api = globalThis.browser || chrome;
-  let session = null,
+  const store = window.RiftStreamStorage;
+  let generation = 0,
+    starting = false,
+    enabled,
+    session = null,
     snapshot = null,
     timer,
     busy = false,
@@ -91,12 +95,24 @@ import { timing } from "../shared/modules/policy.js";
   }
   /** @param {string} message Motivo da interrupção. @param {boolean} [pause] Preserva o aviso até o reinício manual. */
   function stop(message, pause = false) {
+    generation++;
     paused = pause;
     clearTimeout(timer);
     permit = null;
     session?.release();
     session = null;
     status = message;
+  }
+  /** Desarma a preferência quando uma nova luta exige decisão do usuário. @param {string} message Motivo da pausa. */
+  function halt(message) {
+    const auto = session?.automatic;
+    stop(message, true);
+    if (auto) {
+      enabled = false;
+      void store.set({ riftAutoDuels: false }).catch(() => {
+        status = "Falha ao salvar a pausa. Confira os duelos.";
+      });
+    }
   }
   /** Desvincula os dados do personagem anterior ao alternar conta, aba ou sessão. */
   function reset() {
@@ -186,15 +202,23 @@ import { timing } from "../shared/modules/policy.js";
     if (session !== run) return;
     if (busy) return schedule(run, 5, "Aguardando consulta em andamento.");
     busy = true;
+    let reading = true;
     try {
       const { state: s, opponents } = await read(run.epoch);
       if (session !== run) return;
-      if (window.RiftDecisions?.reached(state, "goalHonor", s.honor)) return stop("Meta de honra atingida.");
+      reading = false;
+      if (window.RiftDecisions?.reached(state, "goalHonor", s.honor)) return halt("Meta de honra atingida.");
       const target = s.energyCost + run.reserve;
       const seconds = wait(s, target);
       if (s.energy < target) return schedule(run, seconds, "Aguardando energia.");
       const opp = choose(opponents, run.order, run.classes, run.excluded);
+      if (!opp && run.automatic)
+        return schedule(run, 60, "Sem adversário elegível. Aguardando nova consulta.");
       if (!opp) return stop("Sem adversário válido. Nenhum cristal foi gasto.");
+      if (run.automatic) {
+        await store.set({ riftDuelPending: true });
+        if (session !== run || !ctx.isEpochCurrent(run.epoch)) return;
+      }
       permit = { payload: { opponentId: opp.userId }, until: Date.now() + timing.permit };
       status = "Duelo em andamento.";
       const r = await ctx.postAndWait(
@@ -208,7 +232,7 @@ import { timing } from "../shared/modules/policy.js";
       if (session !== run) return;
       const after = r.body?.state;
       if (!r.ok || !r.body?.id || !valid(after) || after.energy >= s.energy)
-        throw Error("Resultado incerto. Confira o histórico antes de iniciar outra sessão.");
+        throw Error("Resultado incerto. Confira o histórico antes de reativar os duelos.");
       snapshot = { ...snapshot, state: after, at: Date.now(), opponents: [] };
       if (r.body.drop) ctx.invalidateSnapshot(true);
       const won = record(r.body, s, opp);
@@ -216,30 +240,41 @@ import { timing } from "../shared/modules/policy.js";
       await read(run.epoch);
       if (session !== run) return;
       if (window.RiftDecisions?.reached(state, "goalHonor", snapshot.state.honor))
-        return stop("Meta de honra atingida.");
+        return halt("Meta de honra atingida.");
       const confirmed = ledger.get(r.body.id);
       if (confirmed && !confirmed.cls) confirmed.cls = opp.cls;
       const result = confirmed?.won ?? won;
       if (result == null && run.lossLimit)
-        return stop("Resultado não confirmado. Confira o histórico antes de retomar.");
+        return halt("Resultado não confirmado. Confira o histórico antes de retomar.");
       run.streak = result === false ? run.streak + 1 : 0;
       if (run.lossLimit && run.streak >= run.lossLimit)
-        return stop(
+        return halt(
           (run.streak === 1
             ? "Pausa após uma derrota."
-            : "Pausa após " + run.streak + " derrotas consecutivas.") + " Inicie outra sessão para retomar.",
-          true
+            : "Pausa após " + run.streak + " derrotas consecutivas.") +
+            " Confira o histórico e reative os duelos."
         );
       const recharge = wait(after, Math.min(after.energyMax, after.energy + after.energyCost));
+      if (run.automatic) {
+        await store.set({
+          riftDuelPending: false,
+          riftDuelStreak: run.streak,
+          riftDuelNext: Date.now() + (recharge + 1) * 1000
+        });
+      }
       schedule(run, recharge, "Duelo concluído. Aguardando a reposição do custo.");
     } catch (e) {
-      if (session === run) stop(e.message);
+      if (session === run) {
+        if (reading && run.automatic) schedule(run, 30, "Consulta indisponível. Nova leitura em 30 s.");
+        else halt(e.message);
+      }
     } finally {
       busy = false;
     }
   }
-  /** @param {object} msg Configuração da sessão. @returns {Promise<object>} Estado inicial da aba. */
-  async function handle(msg) {
+  /** @param {object} msg Configuração da sessão. @param {object|null} [resume] Estado persistido pela executora. @returns {Promise<object>} Estado inicial da aba. */
+  async function handle(msg, resume = null) {
+    const token = generation;
     if (msg.action === "active") return { active: !!session };
     if (msg.action === "status") return view();
     if (msg.action === "stop") {
@@ -258,6 +293,7 @@ import { timing } from "../shared/modules/policy.js";
         if (!session && !paused) status = "Arena atualizada.";
       } finally {
         busy = false;
+        if (enabled) void sync();
       }
       return view();
     }
@@ -270,7 +306,7 @@ import { timing } from "../shared/modules/policy.js";
       excluded.some((n) => typeof n !== "string" || !n.trim()) ||
       msg.action !== "start" ||
       session ||
-      !snapshot ||
+      (!snapshot && !resume) ||
       !["level", "loseLoss", "adaptive"].includes(msg.order) ||
       !Array.isArray(msg.classes) ||
       msg.classes.some((cls) => !["warrior", "archer", "cleric"].includes(cls)) ||
@@ -278,12 +314,12 @@ import { timing } from "../shared/modules/policy.js";
       msg.reserve < 0
     )
       throw Error("Atualize a arena e confira as opções.");
-    wait(snapshot.state, snapshot.state.energyCost + msg.reserve);
+    if (!resume) wait(snapshot.state, snapshot.state.energyCost + msg.reserve);
     if (!globalThis.navigator?.locks) throw Error("Bloqueio entre abas indisponível.");
     return new Promise((resolve, reject) => {
       globalThis.navigator.locks
         .request("rift-auto-duels", { ifAvailable: true }, async (lock) => {
-          if (!lock || !ctx.isEpochCurrent(epoch) || session || busy)
+          if (token !== generation || !lock || !ctx.isEpochCurrent(epoch) || session || busy)
             throw Error("Já existe uma sessão ou a aba mudou.");
           let release;
           const done = new Promise((end) => {
@@ -296,19 +332,88 @@ import { timing } from "../shared/modules/policy.js";
             order: msg.order,
             excluded: [...excluded],
             lossLimit,
-            streak: 0,
+            automatic: !!resume,
+            streak: resume?.riftDuelStreak || 0,
             reserve: msg.reserve
           };
           paused = false;
           status = "Consultando energia.";
-          void cycle(session);
+          const remaining = (resume?.riftDuelNext || 0) - Date.now();
+          if (remaining > 0)
+            schedule(session, Math.ceil(remaining / 1000), "Aguardando a reposição do custo.");
+          else void cycle(session);
           resolve(view());
           await done;
         })
         .catch(reject);
     });
   }
-  window.RiftDuels = { view, authorized, reset, wait, choose, history };
+  /** Retoma somente na executora válida. Uma luta pendente sobrevive à perda da aba. */
+  async function sync() {
+    if (
+      !store?.get ||
+      enabled === false ||
+      starting ||
+      session ||
+      busy ||
+      state.observer ||
+      state.switching ||
+      state.reconciling ||
+      state.profilePending ||
+      !ctx.isEpochCurrent(state.characterEpoch)
+    )
+      return;
+    const token = generation;
+    starting = true;
+    try {
+      const data = await store.get({
+        riftAutoDuels: false,
+        duelClasses: [],
+        duelStrategy: {},
+        riftDuelPending: false,
+        riftDuelNext: 0,
+        riftDuelStreak: 0
+      });
+      if (token !== generation) return;
+      enabled = data.riftAutoDuels === true;
+      if (!enabled) return;
+      if (data.riftDuelPending) {
+        stop("Luta pendente. Confira o histórico antes de reativar os duelos.", true);
+        enabled = false;
+        await store.set({ riftAutoDuels: false });
+        return;
+      }
+      const { Order = "level", Reserve = 0, LossLimit = 0, Excluded = "" } = data.duelStrategy;
+      await handle(
+        {
+          action: "start",
+          classes: data.duelClasses,
+          order: Order,
+          reserve: Reserve,
+          lossLimit: LossLimit,
+          excluded: Excluded.split(",")
+            .map((n) => n.trim())
+            .filter(Boolean)
+        },
+        data
+      );
+    } catch (error) {
+      if (generation === token && !session) status = error.message;
+    } finally {
+      starting = false;
+    }
+  }
+  /** @param {object} changes Preferências recebidas pelo listener único da aba. */
+  function changed(changes) {
+    const change = changes.riftAutoDuels;
+    if (!change || change.oldValue === change.newValue) return;
+    enabled = change.newValue === true;
+    generation++;
+    if (!enabled) {
+      if (!paused) stop("Duelos automáticos desligados.");
+    } else void sync();
+  }
+  window.RiftDuels = { changed, sync, view, authorized, reset, wait, choose, history };
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== api.runtime.id || msg?.channel !== "duels") return;
     handle(msg).then(reply, (e) => reply({ error: e.message }));

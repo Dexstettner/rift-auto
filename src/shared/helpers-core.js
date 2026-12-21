@@ -1,7 +1,4 @@
-/**
- * @fileoverview Funções utilitárias base: raridade, formatação, snapshots de personagem e foco de aba.
- * @module RiftStreamHelpersCore
- */
+/** @fileoverview Funções utilitárias base: raridade, formatação, snapshots de personagem e foco de aba. */
 (() => {
   const {
     GEM_ORDER,

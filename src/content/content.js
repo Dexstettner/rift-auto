@@ -1,8 +1,5 @@
+/** @fileoverview Ponto de entrada do Content Script: orquestra os eventos recebidos da página. */
 import { order } from "../shared/modules/policy.js";
-/**
- * @fileoverview Ponto de entrada do Content Script: orquestra os eventos recebidos da página.
- * @module RiftStreamContentMain
- */
 (() => {
   const {
     state,

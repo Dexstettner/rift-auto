@@ -1,6 +1,6 @@
+/** @fileoverview Visão por aba e relatórios do perfil do navegador. Nunca solicita ações do jogo. */
 import { feedback, busyState } from "../modules/feedback.js";
 import { sessionStart } from "../../shared/modules/session-clock.js";
-/** @fileoverview Visão por aba e relatórios do perfil do navegador. Nunca solicita ações do jogo. */
 (() => {
   const api = globalThis.browser || chrome,
     H = window.RiftHistory,

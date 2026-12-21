@@ -1,7 +1,4 @@
-/**
- * @fileoverview Utilitários de detecção, pool, reserva e regras de elegibilidade de Pergaminhos de Sorte.
- * @module RiftStreamHelpersScrolls
- */
+/** @fileoverview Utilitários de detecção, pool, reserva e regras de elegibilidade de Pergaminhos de Sorte. */
 (() => {
   const { LUCK_SCROLL_CONFIGS, MIN_ELIGIBLE_ITEM_SCROLL_RARITY } = window.RiftStreamConstants;
   const { supportsRarityForSlot, normalizeFusionRarity, normalizeScrollRarity } =

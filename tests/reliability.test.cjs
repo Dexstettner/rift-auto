@@ -194,7 +194,8 @@ test("Vigilância após 90 segundos dispara somente a leitura de personagem", as
   assert.ok(first.health().stalled);
   first.listeners.tick();
   assert.deepEqual(first.polls, ["MISSIONS", "CHARACTER"]);
-  assert.ok(first.health().lastRecovery);
+  assert.ok(first.state.recoveryRequestedAt);
+  assert.equal(first.health().lastRecovery, 0);
 });
 test("congelamento transfere a pendência e só uma leitura da época correta libera a nova principal", async () => {
   const { first, second, local, confirmations } = tabs();

@@ -34,6 +34,10 @@ export function createReconciliation({
     clearTimeout(sync.recoveryTimer);
     sync.recoveryTimer = null;
     state.lastUpdate = Date.now();
+    if (state.recoveryRequestedAt) {
+      state.lastRecovery = state.lastUpdate;
+      state.recoveryRequestedAt = 0;
+    }
     state.lastResponse = state.lastUpdate;
     window.RiftDiagnostics?.scan(snapshot);
     const id = identity(snapshot);

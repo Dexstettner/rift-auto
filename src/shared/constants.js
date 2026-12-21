@@ -1,8 +1,5 @@
+/** @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos. */
 import { timing } from "./modules/policy.js";
-/**
- * @fileoverview Constantes globais, tabelas de raridade/gemas/pergaminhos.
- * @module RiftStreamConstants
- */
 (() => {
   /** @param {string[]} keys Opções disponíveis. @returns {Readonly<Record<string, boolean>>} Mapa inicial. */
   function createDisabledMap(keys) {

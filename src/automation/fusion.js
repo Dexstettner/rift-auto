@@ -1,9 +1,6 @@
+/** @fileoverview Agrupamento de equipamentos elegíveis e montagem de lotes para fusão automática. */
 import { losses } from "../shared/modules/forge-session.js";
 import { timing } from "../shared/modules/policy.js";
-/**
- * @fileoverview Agrupamento de equipamentos elegíveis e montagem de lotes para fusão automática.
- * @module RiftStreamFusion
- */
 (() => {
   const retryAfter = new Map();
   /**

@@ -1,5 +1,5 @@
-import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Seletor único. Uma troca de seção apenas consulta dados. */
+import { feedback, busyState } from "../modules/feedback.js";
 (() => {
   const api = globalThis.browser || chrome;
   const picker = document.getElementById("gameTab"),

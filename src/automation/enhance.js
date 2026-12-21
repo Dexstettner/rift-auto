@@ -1,7 +1,4 @@
-/**
- * @fileoverview Aprimoramento automático (enhance) de equipamentos equipados usando itens doadores.
- * @module RiftStreamEnhance
- */
+/** @fileoverview Aprimoramento automático (enhance) de equipamentos equipados usando itens doadores. */
 (() => {
   const { EQUIPMENT_SLOTS, MAX_CONSUMED_PER_BATCH } = window.RiftStreamConstants;
   const { supportsRarityForSlot } = window.RiftStreamHelpersCore;

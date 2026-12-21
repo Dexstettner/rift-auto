@@ -1,5 +1,5 @@
-import { expandDetails } from "./modules/shortcuts.js";
 /** @fileoverview Busca local nos títulos e nomes estáticos das configurações. */
+import { expandDetails } from "./modules/shortcuts.js";
 (() => {
   const box = document.getElementById("settingFinder"),
     input = document.getElementById("settingQuery"),

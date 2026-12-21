@@ -15,6 +15,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
     state.profilePending = false;
     state.snapshotRevision = undefined;
     state.lastUpdate = 0;
+    state.recoveryRequestedAt = 0;
     cancel(reason);
     window.RiftWorkshop?.reset();
     window.RiftPlan?.invalidate?.();
@@ -84,6 +85,7 @@ window.createCharacterSession = function createCharacterSession({ state, polls, 
   function finishCharacterSwitch(epoch) {
     if (state.sessionExpired || !state.switching || epoch !== state.characterEpoch) return;
     state.switching = false;
+    void window.RiftDuels?.sync?.();
     window.RiftStreamContentPolling?.applyBackgroundPollingState();
     switchTimer = setTimeout(() => {
       switchTimer = null;

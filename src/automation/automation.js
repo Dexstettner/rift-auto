@@ -1,6 +1,6 @@
+/** @fileoverview Execução compartilhada das automações de uma aba. */
 import { commands } from "../shared/modules/operations.js";
 import { timing } from "../shared/modules/policy.js";
-/** @fileoverview Execução compartilhada das automações de uma aba. */
 (() => {
   /**
    * Impede ciclos simultâneos da mesma família e libera a trava inclusive em exceções.

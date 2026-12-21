@@ -1,5 +1,5 @@
-import { setupLayout } from "./modules/layout.js";
 /** @fileoverview Navegação persistente, versão e confirmação da atualização. */
+import { setupLayout } from "./modules/layout.js";
 (() => {
   const api = globalThis.browser || chrome;
   const U = globalThis.RiftUpdates,
@@ -76,6 +76,15 @@ import { setupLayout } from "./modules/layout.js";
     badge.textContent = enabled ? "Bot ligado" : "Bot desligado";
     badge.classList.toggle("on", !!enabled);
   }
+  let noticeTimer,
+    noticeChanged = false;
+  /** Concede tempo de leitura apenas enquanto a página estiver visível. */
+  function scheduleDismiss() {
+    window.clearTimeout?.(noticeTimer);
+    if (!document.hidden && !el("upgradeNotice").hidden)
+      noticeTimer = window.setTimeout?.(() => el("dismissUpgrade").onclick(), 12000);
+  }
+  document.addEventListener?.("visibilitychange", scheduleDismiss);
   /** @param {object} data Registro criado pelo worker após uma atualização. */
   function showNotice(data) {
     const banner = el("upgradeNotice");
@@ -85,13 +94,22 @@ import { setupLayout } from "./modules/layout.js";
       U.parse(data.from) &&
       U.compare(current, data.from) > 0
     );
-    if (banner.hidden) return;
+    if (banner.hidden) {
+      scheduleDismiss();
+      return;
+    }
     el("upgradeVersions").textContent = "v" + data.from + " → v" + current;
     el("upgradeNotes").href = U.links(current).notes;
     el("dismissUpgrade").onclick = async () => {
-      await api.storage.local.set({ riftVersion: { ...data, notice: false } });
       banner.hidden = true;
+      scheduleDismiss();
+      try {
+        await api.storage.local.set({ riftVersion: { ...data, notice: false } });
+      } catch {
+        window.RiftStreamStorage?.report?.(Error("Falha ao fechar o aviso de atualização."));
+      }
     };
+    scheduleDismiss();
   }
   setupLayout(document, window);
   restore();
@@ -102,11 +120,14 @@ import { setupLayout } from "./modules/layout.js";
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.masterEnabled) showStatus(changes.masterEnabled.newValue);
-    if (changes.riftVersion) showNotice(changes.riftVersion.newValue);
+    if (changes.riftVersion) {
+      noticeChanged = true;
+      showNotice(changes.riftVersion.newValue);
+    }
   });
   api.storage.local.get(["masterEnabled", "riftVersion"]).then((data) => {
     if (!revision) showStatus(data.masterEnabled);
     power.disabled = false;
-    showNotice(data.riftVersion);
+    if (!noticeChanged) showNotice(data.riftVersion);
   });
 })();

@@ -1,12 +1,16 @@
-import { feedback, busyState } from "../../modules/feedback.js";
 /** @fileoverview Política de energia e observações do monitor do navegador. */
+import { feedback, busyState } from "../../modules/feedback.js";
 import { awakePanel } from "./awake-panel.js";
+import { tone, legend } from "./status.js";
 import { energy } from "../../../shared/modules/energy.js";
 /** @param {object} api API do navegador. Não acorda abas ocultas do painel. */
 export function energyPanel(api) {
   const el = (id) => document.getElementById(id);
   const root = el("energia");
   if (!root) return;
+  legend(el("energyMetrics"));
+  legend(el("farmSummary"));
+  legend(el("healthTabs"));
   const store = window.RiftStreamStorage;
   const powerState = awakePanel(api, el);
   const time = (at) => (at ? new Date(at).toLocaleTimeString("pt-BR") : "—");
@@ -31,6 +35,7 @@ export function energyPanel(api) {
           : stale
             ? "Verificação atrasada"
             : h.status;
+      tone(el("farmSummary"), status);
       el("farmSummary").textContent = [
         config.label,
         status,
@@ -58,7 +63,7 @@ export function energyPanel(api) {
         ["Última resposta", time(h?.lastResponse)],
         ["Último ciclo", time(h?.lastCycle)],
         ["Última ação bem-sucedida", time(h?.lastSuccess)],
-        ["Última recuperação", time(h?.lastRecovery)],
+        ["Última recuperação", h?.lastRecovery ? time(h.lastRecovery) : "Nenhuma registrada"],
         ["Atraso do temporizador", h?.delay == null ? "—" : (h.delay / 1000).toLocaleString("pt-BR") + " s"],
         ["Operação pendente na leitura", !h ? "—" : h.pending ? "Sim" : "Não"],
         [
@@ -79,6 +84,7 @@ export function energyPanel(api) {
             v = document.createElement("strong");
           title.textContent = name;
           v.textContent = value;
+          if (name === "Estado") tone(v, status);
           box.append(title, v);
           return box;
         })
@@ -87,6 +93,7 @@ export function energyPanel(api) {
       el("energyHistory").replaceChildren(
         ...events.map((e) => {
           const row = document.createElement("li");
+          tone(row, e.status);
           row.textContent = time(e.at) + " · " + e.status + (e.tab == null ? "" : " · Aba " + e.tab);
           return row;
         })
@@ -105,6 +112,7 @@ export function energyPanel(api) {
         "error",
         "Falha ao consultar os dados de execução. A última leitura pode estar desatualizada. Reabra o painel."
       );
+      tone(el("farmSummary"), "Sem resposta da extensão");
       el("farmSummary").textContent = "Dados de execução indisponíveis. Reabra o painel de energia.";
     }
   }

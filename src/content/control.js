@@ -1,6 +1,6 @@
+/** @fileoverview Limites de tentativas, observação de saldo e diagnóstico local sem dados de autenticação. */
 import { losses } from "../shared/modules/forge-session.js";
 import { timing, block } from "../shared/modules/policy.js";
-/** @fileoverview Limites de tentativas, observação de saldo e diagnóstico local sem dados de autenticação. */
 (() => {
   const api = globalThis.browser || globalThis.chrome;
   const H = window.RiftStreamHelpersCore,

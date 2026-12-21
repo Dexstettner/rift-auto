@@ -1,4 +1,5 @@
 /** @fileoverview Estado das abas por mensagem local, sem acordar páginas descartadas. */
+import { tone } from "./modules/status.js";
 import { energyPanel } from "./modules/energy-panel.js";
 import { describeCapabilities } from "../../shared/modules/capabilities.js";
 (() => {
@@ -35,6 +36,7 @@ import { describeCapabilities } from "../../shared/modules/capabilities.js";
     const box = document.createElement("article");
     const title = document.createElement("strong");
     const role = h?.role || (tab.discarded || tab.frozen ? "Suspensa" : "Sem resposta · recarregue o jogo");
+    tone(title, !h && !tab.discarded && !tab.frozen ? "Sem resposta da extensão" : role);
     title.textContent = "Aba " + tab.id + " · " + role;
     box.append(title);
     if (!h?.queue) return box;
@@ -58,7 +60,7 @@ import { describeCapabilities } from "../../shared/modules/capabilities.js";
             ? q.type + " há " + Math.max(0, Math.floor((Date.now() - q.started) / 1000)) + " s"
             : "Sem operação em andamento") +
           " · Recuperação " +
-          time(h.lastRecovery)
+          (h.lastRecovery ? time(h.lastRecovery) : "nenhuma registrada")
       );
       if (h.reconciling)
         lines.push("Operações pausadas até confirmar o inventário após uma tentativa pendente.");

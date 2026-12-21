@@ -911,7 +911,7 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.23** · 82 de 85 itens concluídos (96,5%). Os 68 objetivos foram concluídos. Restam 3 dos 17 critérios de aceite.
+**Progresso na beta.24** · 82 de 85 itens concluídos (96,5%). Os 68 objetivos foram concluídos. Restam 3 dos 17 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
@@ -1234,6 +1234,12 @@ O roteiro daquela beta foi consolidado na [seção de aceite](#aceite) da beta.2
 - O histórico de revisões, a restauração de cópia e a lixeira foram verificados em testes locais com IndexedDB simulado.
 - As evidências automatizadas são reproduzíveis conforme [Testes](docs/TESTING.md). A seção de aceite registra o resultado da homologação posterior.
 
+#### 5.2.0-beta.24 · Ajustes de navegação e retomada
+
+- [x] Categorias retráteis e controles uniformes. O modo compacto foi retirado.
+- [x] Duelos persistentes, legenda de estados e recuperação confirmada.
+- [x] Avisos temporários e versão beta no suporte.
+
 #### 5.2.0-beta.23 · Perfis salvos
 
 A lista de perfis agrupa as ações secundárias em um painel expansível. O roteiro de homologação passou a existir exclusivamente neste documento.
@@ -1397,7 +1403,7 @@ Base da análise em 18/12/2026: versão 4.2.3. Os números abaixo indicam a sequ
 #### Melhorias de interface sem versão definida
 
 - [ ] Indicar alterações recentes, manter histórico local e permitir desfazer.
-- [ ] Grupos recolhíveis, favoritos, modo compacto e atalho para o topo.
+- [ ] Grupos recolhíveis, favoritos, switches e atalho para o topo.
 - [ ] Notificações configuráveis do navegador.
 
 #### Critérios de entrega

@@ -1,6 +1,6 @@
+/** @fileoverview Esquema portátil de preferências e modelos. Nunca inclui sessão, credenciais ou inventário. */
 import { profileFormat, validUUID } from "./modules/profile-format.js";
 import { actions } from "./modules/policy.js";
-/** @fileoverview Esquema portátil de preferências e modelos. Nunca inclui sessão, credenciais ou inventário. */
 (() => {
   const C = window.RiftStreamConstants,
     H = window.RiftStreamHelpersCore;

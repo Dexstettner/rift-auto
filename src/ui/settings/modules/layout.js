@@ -1,5 +1,5 @@
-import { setupShortcuts } from "./shortcuts.js";
 /** @fileoverview Preferências de apresentação independentes do perfil e da automação. */
+import { setupShortcuts } from "./shortcuts.js";
 const prefix = "riftLayout.";
 /** @param {Window} win Janela de configurações. @param {Function} warn Avisa sobre falhas de persistência.
  * @returns {object} Preferências por chave, com fallback em memória e sincronização entre janelas. */
@@ -43,7 +43,6 @@ export function setupLayout(doc, win) {
   const el = (id) => doc.getElementById(id);
   const favorites = el("navFavorites"),
     menu = el("menuToggle"),
-    compact = el("compactMode"),
     top = el("backToTop");
   const prefs = layoutPreferences(win, () => {
     const notice = el("layoutNotice");
@@ -74,6 +73,17 @@ export function setupLayout(doc, win) {
     }, 3000);
     return true;
   });
+  const groups = [...doc.querySelectorAll("nav .navGroup")].map((group) => {
+    const heading = group.querySelector("span");
+    const key = "group." + (group.querySelector("a")?.hash.slice(1) || "favorites");
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.className = "groupToggle";
+    button.textContent = heading.textContent;
+    button.onclick = () => toggle(key);
+    heading.replaceWith(button);
+    return { group, key, button };
+  });
   const rows = links.map((link) => {
     const group = link.parentElement,
       row = doc.createElement("div"),
@@ -97,11 +107,10 @@ export function setupLayout(doc, win) {
   function render() {
     const collapsed = prefs.read("collapsed");
     const focused = doc.activeElement;
-    compact.checked = prefs.read("compact");
-    doc.body.classList.toggle("compactLayout", compact.checked);
     doc.body.classList.toggle("menuCollapsed", collapsed);
     menu.setAttribute("aria-expanded", String(!collapsed));
-    menu.textContent = collapsed ? "Abrir menu" : "Recolher menu";
+    menu.title = collapsed ? "Abrir menu" : "Recolher menu";
+    menu.setAttribute("aria-label", menu.title);
     el("menuGroups").hidden = el("settingFinder").hidden = collapsed;
     const following = new Map();
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -114,7 +123,13 @@ export function setupLayout(doc, win) {
       if (row.parentElement !== target) target.insertBefore(row, following.get(target) ?? null);
       following.set(target, row);
     }
-    for (const group of doc.querySelectorAll("nav .navGroup")) group.hidden = !group.querySelector(".navRow");
+    for (const { group, key, button } of groups) {
+      const folded = prefs.read(key) && !(collapsed && group === favorites);
+      button.setAttribute("aria-expanded", String(!folded));
+      const children = group.querySelectorAll(".navRow");
+      group.hidden = !children.length;
+      for (const row of children) row.hidden = folded;
+    }
     if (focused?.closest("nav") && focused !== doc.activeElement) {
       (focused.getClientRects().length ? focused : menu).focus({ preventScroll: true });
     }
@@ -122,9 +137,7 @@ export function setupLayout(doc, win) {
   menu.onclick = () => {
     toggle("collapsed");
   };
-  compact.onchange = () => {
-    toggle("compact");
-  };
+
   win.addEventListener("storage", (event) => {
     if (prefs.invalidate(event)) {
       if (event.key === null || event.key === prefix + previous?.key) previous = null;

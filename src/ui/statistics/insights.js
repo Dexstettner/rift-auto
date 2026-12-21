@@ -1,5 +1,5 @@
-import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Coordenação dos filtros e das leituras do histórico local. */
+import { feedback, busyState } from "../modules/feedback.js";
 (() => {
   const H = globalThis.RiftHistory;
   const { el, keys, labels, format, date, node, button, percent, timeline, breakdown, callDetails } =

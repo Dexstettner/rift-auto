@@ -33,32 +33,38 @@
     <div class="layout">
       <nav aria-label="Configurações">
         <div class="navTools">
-          <button id="menuToggle" type="button" aria-expanded="true" aria-controls="menuGroups settingFinder">
-            Recolher menu
+          <button
+            aria-label="Recolher menu"
+            id="menuToggle"
+            type="button"
+            aria-expanded="true"
+            aria-controls="menuGroups settingFinder"
+          >
+            <span aria-hidden="true">☰</span>
           </button>
-          <label><input id="compactMode" type="checkbox" /> Compacto</label>
+
+          <div id="settingFinder" role="search">
+            <input
+              type="search"
+              id="settingQuery"
+              aria-label="Buscar configurações"
+              aria-controls="settingResults"
+              placeholder="Buscar opções"
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              id="showShortcuts"
+              aria-haspopup="dialog"
+              aria-label="Atalhos de teclado"
+              title="Atalhos de teclado"
+            >
+              ?
+            </button>
+            <div id="settingResults" hidden></div>
+          </div>
         </div>
         <small id="layoutNotice" role="status" hidden></small>
-        <div id="settingFinder" role="search">
-          <input
-            type="search"
-            id="settingQuery"
-            aria-label="Buscar configurações"
-            aria-controls="settingResults"
-            placeholder="Buscar opções"
-            autocomplete="off"
-          />
-          <button
-            type="button"
-            id="showShortcuts"
-            aria-haspopup="dialog"
-            aria-label="Atalhos de teclado"
-            title="Atalhos de teclado"
-          >
-            ?
-          </button>
-          <div id="settingResults" hidden></div>
-        </div>
         <div class="navScroll">
           <div class="navGroup" role="group" id="navFavorites" aria-label="Favoritos" hidden>
             <span aria-hidden="true">Favoritos</span>
@@ -98,7 +104,7 @@
           <p>Recarregue a aba do jogo antes de retomar as automações.</p>
           <div>
             <a id="upgradeNotes" target="_blank" rel="noopener noreferrer">Ver alterações ↗</a
-            ><button type="button" id="dismissUpgrade">Dispensar</button>
+            ><button type="button" id="dismissUpgrade" aria-label="Fechar aviso de atualização">×</button>
           </div>
         </aside>
         <h1>Configurações</h1>
@@ -204,8 +210,8 @@
               As missões em segundo plano mantêm o intervalo de 10 minutos e respeitam o horário de renovação.
             </p>
             <label class="energyToggle"
-              ><input type="checkbox" id="protectOwner" />Proteger apenas a aba executora contra descarte
-              automático</label
+              ><input type="checkbox" role="switch" id="protectOwner" />Proteger apenas a aba executora contra
+              descarte automático</label
             >
             <p>
               Ao mudar de modo, a proteção fica desligada no Econômico e ligada nos demais. Pode aumentar o
@@ -305,7 +311,7 @@
             <div class="studioFields">
               <label>Buscar opção<input type="search" id="draftFilter" placeholder="Ex.: forja" /></label>
               <label>Comparar com<select id="compareModel"></select></label>
-              <label><input type="checkbox" id="draftDifferent" /> Só diferenças</label>
+              <label><input type="checkbox" role="switch" id="draftDifferent" /> Só diferenças</label>
             </div>
             <p>
               À esquerda, edite o rascunho. À direita, confira o valor salvo no perfil de comparação. Um campo
@@ -381,7 +387,10 @@
               ><button id="cancelPrefs">Cancelar</button>
             </div>
           </div>
-          <p id="modelStatus" role="status"></p>
+          <div id="profileNotice" hidden>
+            <span id="modelStatus" role="status"></span
+            ><button id="dismissProfile" type="button" aria-label="Fechar aviso de perfis">×</button>
+          </div>
           <div class="card">
             <h3>Conflitos e avisos</h3>
             <div id="profileWarnings"></div>
@@ -407,7 +416,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoEnhanceToggle" aria-describedby="tip-setting-2" />
+              <input type="checkbox" role="switch" id="autoEnhanceToggle" aria-describedby="tip-setting-2" />
             </div>
 
             <div class="sub-block">
@@ -434,19 +443,19 @@
               >
                 <label class="check-pill">
                   <span>Arma</span>
-                  <input type="checkbox" data-slot="weapon" />
+                  <input type="checkbox" role="switch" data-slot="weapon" />
                 </label>
                 <label class="check-pill">
                   <span>Elmo</span>
-                  <input type="checkbox" data-slot="helmet" />
+                  <input type="checkbox" role="switch" data-slot="helmet" />
                 </label>
                 <label class="check-pill">
                   <span>Armadura</span>
-                  <input type="checkbox" data-slot="armor" />
+                  <input type="checkbox" role="switch" data-slot="armor" />
                 </label>
                 <label class="check-pill">
                   <span>Anel</span>
-                  <input type="checkbox" data-slot="ring" />
+                  <input type="checkbox" role="switch" data-slot="ring" />
                 </label>
               </div>
             </div>
@@ -503,7 +512,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoStatToggle" aria-describedby="tip-setting-5" />
+              <input type="checkbox" role="switch" id="autoStatToggle" aria-describedby="tip-setting-5" />
             </div>
 
             <div class="sub-block">
@@ -530,23 +539,23 @@
               >
                 <label class="check-pill">
                   <span>STR (Força)</span>
-                  <input type="checkbox" data-stat="str" />
+                  <input type="checkbox" role="switch" data-stat="str" />
                 </label>
                 <label class="check-pill">
                   <span>VIT (Vitalidade)</span>
-                  <input type="checkbox" data-stat="vit" />
+                  <input type="checkbox" role="switch" data-stat="vit" />
                 </label>
                 <label class="check-pill">
                   <span>DEF (Defesa)</span>
-                  <input type="checkbox" data-stat="def" />
+                  <input type="checkbox" role="switch" data-stat="def" />
                 </label>
                 <label class="check-pill">
                   <span>AGI (Agilidade)</span>
-                  <input type="checkbox" data-stat="agi" />
+                  <input type="checkbox" role="switch" data-stat="agi" />
                 </label>
                 <label class="check-pill full-span">
                   <span>LUK (Sorte)</span>
-                  <input type="checkbox" data-stat="luk" />
+                  <input type="checkbox" role="switch" data-stat="luk" />
                 </label>
               </div>
             </div>
@@ -582,7 +591,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoFuseToggle" aria-describedby="tip-setting-7" />
+              <input type="checkbox" role="switch" id="autoFuseToggle" aria-describedby="tip-setting-7" />
             </div>
 
             <div class="field-group compact-group">
@@ -641,16 +650,16 @@
                 class="options-grid"
               >
                 <label class="check-pill"
-                  ><span>Arma</span><input type="checkbox" data-fuse-slot="weapon"
+                  ><span>Arma</span><input type="checkbox" role="switch" data-fuse-slot="weapon"
                 /></label>
                 <label class="check-pill"
-                  ><span>Elmo</span><input type="checkbox" data-fuse-slot="helmet"
+                  ><span>Elmo</span><input type="checkbox" role="switch" data-fuse-slot="helmet"
                 /></label>
                 <label class="check-pill"
-                  ><span>Armadura</span><input type="checkbox" data-fuse-slot="armor"
+                  ><span>Armadura</span><input type="checkbox" role="switch" data-fuse-slot="armor"
                 /></label>
                 <label class="check-pill"
-                  ><span>Anel</span><input type="checkbox" data-fuse-slot="ring"
+                  ><span>Anel</span><input type="checkbox" role="switch" data-fuse-slot="ring"
                 /></label>
               </div>
             </div>
@@ -673,7 +682,12 @@
                     ></span
                   >
                 </span>
-                <input type="checkbox" id="useLuckScrollToggle" aria-describedby="tip-setting-10" />
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id="useLuckScrollToggle"
+                  aria-describedby="tip-setting-10"
+                />
               </div>
 
               <div class="field-group compact-group">
@@ -722,6 +736,7 @@
                 </span>
                 <input
                   type="checkbox"
+                  role="switch"
                   id="allowAnyScrollEverywhereToggle"
                   aria-describedby="tip-setting-12"
                 />
@@ -798,7 +813,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoGemToggle" aria-describedby="tip-setting-14" />
+              <input type="checkbox" role="switch" id="autoGemToggle" aria-describedby="tip-setting-14" />
             </div>
           </div>
 
@@ -819,12 +834,17 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoSupremeGemToggle" aria-describedby="tip-setting-15" />
+              <input
+                type="checkbox"
+                role="switch"
+                id="autoSupremeGemToggle"
+                aria-describedby="tip-setting-15"
+              />
             </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
                 <span>Usar pergaminho em Supremas</span>
-                <input type="checkbox" id="useSupremeGemLuckScrollToggle" />
+                <input type="checkbox" role="switch" id="useSupremeGemLuckScrollToggle" />
               </label>
               <div class="field-group">
                 <label class="field-label" for="gemScrollMapSupreme">4x Perfeita → Suprema</label>
@@ -852,19 +872,24 @@
                 class="options-grid"
               >
                 <label class="check-pill"
-                  ><span>Topázio</span><input type="checkbox" data-gem="topaz" data-gem-stage="supreme"
+                  ><span>Topázio</span
+                  ><input type="checkbox" role="switch" data-gem="topaz" data-gem-stage="supreme"
                 /></label>
                 <label class="check-pill"
-                  ><span>Safira</span><input type="checkbox" data-gem="sapphire" data-gem-stage="supreme"
+                  ><span>Safira</span
+                  ><input type="checkbox" role="switch" data-gem="sapphire" data-gem-stage="supreme"
                 /></label>
                 <label class="check-pill"
-                  ><span>Rubi</span><input type="checkbox" data-gem="ruby" data-gem-stage="supreme"
+                  ><span>Rubi</span
+                  ><input type="checkbox" role="switch" data-gem="ruby" data-gem-stage="supreme"
                 /></label>
                 <label class="check-pill"
-                  ><span>Esmeralda</span><input type="checkbox" data-gem="emerald" data-gem-stage="supreme"
+                  ><span>Esmeralda</span
+                  ><input type="checkbox" role="switch" data-gem="emerald" data-gem-stage="supreme"
                 /></label>
                 <label class="check-pill full-span"
-                  ><span>Ametista</span><input type="checkbox" data-gem="amethyst" data-gem-stage="supreme"
+                  ><span>Ametista</span
+                  ><input type="checkbox" role="switch" data-gem="amethyst" data-gem-stage="supreme"
                 /></label>
               </div>
             </div>
@@ -888,12 +913,17 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="autoPrismaticGemToggle" aria-describedby="tip-setting-17" />
+              <input
+                type="checkbox"
+                role="switch"
+                id="autoPrismaticGemToggle"
+                aria-describedby="tip-setting-17"
+              />
             </div>
             <div class="sub-block">
               <label class="toggle-row compact-toggle">
                 <span>Usar pergaminho em Prismáticas</span>
-                <input type="checkbox" id="usePrismaticGemLuckScrollToggle" />
+                <input type="checkbox" role="switch" id="usePrismaticGemLuckScrollToggle" />
               </label>
               <div class="field-group">
                 <label class="field-label" for="gemScrollMapPrismatic">4x Suprema → Prismática</label>
@@ -921,19 +951,24 @@
                 class="options-grid"
               >
                 <label class="check-pill"
-                  ><span>Topázio</span><input type="checkbox" data-gem="topaz" data-gem-stage="prismatic"
+                  ><span>Topázio</span
+                  ><input type="checkbox" role="switch" data-gem="topaz" data-gem-stage="prismatic"
                 /></label>
                 <label class="check-pill"
-                  ><span>Safira</span><input type="checkbox" data-gem="sapphire" data-gem-stage="prismatic"
+                  ><span>Safira</span
+                  ><input type="checkbox" role="switch" data-gem="sapphire" data-gem-stage="prismatic"
                 /></label>
                 <label class="check-pill"
-                  ><span>Rubi</span><input type="checkbox" data-gem="ruby" data-gem-stage="prismatic"
+                  ><span>Rubi</span
+                  ><input type="checkbox" role="switch" data-gem="ruby" data-gem-stage="prismatic"
                 /></label>
                 <label class="check-pill"
-                  ><span>Esmeralda</span><input type="checkbox" data-gem="emerald" data-gem-stage="prismatic"
+                  ><span>Esmeralda</span
+                  ><input type="checkbox" role="switch" data-gem="emerald" data-gem-stage="prismatic"
                 /></label>
                 <label class="check-pill full-span"
-                  ><span>Ametista</span><input type="checkbox" data-gem="amethyst" data-gem-stage="prismatic"
+                  ><span>Ametista</span
+                  ><input type="checkbox" role="switch" data-gem="amethyst" data-gem-stage="prismatic"
                 /></label>
               </div>
             </div>
@@ -979,13 +1014,14 @@
                 manuais ficam fora do limite.
               </p>
               <div class="budget-grid">
-                <span class="with-help"
-                  ><label
-                    >Ativar limites
-                    <input
-                      aria-describedby="tip-conservative"
-                      data-pref="conservative"
-                      type="checkbox" /></label
+                <div class="stockCheck">
+                  <input
+                    id="budget-conservative"
+                    aria-describedby="tip-conservative"
+                    data-pref="conservative"
+                    type="checkbox"
+                    role="switch"
+                  /><label for="budget-conservative">Ativar limites</label
                   ><span class="explain"
                     ><button
                       type="button"
@@ -998,118 +1034,131 @@
                       >Bloqueia automações com custo desconhecido. Atributos sobem um ponto por vez. A reserva
                       de ouro continua valendo.</span
                     ></span
-                  ></span
-                ><span class="with-help"
-                  ><label
-                    >Período
-                    <select aria-describedby="tip-period" data-pref="period">
-                      <option value="1">1 hora</option>
-                      <option value="6">6 horas</option>
-                      <option value="24">Dia</option>
-                    </select></label
-                  ><span class="explain"
-                    ><button
-                      type="button"
-                      class="hint"
-                      aria-label="Ajuda sobre Período"
-                      aria-describedby="tip-period"
-                    >
-                      i</button
-                    ><span role="tooltip" id="tip-period"
-                      >Blocos do relógio local iniciados à meia-noite. A troca do período reutiliza as
-                      reservas das horas correspondentes.</span
+                  >
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="budget-period">Período</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Período"
+                        aria-describedby="tip-period"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-period"
+                        >Blocos do relógio local iniciados à meia-noite. A troca do período reutiliza as
+                        reservas das horas correspondentes.</span
+                      ></span
                     ></span
-                  ></span
-                ><span class="with-help"
-                  ><label
-                    >Ouro
-                    <input
-                      aria-describedby="tip-cap_gold"
-                      data-pref="cap_gold"
-                      type="number"
-                      min="0"
-                      max="999999999999"
-                      value="0" /></label
-                  ><span class="explain"
-                    ><button
-                      type="button"
-                      class="hint"
-                      aria-label="Ajuda sobre Ouro"
-                      aria-describedby="tip-cap_gold"
-                    >
-                      i</button
-                    ><span role="tooltip" id="tip-cap_gold"
-                      >Custo previsto no planejamento. O preço final pode variar.</span
+                  ><select id="budget-period" aria-describedby="tip-period" data-pref="period">
+                    <option value="1">1 hora</option>
+                    <option value="6">6 horas</option>
+                    <option value="24">Dia</option>
+                  </select>
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="budget-cap_gold">Ouro</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Ouro"
+                        aria-describedby="tip-cap_gold"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cap_gold"
+                        >Custo previsto no planejamento. O preço final pode variar.</span
+                      ></span
                     ></span
-                  ></span
-                ><span class="with-help"
-                  ><label
-                    >Equipamentos
-                    <input
-                      aria-describedby="tip-cap_items"
-                      data-pref="cap_items"
-                      type="number"
-                      min="0"
-                      max="999999999999"
-                      value="0" /></label
-                  ><span class="explain"
-                    ><button
-                      type="button"
-                      class="hint"
-                      aria-label="Ajuda sobre Equipamentos"
-                      aria-describedby="tip-cap_items"
-                    >
-                      i</button
-                    ><span role="tooltip" id="tip-cap_items"
-                      >Soma peças usadas na forja, auras, doadores e itens reciclados.</span
+                  ><input
+                    id="budget-cap_gold"
+                    aria-describedby="tip-cap_gold"
+                    data-pref="cap_gold"
+                    type="number"
+                    min="0"
+                    max="999999999999"
+                    value="0"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="budget-cap_items">Equipamentos</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Equipamentos"
+                        aria-describedby="tip-cap_items"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cap_items"
+                        >Soma peças usadas na forja, auras, doadores e itens reciclados.</span
+                      ></span
                     ></span
-                  ></span
-                ><span class="with-help"
-                  ><label
-                    >Gemas
-                    <input
-                      aria-describedby="tip-cap_gems"
-                      data-pref="cap_gems"
-                      type="number"
-                      min="0"
-                      max="999999999999"
-                      value="0" /></label
-                  ><span class="explain"
-                    ><button
-                      type="button"
-                      class="hint"
-                      aria-label="Ajuda sobre Gemas"
-                      aria-describedby="tip-cap_gems"
-                    >
-                      i</button
-                    ><span role="tooltip" id="tip-cap_gems"
-                      >Três por combinação comum e quatro por tentativa superior. Inclui etapas intermediárias
-                      em lote.</span
+                  ><input
+                    id="budget-cap_items"
+                    aria-describedby="tip-cap_items"
+                    data-pref="cap_items"
+                    type="number"
+                    min="0"
+                    max="999999999999"
+                    value="0"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="budget-cap_gems">Gemas</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Gemas"
+                        aria-describedby="tip-cap_gems"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cap_gems"
+                        >Três por combinação comum e quatro por tentativa superior. Inclui etapas
+                        intermediárias em lote.</span
+                      ></span
                     ></span
-                  ></span
-                ><span class="with-help"
-                  ><label
-                    >Pergaminhos
-                    <input
-                      aria-describedby="tip-cap_scrolls"
-                      data-pref="cap_scrolls"
-                      type="number"
-                      min="0"
-                      max="999999999999"
-                      value="0" /></label
-                  ><span class="explain"
-                    ><button
-                      type="button"
-                      class="hint"
-                      aria-label="Ajuda sobre Pergaminhos"
-                      aria-describedby="tip-cap_scrolls"
-                    >
-                      i</button
-                    ><span role="tooltip" id="tip-cap_scrolls"
-                      >Soma Sorte e Biblioteca em todas as automações.</span
+                  ><input
+                    id="budget-cap_gems"
+                    aria-describedby="tip-cap_gems"
+                    data-pref="cap_gems"
+                    type="number"
+                    min="0"
+                    max="999999999999"
+                    value="0"
+                  />
+                </div>
+                <div class="settingField">
+                  <span class="settingCaption"
+                    ><label for="budget-cap_scrolls">Pergaminhos</label
+                    ><span class="explain"
+                      ><button
+                        type="button"
+                        class="hint"
+                        aria-label="Ajuda sobre Pergaminhos"
+                        aria-describedby="tip-cap_scrolls"
+                      >
+                        i</button
+                      ><span role="tooltip" id="tip-cap_scrolls"
+                        >Soma Sorte e Biblioteca em todas as automações.</span
+                      ></span
                     ></span
-                  ></span
-                >
+                  ><input
+                    id="budget-cap_scrolls"
+                    aria-describedby="tip-cap_scrolls"
+                    data-pref="cap_scrolls"
+                    type="number"
+                    min="0"
+                    max="999999999999"
+                    value="0"
+                  />
+                </div>
               </div>
               <p id="budgetNow"></p>
             </div>
@@ -1137,6 +1186,7 @@
                 ><input
                   class="forge-switch"
                   type="checkbox"
+                  role="switch"
                   id="forge-library"
                   data-pref="library"
                   role="switch"
@@ -1152,6 +1202,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_4"
                           aria-describedby="tip-protect_4"
                         />Lendário</label
@@ -1172,6 +1223,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_6"
                           aria-describedby="tip-protect_6"
                         />Imortal</label
@@ -1192,6 +1244,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_7"
                           aria-describedby="tip-protect_7"
                         />Arcano</label
@@ -1212,6 +1265,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_8"
                           aria-describedby="tip-protect_8"
                         />Celestial</label
@@ -1237,6 +1291,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_weapon"
                           aria-describedby="tip-protect_weapon"
                         />Arma</label
@@ -1257,6 +1312,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_armor"
                           aria-describedby="tip-protect_armor"
                         />Armadura</label
@@ -1277,6 +1333,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_helmet"
                           aria-describedby="tip-protect_helmet"
                         />Capacete</label
@@ -1297,6 +1354,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_ring"
                           aria-describedby="tip-protect_ring"
                         />Anel</label
@@ -1317,6 +1375,7 @@
                       <label
                         ><input
                           type="checkbox"
+                          role="switch"
                           data-pref="protect_cosmetic"
                           aria-describedby="tip-protect_cosmetic"
                         />Aura</label
@@ -1356,6 +1415,7 @@
                 ><input
                   class="forge-switch"
                   type="checkbox"
+                  role="switch"
                   id="forge-preferProtection"
                   data-pref="preferProtection"
                   role="switch"
@@ -1381,6 +1441,7 @@
                 ><input
                   class="forge-switch"
                   type="checkbox"
+                  role="switch"
                   id="forge-auras"
                   data-pref="auras"
                   role="switch"
@@ -1393,7 +1454,11 @@
               <span class="with-help"
                 ><label
                   >Monitorar sem automações de consumo
-                  <input aria-describedby="tip-monitor" data-pref="monitor" type="checkbox" /></label
+                  <input
+                    aria-describedby="tip-monitor"
+                    data-pref="monitor"
+                    type="checkbox"
+                    role="switch" /></label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -1483,8 +1548,8 @@
               ><br />
               <span class="with-help"
                 ><label
-                  ><input aria-describedby="tip-cheap" type="checkbox" data-pref="cheap" /> Forjar itens de
-                  menor nível primeiro</label
+                  ><input aria-describedby="tip-cheap" type="checkbox" role="switch" data-pref="cheap" />
+                  Forjar itens de menor nível primeiro</label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -1501,8 +1566,8 @@
               ><br />
               <span class="with-help"
                 ><label
-                  ><input aria-describedby="tip-single" type="checkbox" data-pref="single" /> Filtrar gemas
-                  baixas em vez de combinar todas</label
+                  ><input aria-describedby="tip-single" type="checkbox" role="switch" data-pref="single" />
+                  Filtrar gemas baixas em vez de combinar todas</label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -1519,7 +1584,9 @@
               >
               <div>
                 <span class="with-help"
-                  ><label><input aria-describedby="tip-ruby" type="checkbox" data-pref="ruby" /> Rubi</label
+                  ><label
+                    ><input aria-describedby="tip-ruby" type="checkbox" role="switch" data-pref="ruby" />
+                    Rubi</label
                   ><span class="explain"
                     ><button
                       type="button"
@@ -1536,7 +1603,8 @@
                 >
                 <span class="with-help"
                   ><label
-                    ><input aria-describedby="tip-topaz" type="checkbox" data-pref="topaz" /> Topázio</label
+                    ><input aria-describedby="tip-topaz" type="checkbox" role="switch" data-pref="topaz" />
+                    Topázio</label
                   ><span class="explain"
                     ><button
                       type="button"
@@ -1553,7 +1621,12 @@
                 >
                 <span class="with-help"
                   ><label
-                    ><input aria-describedby="tip-sapphire" type="checkbox" data-pref="sapphire" />
+                    ><input
+                      aria-describedby="tip-sapphire"
+                      type="checkbox"
+                      role="switch"
+                      data-pref="sapphire"
+                    />
                     Safira</label
                   ><span class="explain"
                     ><button
@@ -1571,7 +1644,12 @@
                 >
                 <span class="with-help"
                   ><label
-                    ><input aria-describedby="tip-amethyst" type="checkbox" data-pref="amethyst" />
+                    ><input
+                      aria-describedby="tip-amethyst"
+                      type="checkbox"
+                      role="switch"
+                      data-pref="amethyst"
+                    />
                     Ametista</label
                   ><span class="explain"
                     ><button
@@ -1589,7 +1667,12 @@
                 >
                 <span class="with-help"
                   ><label
-                    ><input aria-describedby="tip-emerald" type="checkbox" data-pref="emerald" />
+                    ><input
+                      aria-describedby="tip-emerald"
+                      type="checkbox"
+                      role="switch"
+                      data-pref="emerald"
+                    />
                     Esmeralda</label
                   ><span class="explain"
                     ><button
@@ -1845,6 +1928,7 @@
               <div class="stockCheck">
                 <input
                   type="checkbox"
+                  role="switch"
                   id="stock-keepBetter"
                   data-pref="keepBetter"
                   aria-describedby="tip-keepBetter"
@@ -1866,6 +1950,7 @@
               <div class="stockCheck">
                 <input
                   type="checkbox"
+                  role="switch"
                   id="stock-bagPriority"
                   data-pref="bagPriority"
                   aria-describedby="tip-bagPriority"
@@ -1948,8 +2033,8 @@
               </p>
               <span class="with-help"
                 ><label
-                  ><input type="checkbox" aria-describedby="tip-recycle" data-pref="recycle" /> Ativar
-                  reciclagem</label
+                  ><input type="checkbox" role="switch" aria-describedby="tip-recycle" data-pref="recycle" />
+                  Ativar reciclagem</label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -1967,6 +2052,7 @@
                 ><label
                   ><input
                     type="checkbox"
+                    role="switch"
                     aria-describedby="tip-continuousRecycle"
                     data-pref="continuousRecycle"
                   />
@@ -1991,6 +2077,7 @@
                   ><label
                     ><input
                       type="checkbox"
+                      role="switch"
                       aria-describedby="tip-recycle_weapon"
                       data-pref="recycle_weapon"
                     />
@@ -2011,6 +2098,7 @@
                   ><label
                     ><input
                       type="checkbox"
+                      role="switch"
                       aria-describedby="tip-recycle_helmet"
                       data-pref="recycle_helmet"
                     />
@@ -2029,7 +2117,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-recycle_armor" data-pref="recycle_armor" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-recycle_armor"
+                      data-pref="recycle_armor"
+                    />
                     Armadura</label
                   ><span class="explain"
                     ><button
@@ -2045,7 +2138,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-recycle_ring" data-pref="recycle_ring" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-recycle_ring"
+                      data-pref="recycle_ring"
+                    />
                     Anel</label
                   ><span class="explain"
                     ><button
@@ -2117,8 +2215,13 @@
               </p>
               <span class="with-help"
                 ><label
-                  ><input type="checkbox" aria-describedby="tip-autoCraft" data-pref="autoCraft" /> Criar
-                  continuamente</label
+                  ><input
+                    type="checkbox"
+                    role="switch"
+                    aria-describedby="tip-autoCraft"
+                    data-pref="autoCraft"
+                  />
+                  Criar continuamente</label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -2137,7 +2240,12 @@
               <div class="lab-grid">
                 <span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craft_weapon" data-pref="craft_weapon" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craft_weapon"
+                      data-pref="craft_weapon"
+                    />
                     Arma</label
                   ><span class="explain"
                     ><button
@@ -2153,7 +2261,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craft_helmet" data-pref="craft_helmet" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craft_helmet"
+                      data-pref="craft_helmet"
+                    />
                     Capacete</label
                   ><span class="explain"
                     ><button
@@ -2170,7 +2283,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craft_armor" data-pref="craft_armor" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craft_armor"
+                      data-pref="craft_armor"
+                    />
                     Armadura</label
                   ><span class="explain"
                     ><button
@@ -2187,7 +2305,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craft_ring" data-pref="craft_ring" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craft_ring"
+                      data-pref="craft_ring"
+                    />
                     Anel</label
                   ><span class="explain"
                     ><button
@@ -2207,7 +2330,12 @@
               <div class="lab-grid">
                 <span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_0" data-pref="craftTier_0" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_0"
+                      data-pref="craftTier_0"
+                    />
                     Comum</label
                   ><span class="explain"
                     ><button
@@ -2224,7 +2352,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_1" data-pref="craftTier_1" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_1"
+                      data-pref="craftTier_1"
+                    />
                     Incomum</label
                   ><span class="explain"
                     ><button
@@ -2241,7 +2374,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_2" data-pref="craftTier_2" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_2"
+                      data-pref="craftTier_2"
+                    />
                     Raro</label
                   ><span class="explain"
                     ><button
@@ -2257,7 +2395,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_3" data-pref="craftTier_3" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_3"
+                      data-pref="craftTier_3"
+                    />
                     Épico</label
                   ><span class="explain"
                     ><button
@@ -2274,7 +2417,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_4" data-pref="craftTier_4" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_4"
+                      data-pref="craftTier_4"
+                    />
                     Lendário</label
                   ><span class="explain"
                     ><button
@@ -2291,7 +2439,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_6" data-pref="craftTier_6" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_6"
+                      data-pref="craftTier_6"
+                    />
                     Imortal</label
                   ><span class="explain"
                     ><button
@@ -2308,7 +2461,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_7" data-pref="craftTier_7" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_7"
+                      data-pref="craftTier_7"
+                    />
                     Arcano</label
                   ><span class="explain"
                     ><button
@@ -2325,7 +2483,12 @@
                   ></span
                 ><span class="with-help"
                   ><label
-                    ><input type="checkbox" aria-describedby="tip-craftTier_8" data-pref="craftTier_8" />
+                    ><input
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="tip-craftTier_8"
+                      data-pref="craftTier_8"
+                    />
                     Celestial</label
                   ><span class="explain"
                     ><button
@@ -2372,6 +2535,7 @@
                 ><label
                   ><input
                     type="checkbox"
+                    role="switch"
                     aria-describedby="tip-autoAlchemyLevel"
                     data-pref="autoAlchemyLevel"
                   />
@@ -2563,10 +2727,13 @@
             <div id="arenaTotals"></div>
           </div>
           <div class="card">
-            <h3>Sessão automática</h3>
+            <label class="arenaToggle"
+              ><input type="checkbox" role="switch" id="arenaEnabled" disabled />Duelos automáticos</label
+            >
             <p>
-              A sessão não tem limite de duelos. O primeiro pode ser imediato. Depois, o bot aguarda a
-              reposição da energia gasta. Não compra energia nem troca adversários por cristais.
+              A preferência vale para a aba principal e permanece após recarregar ou trocar de personagem. O
+              primeiro duelo pode ser imediato e causar perda de honra. Depois, o bot aguarda a reposição da
+              energia gasta. Não compra energia nem troca adversários por cristais.
             </p>
             <div class="arena-controls">
               <label
@@ -2590,7 +2757,7 @@
             </div>
             <p>
               Zero desativa a pausa. Só contam ataques desta sessão. Uma vitória reinicia a sequência. Após
-              uma pausa, use Iniciar sessão para retomar.
+              uma pausa de segurança, confira o histórico antes de reativar os duelos.
             </p>
             <label class="arena-exclusions"
               >Adversários excluídos<input
@@ -2605,9 +2772,9 @@
             </p>
             <fieldset id="arenaClasses">
               <legend>Classes preferidas</legend>
-              <label><input type="checkbox" value="warrior" />Guerreiro</label>
-              <label><input type="checkbox" value="cleric" />Clérigo</label>
-              <label><input type="checkbox" value="archer" />Arqueiro</label>
+              <label><input type="checkbox" role="switch" value="warrior" />Guerreiro</label>
+              <label><input type="checkbox" role="switch" value="cleric" />Clérigo</label>
+              <label><input type="checkbox" role="switch" value="archer" />Arqueiro</label>
             </fieldset>
             <p>
               O bot só desafia outras classes quando nenhuma das escolhidas está disponível. Deixe todas
@@ -2617,14 +2784,6 @@
               <strong id="arenaPick"></strong>
               <p id="arenaPlan"></p>
             </div>
-            <div class="arena-controls">
-              <button id="arenaStart" type="button" disabled>Iniciar sessão</button
-              ><button id="arenaStop" type="button" disabled>Parar</button>
-            </div>
-            <p>
-              A sessão acompanha a aba escolhida. Mantenha o jogo aberto. Trocar de personagem, recarregar a
-              aba ou desligar o bot encerra a sessão.
-            </p>
           </div>
           <div class="card">
             <h3>Resultados dos últimos 7 dias</h3>
@@ -2902,6 +3061,7 @@
                 <label
                   ><input
                     type="checkbox"
+                    role="switch"
                     data-pref="warnOnlyChance"
                     aria-describedby="tip-warnOnlyChance"
                   />Chance de roleta divergente</label
@@ -2921,8 +3081,12 @@
               </div>
               <div class="with-help">
                 <label
-                  ><input type="checkbox" data-pref="warnOnlyCost" aria-describedby="tip-warnOnlyCost" />Custo
-                  confirmado divergente</label
+                  ><input
+                    type="checkbox"
+                    role="switch"
+                    data-pref="warnOnlyCost"
+                    aria-describedby="tip-warnOnlyCost"
+                  />Custo confirmado divergente</label
                 ><span class="explain"
                   ><button
                     type="button"
@@ -2999,7 +3163,7 @@
                   ></span
                 >
               </span>
-              <input type="checkbox" id="debugToggle" aria-describedby="tip-setting-19" />
+              <input type="checkbox" role="switch" id="debugToggle" aria-describedby="tip-setting-19" />
             </div>
           </div>
           <div class="card">
@@ -3100,8 +3264,8 @@
           </div>
           <div class="card">
             <label
-              ><input id="autoUpdateCheck" type="checkbox" checked /> Verificar automaticamente no
-              GitHub</label
+              ><input id="autoUpdateCheck" type="checkbox" role="switch" checked /> Verificar automaticamente
+              no GitHub</label
             >
             <div class="updateActions">
               <label
@@ -3181,15 +3345,15 @@
         <dt>Alt + Shift + 4</dt>
         <dd>Estatísticas</dd>
         <dt>Alt + Shift + Z</dt>
-        <dd>Desfazer a última mudança de menu, favorito ou modo compacto nesta aba</dd>
+        <dd>Desfazer a última mudança de menu, categoria ou favorito nesta aba</dd>
         <dt>?</dt>
         <dd>Mostrar atalhos</dd>
         <dt>Esc</dt>
         <dd>Fechar ajuda ou sair da busca</dd>
       </dl>
       <label
-        ><input type="checkbox" id="singleKeys" checked /> Ativar as teclas / e ? fora de campos de
-        edição</label
+        ><input type="checkbox" role="switch" id="singleKeys" checked /> Ativar as teclas / e ? fora de campos
+        de edição</label
       >
       <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
     </dialog>

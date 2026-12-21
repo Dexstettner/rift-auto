@@ -1,5 +1,5 @@
-import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Alquimia, presets e inventário. Usa a mesma fila das automações. */
+import { timing } from "../shared/modules/policy.js";
 import { createPresets } from "./modules/presets.js";
 import { createCrafting } from "./modules/crafting.js";
 import { createRecycling } from "./modules/recycling.js";
@@ -39,9 +39,9 @@ import { createRecycling } from "./modules/recycling.js";
     nextAlchemy = 0;
   }
   /** @param {string} action Chave fixa. @param {object} payload Corpo validado.
-   * @param {boolean} [manual] Ação confirmada no painel.
+   * @param {string} [id] ID para rotas por equipamento.
    * @param {number} [price] Custo previsto do nível.
-   * @param {string} id ID para rotas por equipamento. @returns {Promise<object>} Dados confirmados. */
+   * @param {boolean} [manual] Ação confirmada no painel. @returns {Promise<object>} Dados confirmados. */
   async function request(action, payload = {}, id, price, manual = false) {
     const epoch = s.characterEpoch;
     const type = "RIFTSTREAM_" + action;

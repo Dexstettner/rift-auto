@@ -1,6 +1,6 @@
+/** @fileoverview Visão local de ouro, inventário, diagnósticos e resultados das roletas. */
 import { chartFocus } from "../modules/chart-focus.js";
 import { feedback, busyState } from "../modules/feedback.js";
-/** @fileoverview Visão local de ouro, inventário, diagnósticos e resultados das roletas. */
 (() => {
   const el = (id) => document.getElementById(id),
     fmt = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });

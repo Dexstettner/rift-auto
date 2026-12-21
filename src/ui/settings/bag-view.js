@@ -1,5 +1,5 @@
-import { feedback } from "../modules/feedback.js";
 /** @fileoverview Filtros e cálculo local do caminho de forja. Não envia comandos ao jogo. */
+import { feedback } from "../modules/feedback.js";
 (() => {
   const H = window.RiftStreamHelpersCore,
     P = window.RiftPlan,

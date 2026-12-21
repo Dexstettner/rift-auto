@@ -1,5 +1,5 @@
-import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Painel de gestão da aba do jogo. Confirma cada ação manual de escrita. */
+import { feedback, busyState } from "../modules/feedback.js";
 (() => {
   const el = (id) => document.getElementById(id);
   let snapshot,

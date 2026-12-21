@@ -1,7 +1,4 @@
-/**
- * @fileoverview Fusão round-robin de gemas de tier superior (Suprema e Prismática) com suporte a Pergaminho de Sorte.
- * @module RiftStreamGemsHigh
- */
+/** @fileoverview Fusão round-robin de gemas de tier superior (Suprema e Prismática) com suporte a Pergaminho de Sorte. */
 (() => {
   const { GEM_ORDER, REQUIRED_HIGH_GEM_COUNT, getHighGemStage } = window.RiftStreamConstants;
   const { formatGemTierLabel, resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;

@@ -1,3 +1,10 @@
+# Rift Auto 5.2.0-beta.24
+
+- Duelos automáticos ficam salvos no navegador. A aba principal retoma a estratégia e respeita a recarga. Uma luta sem confirmação, o limite de derrotas ou a meta de honra exigem reativação manual.
+- Todos os seletores binários seguem o padrão da forja. Use ☰ para recolher o menu ou o título de cada categoria para ocultar seus links. Removemos o modo compacto e os números internos da simulação.
+- A legenda explica os estados da aba por gravidade. A última recuperação indica uma leitura confirmada após falha ou uma reconciliação concluída.
+- Ajustamos os limites do modo conservador, os avisos temporários, a versão no relatório de suporte e o envio de artefatos com Node 24.
+
 # Rift Auto 5.2.0-beta.23
 
 - Perfis salvos agora mostram Aplicar, Editar e comparar e Mais ações. Em telas estreitas, use o botão de três pontos. Esc fecha as ações adicionais.

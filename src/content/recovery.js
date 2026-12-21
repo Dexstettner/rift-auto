@@ -1,5 +1,5 @@
-import { timing } from "../shared/modules/policy.js";
 /** @fileoverview Proteção por operação. Nenhuma rotina de recuperação repete um POST. */
+import { timing } from "../shared/modules/policy.js";
 (() => {
   const pauses = new Map();
   let limitedUntil = 0;

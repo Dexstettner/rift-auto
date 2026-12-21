@@ -1,8 +1,5 @@
+/** @fileoverview Script injetado no contexto MAIN da página para interceptar fetch/XHR, capturar token Authorization e executar chamadas autenticadas. */
 import { logText } from "../shared/modules/log-text.js";
-/**
- * @fileoverview Script injetado no contexto MAIN da página para interceptar fetch/XHR, capturar token Authorization e executar chamadas autenticadas.
- * @module RiftStreamPageHook
- */
 import { createViewSync } from "./modules/view-sync.js";
 import { createCommunication } from "./modules/communication.js";
 import { installInterception } from "./modules/interception.js";

@@ -29,7 +29,7 @@ Em **Orçamento e estratégias**, configure os limites de gastos e o Pergaminho 
 
 Clique na estrela ao lado de uma seção para movê-la para **Favoritos**. Clique de novo para devolvê-la à categoria original. **Recolher menu** mantém os favoritos acessíveis e amplia a área de conteúdo. Use **Abrir menu** para recuperar a busca e as categorias.
 
-**Compacto** reduz os espaçamentos sem mudar a escala. O botão **↑ Topo** aparece ao rolar a página. Essas preferências de navegação são locais, compartilhadas entre as abas de configurações e independentes dos perfis e backups.
+Use ☰ para recolher a barra lateral ou clique no nome de uma categoria para recolher apenas seus links. O botão **↑ Topo** aparece ao rolar a página. Essas preferências de navegação são locais, compartilhadas entre as abas de configurações e independentes dos perfis e backups.
 
 ### Navegação por teclado
 
@@ -47,7 +47,7 @@ Clique em **?** ao lado da busca para consultar os atalhos ou desativar as tecla
 | `↑`, `↓` e `Enter` | Percorrer e abrir resultados, incluindo seções recolhidas |
 | `Esc` | Sair da busca ou fechar a ajuda |
 | `Alt + Shift + 1/2/3/4` | Visão geral, Perfis e backup, Inventário e alquimia ou Estatísticas |
-| `Alt + Shift + Z` | Desfazer a última alteração de menu, favorito ou modo compacto nesta aba |
+| `Alt + Shift + Z` | Desfazer a última alteração de menu, categoria ou favorito nesta aba |
 | `?` | Mostrar os atalhos |
 
 O navegador e o sistema podem reservar combinações de teclas. As mesmas páginas continuam acessíveis pelo menu.
@@ -86,7 +86,7 @@ A Visão geral mostra o último diagnóstico. O painel de energia guarda até 10
 
 ## Execução em várias abas
 
-Com o bot ligado, uma aba autenticada por perfil e origem do jogo assume as automações. As demais ficam em observação. Em **Debug → Integridade das automações**, confira a aba principal ou clique em **Assumir controle**. A transferência interrompe a sessão de duelos anterior. Se a aba fechar, outra elegível pode assumir. Sem suporte a Web Locks o bot mantém a execução bloqueada.
+Com o bot ligado, uma aba autenticada por perfil e origem do jogo assume as automações. As demais ficam em observação. Em **Debug → Integridade das automações**, confira a aba principal ou clique em **Assumir controle**. A nova principal retoma os duelos habilitados após conferir se há uma luta pendente. Se a aba fechar, outra elegível pode assumir. Sem suporte a Web Locks o bot mantém a execução bloqueada.
 
 A partir da 5.2.0-beta.2, cada operação de escrita do bot registra uma pendência local antes do envio à página. Se a aba fechar, congelar ou perder a resposta, a próxima executora aguarda o prazo da tentativa e consulta o personagem antes de voltar a executar ações. A Visão geral e o Debug mostram a pausa. Se a rede estiver indisponível, a espera pode se prolongar.
 
@@ -184,10 +184,10 @@ Ao atingir o percentual de ocupação configurado, a criação automática pausa
 
 ## Duelos
 
-Com o jogo aberto e o bot ligado, entre em **Duelos**. O painel consulta a arena ao abrir. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. **Iniciar sessão** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
+Com o jogo aberto e o bot ligado, entre em **Duelos**. O painel consulta a arena ao abrir. Escolha as classes preferidas, o critério de seleção e a energia a preservar. Outras classes só entram na seleção quando nenhuma das marcadas está disponível. Sem seleção, todas participam. Ativar **Duelos automáticos** pode consumir energia imediatamente. Uma derrota pode reduzir sua honra.
 
-A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a sessão estiver ativa. Você pode fechar as configurações. Para encerrar, use **Parar** ou desligue o bot. Recarregar a aba do jogo ou trocar de personagem também encerra a sessão. A aba do jogo reúne até 500 resultados do histórico do servidor e dos combates observados. A troca de personagem ou recarga limpa o registro em memória. O painel agrupa nomes iguais e indica classes desconhecidas.
+A sessão é contínua. A próxima luta aguarda a reposição da energia gasta. O popup conta Duelos como uma automação enquanto a preferência estiver habilitada. Você pode fechar as configurações. Desative **Duelos automáticos** para encerrar. A preferência vale para todas as classes e persiste após trocar de personagem, recarregar ou religar o bot. Uma luta sem confirmação desativa a automação até você conferir o histórico e reativá-la. A aba do jogo reúne até 500 resultados do histórico do servidor e dos combates observados. A troca de personagem ou recarga limpa o registro em memória. O painel agrupa nomes iguais e indica classes desconhecidas.
 
 A estratégia **Adaptativa** compara o ganho e a perda de honra, considerando diferenças relativas de nível, poder, honra e até cinco ataques recentes contra cada adversário. É uma classificação de risco, sem percentual de vitória. O alvo e o horário previstos podem mudar na consulta antes do combate.
 
-Separe nomes completos por vírgula para excluir adversários em todas as classes. A lista, o critério de seleção, a reserva e a pausa ficam salvos neste navegador, fora dos backups de perfis. A sessão usa a lista confirmada no início. Defina quantas derrotas consecutivas em ataques devem pausar a sessão. Zero mantém a sessão contínua. Para retomar, clique em **Iniciar sessão**.
+Separe nomes completos por vírgula para excluir adversários em todas as classes. A lista, o critério de seleção, a reserva e a pausa ficam salvos neste navegador, fora dos backups de perfis. A sessão usa a lista confirmada no início. Defina quantas derrotas consecutivas em ataques devem pausar a sessão. Zero mantém a sessão contínua. Para retomar, reative **Duelos automáticos**.

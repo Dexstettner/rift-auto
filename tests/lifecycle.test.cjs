@@ -97,8 +97,12 @@ test("trocas repetidas ou fora de ordem não alteram o personagem selecionado", 
   s.finishCharacterSwitch(1);
   assert.equal(s.state.switching, true);
   s.finishCharacterSwitch(2);
+  s.state.recoveryRequestedAt = Date.now();
   assert.equal(s.acceptSnapshot(snapshot, 1, 8, 2), false);
+  assert.ok(!s.state.lastRecovery);
   assert.equal(s.acceptSnapshot(snapshot, 2, 9, 3), true);
+  assert.equal(s.state.lastRecovery, s.state.lastUpdate);
+  assert.equal(s.state.recoveryRequestedAt, 0);
   assert.equal(s.acceptSnapshot(snapshot, 2, 10, 2), false);
   fire(250);
   assert.equal(sent.length, 0);

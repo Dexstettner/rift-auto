@@ -1,5 +1,5 @@
-import { logText } from "../shared/modules/log-text.js";
 /** @fileoverview Registro transitório do modo DEBUG, isolado por documento do jogo. */
+import { logText } from "../shared/modules/log-text.js";
 (() => {
   const api = globalThis.browser || globalThis.chrome;
   const entries = [],

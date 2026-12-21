@@ -1,5 +1,5 @@
-import { feedback } from "../modules/feedback.js";
 /** @fileoverview Exibe releases verificadas sem interpretar HTML ou scripts vindos do GitHub. */
+import { feedback } from "../modules/feedback.js";
 (() => {
   const api = globalThis.browser || chrome,
     U = globalThis.RiftUpdates;

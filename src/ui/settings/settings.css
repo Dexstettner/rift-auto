@@ -95,13 +95,6 @@ html {
 .toggle-row label {
   cursor: pointer;
 }
-input[type="checkbox"] {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--accent);
-  cursor: pointer;
-  flex-shrink: 0;
-}
 
 .sub-block {
   width: 100%;
@@ -391,7 +384,14 @@ nav {
   min-width: 0;
   gap: 2px;
 }
-.navGroup > span {
+.groupToggle {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -1236,32 +1236,7 @@ main {
   gap: 14px;
   margin: 16px 0;
 }
-#advanced .budget-grid label:has(:is(input[type="number"], input.amount)),
-#advanced .budget-grid label:has(select) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-#advanced .budget-grid label :is(:is(input[type="number"], input.amount), select) {
-  width: 100%;
-  margin: 0;
-}
-.budget-grid .with-help {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.budget-grid label {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.budget-grid :is(input[type="number"], input.amount) {
-  width: 120px;
-}
+
 .cash strong {
   padding: 14px;
   border-radius: 10px;
@@ -1343,8 +1318,14 @@ main {
   font-weight: 400;
   line-height: 1.5;
 }
-#advanced .forge-switch {
+body input[type="checkbox"][role="switch"] {
   appearance: none;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 23px;
+  max-height: 23px;
   width: 40px;
   height: 23px;
   background: #38465b;
@@ -1355,18 +1336,18 @@ main {
   display: grid;
   align-items: center;
 }
-.forge-switch::before {
+input[role="switch"]::before {
   content: "";
   width: 15px;
   height: 15px;
   border-radius: 50%;
   background: #eef4ff;
 }
-#advanced .forge-switch:checked {
+body input[type="checkbox"][role="switch"]:checked {
   background: #336ed3;
   border-color: #6eabff;
 }
-.forge-switch:checked::before {
+input[role="switch"]:checked::before {
   justify-self: end;
 }
 .forge-panel :focus-visible {
@@ -1452,7 +1433,7 @@ main {
   }
 }
 @media (forced-colors: active) {
-  #advanced .forge-switch {
+  body input[type="checkbox"][role="switch"] {
     appearance: auto;
   }
 }
@@ -1504,12 +1485,6 @@ main {
   gap: 9px;
   cursor: pointer;
   flex-wrap: wrap;
-}
-#labOptions input[type="checkbox"] {
-  accent-color: var(--accent);
-  width: 17px;
-  height: 17px;
-  margin: 0;
 }
 .lab-grid,
 .lab-limits {
@@ -1684,9 +1659,7 @@ main {
   opacity: 0.48;
   cursor: default;
 }
-#arenaStop {
-  background: #71373e;
-}
+
 #arenaTotals > div {
   background: var(--bg);
   padding: 12px;
@@ -1792,10 +1765,7 @@ main {
 #duelos :is(td, th):nth-last-child(-n + 2) {
   text-align: right;
 }
-#arenaStart:not(:disabled):hover,
-#arenaRead:hover {
-  background: #315e99;
-}
+
 #arenaClasses {
   display: flex;
   gap: 10px;
@@ -1826,12 +1796,6 @@ main {
 #arenaClasses label:has(:checked) {
   background: var(--accent-soft);
   border-color: var(--accent);
-}
-#arenaClasses input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-  margin: 0;
 }
 #arenaClasses:disabled label {
   cursor: default;
@@ -2211,9 +2175,13 @@ html {
 #perfis small {
   color: #9acbff;
 }
-#modelStatus:not(:empty) {
+#profileNotice:not([hidden]) {
   position: sticky;
   bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   z-index: 3;
   border: 1px solid #345477;
   background: #142239;
@@ -2487,9 +2455,6 @@ main section .card > :is(p, h2, h3, h4):last-child {
 .stockCheck label {
   flex: 1;
   padding: 11px 0;
-}
-.stockCheck input[type="checkbox"] {
-  margin: 0;
 }
 .stockCheck:has(:checked) {
   background: #1d3455;
@@ -2800,7 +2765,6 @@ details.supportView {
   background: #482928;
 }
 .navTools,
-.navTools label,
 .navRow {
   display: flex;
   align-items: center;
@@ -2811,16 +2775,13 @@ details.supportView {
   justify-content: space-between;
   margin-bottom: 6px;
 }
-.navTools label,
 #menuToggle {
   font:
     500 13px/1.4 system-ui,
     sans-serif;
   cursor: pointer;
 }
-.navTools input {
-  margin: 0;
-}
+
 #menuToggle {
   padding: 7px 9px;
 }
@@ -2884,39 +2845,12 @@ nav :focus-visible {
   align-items: center;
   gap: 6px;
 }
-.menuCollapsed #navFavorites > span {
+.menuCollapsed #navFavorites > button {
   display: none;
 }
 .menuCollapsed .navRow {
   background: var(--card);
   border-radius: var(--radius-sm);
-}
-.compactLayout .layout {
-  padding-top: 14px;
-}
-.compactLayout .card {
-  padding: 12px;
-  margin-bottom: 9px;
-}
-.compactLayout .navGroup {
-  gap: 0;
-}
-.compactLayout nav a {
-  padding-block: 3px;
-}
-.compactLayout main h2 {
-  margin-block: 12px 8px;
-}
-.compactLayout main h3 {
-  margin-block: 10px 6px;
-}
-.compactLayout .card > :first-child {
-  margin-top: 0;
-}
-.compactLayout .budget-grid,
-.compactLayout .stockGrid.stockFields {
-  gap: 10px;
-  margin-top: 10px;
 }
 #backToTop {
   position: fixed;
@@ -3261,4 +3195,157 @@ main :is(.table-wrap, .stockScroll, #reportGrid, #draftRows, #logLines):focus-vi
     padding: 6px;
     align-self: stretch;
   }
+}
+
+.navTools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.navTools #settingFinder:not([hidden]) {
+  flex: 1;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  align-items: stretch;
+}
+.navTools #settingQuery,
+.navTools #menuToggle,
+.navTools #showShortcuts {
+  box-sizing: border-box;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 0 8px;
+}
+.navTools #menuToggle,
+.navTools #showShortcuts {
+  width: var(--control-height);
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--card);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+.navTools #settingQuery {
+  flex: 1;
+  min-width: 0;
+}
+.navTools #menuToggle:hover,
+.navTools #showShortcuts:hover,
+.groupToggle:hover {
+  background: var(--card-hover);
+}
+.groupToggle::after {
+  content: "";
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 6px;
+  height: 6px;
+  transform: rotate(-45deg);
+}
+.groupToggle[aria-expanded="true"]::after {
+  transform: rotate(45deg);
+}
+.navRow[hidden],
+.navGroup[hidden] {
+  display: none !important;
+}
+#advanced .budget-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+#advanced .budget-grid .stockCheck {
+  min-height: var(--control-height);
+  justify-content: flex-start;
+  gap: 9px;
+}
+#advanced .budget-grid label {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+}
+#advanced .budget-grid .settingCaption {
+  justify-content: flex-start;
+  gap: 7px;
+}
+#advanced .budget-grid .settingField :is(input, select) {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+}
+.arenaToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+#upgradeNotice:not([hidden]) {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: min(440px, calc(100% - 32px));
+  box-sizing: border-box;
+  z-index: 90;
+  box-shadow: 0 10px 35px #0006;
+  margin: 0;
+  padding-right: 48px;
+}
+#dismissUpgrade {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 23px;
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  input[role="switch"]::before {
+    display: none;
+  }
+}
+
+.statusGuide {
+  margin-block: 12px;
+  font-size: 0.94em;
+}
+.statusGuide summary {
+  color: #a4ceff;
+  cursor: pointer;
+  font-weight: 600;
+}
+body [data-severity="ok"] {
+  color: #78e2c1;
+}
+body [data-severity="idle"] {
+  color: #bbc9dc;
+}
+body [data-severity="warn"] {
+  color: #ffd080;
+}
+body [data-severity="error"] {
+  color: #ff989e;
+}
+body input[role="switch"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+body input[role="switch"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+body input[role="switch"]:enabled {
+  cursor: pointer;
 }

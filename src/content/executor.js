@@ -1,7 +1,7 @@
+/** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
 import { energy } from "../shared/modules/energy.js";
 import { capabilities } from "../shared/modules/capabilities.js";
 import { timing } from "../shared/modules/policy.js";
-/** @fileoverview Uma aba executora por origem e perfil. A preferência de transferência só ordena a eleição. */
 (() => {
   const api = globalThis.browser || chrome;
   const { state: s, polls, queueStatus, resetExecution } = window.RiftStreamContentState;
@@ -84,6 +84,8 @@ import { timing } from "../shared/modules/policy.js";
     }
     s.reconciling = null;
     clearTimeout(recoveryTimer);
+    s.lastRecovery = Date.now();
+    void window.RiftDuels?.sync?.();
     if (!document.hidden) polls.request("MISSIONS");
     void window.RiftStreamContentMain?.runCharacterCycle();
   }
@@ -98,10 +100,11 @@ import { timing } from "../shared/modules/policy.js";
       if (Date.now() >= s.reconciling.until) polls.request("CHARACTER");
       return;
     }
+    void window.RiftDuels?.sync?.();
     const q = queueStatus();
     if (q.type || !polls.usesCharacter()) return;
     if (Date.now() - (s.lastUpdate || s.startedAt) > timing.stale && polls.request("CHARACTER"))
-      s.lastRecovery = Date.now();
+      s.recoveryRequestedAt = Date.now();
   }
   /** Informa a troca de executora. O serviço confirma o papel por mensagem antes de proteger. */
   function changed() {
@@ -176,10 +179,12 @@ import { timing } from "../shared/modules/policy.js";
         s.lastSuccess = 0;
         s.lastResponse = 0;
         s.lastRecovery = 0;
+        s.recoveryRequestedAt = 0;
         window.RiftStreamContentPolling.applyBackgroundPollingState({ masterEnabled: true });
         if (!s.reconciling && !document.hidden) polls.request("MISSIONS");
         window.RiftControl.publish();
         configureWatch();
+        void window.RiftDuels?.sync?.();
         changed();
         await held;
       })

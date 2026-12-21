@@ -35,8 +35,10 @@
           ? "Vale a maior chance mínima entre esta peça e a regra geral. Zero mantém a regra geral."
           : "Global usa o limite geral. Um limite por equipamento só pode restringir o teto geral.");
     const help = window.RiftHelp.create(input, name, text);
-    if (toggle) field.append(input, label, help);
-    else {
+    if (toggle) {
+      input.setAttribute("role", "switch");
+      field.append(input, label, help);
+    } else {
       caption.append(label, help);
       field.append(caption, input);
     }

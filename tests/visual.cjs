@@ -137,6 +137,16 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
     const sections = await page.locator("main section").evaluateAll((list) => list.map((s) => s.id));
     assert.equal(ids.length, 14);
     assert.deepEqual(ids.toSorted(), sections.toSorted());
+    const sizes = await page
+      .locator("#menuToggle,#settingQuery,#showShortcuts")
+      .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().height));
+    assert.equal(sizes.length, 3);
+    assert.ok(sizes[0] > 0 && sizes.every((h) => Math.abs(h - sizes[0]) < 1), "Altura dos botões da busca");
+    const group = page.locator("#menuGroups .groupToggle").first();
+    await group.press("Enter");
+    assert.equal(await group.getAttribute("aria-expanded"), "false");
+    await group.press("Space");
+    assert.equal(await group.getAttribute("aria-expanded"), "true");
     let origin, brand;
     for (const id of ids) {
       current = id;
@@ -166,6 +176,19 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
         assert.ok(await more.first().evaluate((el) => el === globalThis.document.activeElement));
         await page.evaluate(() => globalThis.scrollTo(0, 0));
       }
+      const wrong = await page.locator('input[type="checkbox"]:visible').evaluateAll((nodes) =>
+        nodes
+          .filter((n) => {
+            const css = globalThis.getComputedStyle(n);
+            return (
+              n.role !== "switch" ||
+              Math.abs(parseFloat(css.width) - 40) > 0.1 ||
+              Math.abs(parseFloat(css.height) - 23) > 0.1
+            );
+          })
+          .map((n) => n.id || n.outerHTML)
+      );
+      assert.deepEqual(wrong, []);
       const m = await page.evaluate(measure);
       report.push({ tag, section: id, ...m });
       origin ??= m;

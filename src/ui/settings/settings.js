@@ -1,7 +1,4 @@
-/**
- * @fileoverview Gerenciamento da interface e persistência de preferências da página (compatível com Chrome, Opera GX e Firefox).
- * @module RiftStreamSettings
- */
+/** @fileoverview Gerenciamento da interface e persistência de preferências da página (compatível com Chrome, Opera GX e Firefox). */
 (() => {
   const { DEFAULT_SETTINGS, LUCK_SCROLL_CONFIGS } = window.RiftStreamConstants;
   const { normalizeSettings } = window.RiftStreamHelpersCore;

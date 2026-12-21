@@ -337,23 +337,14 @@ test("erro no relógio de sessão não impede migração de preferências locais
 test("popup contabiliza uma sessão de duelos uma vez e remove ao parar", async () => {
   const f = fixture(),
     ui = {};
-  let tick,
-    active = true;
-  Object.assign(f.local, { masterEnabled: true, autoFuse: true });
-  f.env.chrome.tabs = {
-    query: async () => [{ id: 1 }, { id: 2 }],
-    sendMessage: async (_id, msg) => {
-      assert.equal(msg.action, "active");
-      return { active };
-    }
-  };
+  Object.assign(f.local, { masterEnabled: true, autoFuse: true, riftAutoDuels: true });
   run(
     {
       ...f.env,
       window: {},
       setTimeout,
       clearTimeout,
-      setInterval: (fn) => (tick = fn),
+      setInterval() {},
       document: { getElementById: (id) => (ui[id] ??= {}) }
     },
     "updates",
@@ -362,8 +353,7 @@ test("popup contabiliza uma sessão de duelos uma vez e remove ao parar", async 
   await flush();
   assert.equal(ui.automationCount.textContent, "3");
   assert.equal(ui.automationCount.title, "Forja, Missões, Duelos");
-  active = false;
-  tick();
+  f.changed({ riftAutoDuels: { newValue: false } }, "local");
   await flush();
   assert.equal(ui.automationCount.textContent, "2");
 });

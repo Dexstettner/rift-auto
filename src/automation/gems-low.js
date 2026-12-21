@@ -1,7 +1,4 @@
-/**
- * @fileoverview Verificação e execução de fusão em lote de gemas de baixo tier (`combine-all`).
- * @module RiftStreamGemsLow
- */
+/** @fileoverview Verificação e execução de fusão em lote de gemas de baixo tier (`combine-all`). */
 (() => {
   const { GEM_ORDER, REQUIRED_LOW_GEM_COUNT, MAX_LOW_GEM_TIER } = window.RiftStreamConstants;
   const { resolveGemTypeFromEntry } = window.RiftStreamHelpersCore;

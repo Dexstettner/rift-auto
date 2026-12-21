@@ -1,5 +1,5 @@
-import { feedback, busyState } from "../modules/feedback.js";
 /** @fileoverview Painel da arena. O temporizador da interface só consulta o estado local da aba. */
+import { feedback, busyState } from "../modules/feedback.js";
 (() => {
   const el = (key) => document.getElementById("arena" + key);
   const picker = document.getElementById("gameTab");
@@ -17,7 +17,9 @@ import { feedback, busyState } from "../modules/feedback.js";
   ];
   const defaults = { Order: "level", Reserve: 0, LossLimit: 0, Excluded: "" };
   let preferences = { ...defaults },
-    ready = false;
+    ready = false,
+    enabled = false,
+    saving = false;
   const picks = [...el("Classes").querySelectorAll("input")];
   const selected = () => picks.filter((input) => input.checked).map((input) => input.value);
   const applyClasses = (classes) => {
@@ -34,6 +36,11 @@ import { feedback, busyState } from "../modules/feedback.js";
     applyClasses(saved);
   }
   window.RiftStreamStorage.onChanged((changes) => {
+    if (changes.riftAutoDuels) {
+      enabled = changes.riftAutoDuels.newValue === true;
+      plan();
+      void send("status");
+    }
     if (changes.riftProfiles) active = changes.riftProfiles.newValue?.active || "";
     if (!changes.duelStrategy && !changes.duelClasses) return;
     if (changes.duelStrategy) preferences = { ...defaults, ...changes.duelStrategy.newValue };
@@ -203,9 +210,11 @@ import { feedback, busyState } from "../modules/feedback.js";
             " / −" +
             fmt(pick.loseLoss)
           : "Nenhum adversário elegível na lista atual.";
-    el("Start").disabled = !ready || !pick || !validLoss || !ok || pending || !!view.active || !!view.busy;
-
-    el("Stop").disabled = !view.active;
+    el("Enabled").checked = enabled;
+    el("Enabled").disabled =
+      !ready ||
+      saving ||
+      (!enabled && (!validLoss || !Number.isSafeInteger(reserve) || reserve < 0 || (s && !ok)));
     for (const key of controls) el(key).disabled = !!view.active || pending;
     if (!s) {
       el("Plan").textContent = "Consulte a arena para verificar o custo.";
@@ -318,31 +327,11 @@ import { feedback, busyState } from "../modules/feedback.js";
       polling = false;
       pending = true;
       busyState(el("Totals"), true);
-      feedback(
-        el("Note"),
-        "loading",
-        action === "start"
-          ? "Iniciando sessão…"
-          : action === "stop"
-            ? "Encerrando sessão…"
-            : "Consultando arena…"
-      );
+      feedback(el("Note"), "loading", "Consultando arena…");
     }
     plan();
     try {
-      const result = await globalThis.RiftGameConnection.send(
-        id,
-        {
-          channel: "duels",
-          action,
-          order: el("Order").value,
-          reserve: el("Reserve").valueAsNumber,
-          classes: selected(),
-          lossLimit: el("LossLimit").valueAsNumber,
-          excluded: excluded()
-        },
-        20000
-      );
+      const result = await globalThis.RiftGameConnection.send(id, { channel: "duels", action }, 20000);
       if (rev !== revision) return;
       if (result.error) {
         if (action === "refresh" && !view.active) {
@@ -402,24 +391,38 @@ import { feedback, busyState } from "../modules/feedback.js";
         feedback(el("Note"), "error", "Não foi possível salvar a estratégia neste navegador.");
       }
     };
-  el("Stop").onclick = () => send("stop");
-  el("Start").onclick = () => {
-    if (
-      confirm(
-        "Iniciar duelos contínuos até a sessão ser interrompida? Cada luta consome energia e pode reduzir sua honra."
-      )
-    )
-      void send("start");
+  el("Enabled").onchange = async () => {
+    const value = el("Enabled").checked;
+    saving = true;
+    el("Enabled").disabled = true;
+    try {
+      await window.RiftStreamStorage.set(
+        value ? { riftAutoDuels: true, riftDuelPending: false, riftDuelStreak: 0 } : { riftAutoDuels: false }
+      );
+      enabled = value;
+    } catch (error) {
+      window.RiftStreamStorage.report(error);
+      feedback(el("Note"), "error", "Não foi possível salvar os duelos.");
+    } finally {
+      saving = false;
+      plan();
+      void send("status");
+    }
   };
-
   setInterval(() => {
     if (location.hash === "#duelos" && !document.hidden) {
       plan();
-      if (view.active || view.busy) void send("status");
+      if (enabled || view.active || view.busy) void send("status");
     }
   }, 2000);
-  void window.RiftStreamStorage.get({ duelClasses: [], duelStrategy: defaults, riftProfiles: null })
-    .then(({ duelClasses, duelStrategy, riftProfiles }) => {
+  void window.RiftStreamStorage.get({
+    riftAutoDuels: false,
+    duelClasses: [],
+    duelStrategy: defaults,
+    riftProfiles: null
+  })
+    .then(({ riftAutoDuels, duelClasses, duelStrategy, riftProfiles }) => {
+      enabled = riftAutoDuels === true;
       active = riftProfiles?.active || "";
       preferences = { ...defaults, ...duelStrategy };
       ready = true;

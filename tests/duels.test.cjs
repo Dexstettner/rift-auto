@@ -77,6 +77,7 @@ function fixture(opts = {}) {
     }
   });
   ctx.window = ctx;
+  ctx.RiftStreamStorage = opts.storage;
   Object.assign(ctx, {
     RiftControl: {
       authorize: async () => true,
@@ -307,4 +308,37 @@ test("configuração inválida nunca autoriza duelo", async () => {
   ])
     assert.ok((await send("start", opt)).error);
   assert.equal(calls.length, 1);
+});
+
+test("duelos persistem após recarga e respeitam a reposição de energia", async () => {
+  const data = { riftAutoDuels: true };
+  const storage = {
+    get: async (defaults) => ({ ...defaults, ...data }),
+    set: async (patch) => Object.assign(data, patch)
+  };
+  const a = fixture({ storage });
+  await a.d.sync();
+  await a.settle();
+  assert.equal(data.riftDuelPending, false);
+  assert.ok(data.riftDuelNext > Date.now());
+  a.d.reset();
+  const b = fixture({ storage });
+  await b.d.sync();
+  assert.equal((await b.settle()).active, true);
+  assert.equal(b.calls.length, 0);
+});
+test("duelos não repetem uma luta pendente ou incerta", async () => {
+  for (const pending of [false, true]) {
+    const data = { riftAutoDuels: true, riftDuelPending: pending };
+    const storage = {
+      get: async (defaults) => ({ ...defaults, ...data }),
+      set: async (patch) => Object.assign(data, patch)
+    };
+    const a = fixture({ storage, error: true });
+    await a.d.sync();
+    await a.settle();
+    await a.d.sync();
+    assert.equal(data.riftAutoDuels, false);
+    assert.equal(a.calls.filter((m) => m.type === "RIFTSTREAM_DUEL_FIGHT").length, pending ? 0 : 1);
+  }
 });

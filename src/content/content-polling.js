@@ -1,6 +1,6 @@
+/** @fileoverview Agenda leituras conforme visibilidade, foco e ciclo de vida da aba. */
 import { energy } from "../shared/modules/energy.js";
 import { timing } from "../shared/modules/policy.js";
-/** @fileoverview Agenda leituras conforme visibilidade, foco e ciclo de vida da aba. */
 (() => {
   const { BACKGROUND_POLL_INTERVAL_MS, MISSIONS_BACKGROUND_POLL_INTERVAL_MS, FOCUS_DEBOUNCE_MS } =
     window.RiftStreamConstants;

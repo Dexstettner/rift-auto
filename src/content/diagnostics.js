@@ -1,5 +1,5 @@
-import { rules } from "../shared/modules/policy.js";
 /** @fileoverview Diagnóstico transitório da aba. Nunca guarda corpos, nomes, URLs ou IDs do jogo. */
+import { rules } from "../shared/modules/policy.js";
 (() => {
   const C = window.RiftStreamConstants,
     H = window.RiftStreamHelpersCore;

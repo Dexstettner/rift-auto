@@ -1,5 +1,5 @@
-import { chartFocus } from "../modules/chart-focus.js";
 /** @fileoverview Gráficos de volume, taxas por operação e detalhes da amostra. */
+import { chartFocus } from "../modules/chart-focus.js";
 (() => {
   const el = (id) => document.getElementById(id);
   const H = globalThis.RiftHistory;
