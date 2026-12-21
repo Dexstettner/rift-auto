@@ -244,8 +244,9 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
     el("modelClass").value = "";
     text("Perfil salvo.");
   });
-  /** @param {object} item Modelo. @returns {HTMLElement} Linha editável. */
-  function model(item) {
+  /** @param {object} item Modelo. @param {string} active Perfil mostrado no painel. @returns {HTMLElement} Linha editável. */
+  function model(item, active) {
+    const target = active && active !== item.name ? active : "";
     const box = node("div", "");
     box.className = "modelLine";
     const label = node("div", "");
@@ -255,9 +256,10 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
     );
     box.append(
       label,
-      button("Aplicar", async () => {
+      button(target ? "Copiar sobre ativo" : "Aplicar", async () => {
         const { live } = await selectedModel();
-        const next = P.applyModel(live, item.name);
+        if ((live.book.active || "") !== active) throw Error("O perfil ativo mudou. Atualize o painel.");
+        const next = P.applyModel(live, item.name, target);
         if (
           next.book.items.length > live.book.items.length &&
           !confirm(
@@ -610,9 +612,11 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
           ? "Nenhuma sessão temporária. Escolha Usar na sessão na lista de perfis."
           : "Este navegador não oferece storage.session.";
       if (temporary) el("activeModel").textContent = "Temporário · " + temporary.name;
-      if (!same(renderedItems, book.items)) {
+      if (!same(renderedItems, [book.active, book.items])) {
         el("modelList").replaceChildren(
-          ...[...book.items].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).map(model)
+          ...[...book.items]
+            .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))
+            .map((item) => model(item, book.active || ""))
         );
         if (!book.items.length)
           feedback(
@@ -621,7 +625,7 @@ import { previous, retained, available } from "../../shared/modules/profile-jour
             "Nenhum perfil salvo. Dê um nome às preferências atuais e clique em Salvar perfil."
           );
         else delete el("modelList").dataset.feedback;
-        renderedItems = book.items;
+        renderedItems = [book.active, book.items];
       }
       warnings(
         temporary ? (book.items.find((i) => i.id === temporary.id)?.settings ?? settings) : settings,

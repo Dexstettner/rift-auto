@@ -140,7 +140,7 @@ export function setupLayout(doc, win) {
       top: 0,
       behavior: win.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
     });
-    menu.closest("nav").scrollTop = 0;
+    (doc.querySelector(".navScroll") || menu.closest("nav")).scrollTop = 0;
     menu.focus({ preventScroll: true });
   };
   win.addEventListener("scroll", updateTop, { passive: true });

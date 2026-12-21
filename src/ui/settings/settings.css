@@ -376,6 +376,9 @@ header {
   gap: var(--column-gap);
   padding-top: 32px;
 }
+.navScroll {
+  display: contents;
+}
 nav {
   align-self: start;
   display: grid;
@@ -2053,8 +2056,15 @@ body > header {
 }
 @container settings (width >= 820px) {
   .layout > nav {
-    scroll-padding-top: 98px;
-    max-height: calc(100vh / var(--settings-scale) - 140px);
+    max-height: max(235px, calc(100vh / var(--settings-scale) - 140px));
+  }
+  .navScroll {
+    display: grid;
+    gap: 5px;
+    min-height: 0;
+    align-content: start;
+    padding: 3px;
+
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
@@ -2070,8 +2080,8 @@ body > header {
     margin: 0;
   }
   #settingFinder {
-    position: sticky;
-    top: 42px;
+    position: relative;
+    top: auto;
     background: var(--bg);
     margin: 0;
     padding-bottom: 5px;

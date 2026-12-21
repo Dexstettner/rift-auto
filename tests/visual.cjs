@@ -194,7 +194,9 @@ async function run() {
   assert.equal(failures.length, 0);
   console.log(report.length + " telas validadas · " + output);
 }
-run().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+module.exports = { simulate };
+if (require.main === module)
+  run().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

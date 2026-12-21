@@ -55,3 +55,17 @@ test("diagnóstico informa requisitos ausentes e alternativa de atualização", 
   assert.match(lines, /storage.session/);
   assert.match(lines, /manual por ZIP/);
 });
+
+test("inventário da API acompanha métodos, rotas e efeitos dos comandos", () => {
+  const { commands } = require("../src/shared/modules/operations.js");
+  const lines = require("node:fs")
+    .readFileSync(require("node:path").resolve(__dirname, "../docs/API-CONTRACTS.md"), "utf8")
+    .split(/\r?\n/);
+  const listed = lines
+    .filter((line) => /^\| [A-Z_]+ \| /.test(line))
+    .map((line) => line.split(" | ").slice(0, 4).join(" | "));
+  const expected = Object.values(commands).map(
+    (c) => "| " + [c.op, c.method, c.path, c.write ? "Escrita" : "Leitura"].join(" | ")
+  );
+  assert.deepEqual(listed, expected);
+});

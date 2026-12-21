@@ -31,6 +31,8 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - name: Conferir painel e popup
         run: npm run test:visual
+      - name: Auditar acessibilidade do painel e popup
+        run: npm run test:a11y
       - name: Guardar evidências visuais
         if: always()
         uses: actions/upload-artifact@v4
@@ -41,7 +43,11 @@ jobs:
           if-no-files-found: warn
       - name: Conferir versão e preparar ZIP
         run: node scripts/release.cjs "$GITHUB_REF_NAME"
-      - name: Publicar release com notas e SHA-256
+      - name: Assinar ZIP e conferir chave pública
+        env:
+          RIFT_RELEASE_KEY: ${{ secrets.RIFT_RELEASE_KEY }}
+        run: node scripts/signing.cjs sign "$GITHUB_REF_NAME"
+      - name: Publicar release com notas, assinatura e SHA-256
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -52,4 +58,4 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Rift Auto ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md \
-            "${args[@]}" dist/*.zip dist/*.sha256
+            "${args[@]}" dist/*.zip dist/*.sha256 dist/*.zip.sig

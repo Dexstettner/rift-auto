@@ -138,40 +138,62 @@ test("falha no backup impede qualquer escrita na instalação", async () => {
   assert.equal(dir.writes.length, 0);
 });
 test("valida SHA-256 do anexo, detecta adulteração e recusa ausência de hash", async (t) => {
+  const { fetchRelease } = await import("../src/updates/modules/download.js");
+  const { privateKey } = require("node:crypto").generateKeyPairSync("ed25519");
+  const { sign, publicId } = require("../scripts/signing.cjs");
+  const keys = [publicId(privateKey)];
   const bytes = text("package"),
     digest = await I.hash(bytes);
   const { name, download } = U.links(version);
   const asset = { state: "uploaded", id: 1, size: bytes.length, name, browser_download_url: download };
   const sum = { ...asset, id: 2, name: name + ".sha256", browser_download_url: download + ".sha256" };
+  const signature = sign(bytes, privateKey.export({ type: "pkcs8", format: "pem" }), keys);
+  const sig = { ...asset, id: 3, size: 64, name: name + ".sig", browser_download_url: download + ".sig" };
   const release = {
     tag_name: "v" + version,
     draft: false,
     prerelease: version.includes("beta"),
-    assets: [asset, sum]
+    assets: [asset, sig, sum]
   };
   let checksum = digest;
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     assert.ok(url.startsWith(U.apiRoot));
     assert.equal(opts.credentials, "omit");
     const response = new Response(
-      url.endsWith("/1") ? bytes : url.endsWith("/2") ? checksum + "  " + name : JSON.stringify(release)
+      url.endsWith("/3")
+        ? signature
+        : url.endsWith("/1")
+          ? bytes
+          : url.endsWith("/2")
+            ? checksum + "  " + name
+            : JSON.stringify(release)
     );
     Object.defineProperty(response, "url", { value: url });
     return response;
   });
-  assert.deepEqual(await I.fetchRelease(version, true, () => {}), bytes);
+  assert.deepEqual(await fetchRelease(version, true, () => {}, keys), bytes);
   checksum = "0".repeat(64);
   await assert.rejects(
-    I.fetchRelease(version, true, () => {}),
+    fetchRelease(version, true, () => {}, keys),
     /divergente/
   );
   release.assets.pop();
   await assert.rejects(
-    I.fetchRelease(version, true, () => {}),
+    fetchRelease(version, true, () => {}, keys),
     /não fornece/
   );
   asset.digest = "sha256:" + digest;
-  assert.deepEqual(await I.fetchRelease(version, true, () => {}), bytes);
+  assert.deepEqual(await fetchRelease(version, true, () => {}, keys), bytes);
+  signature[0] ^= 1;
+  await assert.rejects(
+    fetchRelease(version, true, () => {}, keys),
+    /Assinatura/
+  );
+  release.assets.pop();
+  await assert.rejects(
+    I.fetchRelease(version, true, () => {}),
+    /Assinatura/
+  );
 });
 /** @returns {Promise<object>} Simula IndexedDB, seleção e permissões na página dedicada. */
 async function panel() {

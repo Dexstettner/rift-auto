@@ -216,14 +216,21 @@ import { actions } from "./modules/policy.js";
         "As configurações do backup divergem do perfil ativo. Corrija o arquivo antes de importar."
       );
   }
-  /** @param {object} live Estado confirmado. @param {string} name Perfil escolhido. @returns {object} Prévia reversível. */
-  function applyModel(live, name) {
+  /** @param {object} live Estado confirmado. @param {string} name Perfil escolhido.
+   * @param {string} [destination] Perfil de destino confirmado na ação de cópia.
+   * @returns {object} Prévia reversível. */
+  function applyModel(live, name, destination = "") {
     const next = globalThis.structuredClone(live);
     const saved = next.book.items.find((i) => i.name === name);
     if (!saved) throw Error("Perfil indisponível.");
     const active = next.book.items.find((i) => i.name === next.book.active);
+    if (active && active !== saved) {
+      if (destination !== active.name)
+        throw Error("Use na sessão ou confirme o perfil de destino antes de copiar.");
+      if (active.locked) throw Error("O perfil de destino está protegido.");
+    } else if (destination) throw Error("O perfil ativo mudou. Refaça a prévia.");
     next.settings = {
-      ...saved.settings,
+      ...globalThis.structuredClone(saved.settings),
       debug: live.settings.debug,
       settingsScale: live.settings.settingsScale
     };

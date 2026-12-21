@@ -181,7 +181,9 @@ test("Modelo manual preserva o perfil anterior e as opções globais até a conf
     { name: "Economia", cls: "", settings: P.snapshot({ settingsScale: 130 }).settings }
   );
   const live = P.snapshot(P.transition(d, "warrior"));
-  const next = P.applyModel(live, "Economia");
+  assert.throws(() => P.applyModel(live, "Economia"), /destino/);
+  assert.throws(() => P.applyModel(live, "Economia", "Outro"), /destino/);
+  const next = P.applyModel(live, "Economia", "Farm");
   assert.equal(live.book.items.length, 2);
   assert.equal(next.settings.autoFuse, false);
   assert.equal(next.settings.settingsScale, 110);
@@ -191,7 +193,7 @@ test("Modelo manual preserva o perfil anterior e as opções globais até a conf
   assert.equal(P.unpack(P.pack(next)).book.active, "Farm");
   while (live.book.items.length < 40)
     live.book.items.push({ name: "P" + live.book.items.length, cls: "", settings: d.settings });
-  assert.throws(() => P.applyModel(live, "Economia"), /espaço/);
+  assert.throws(() => P.applyModel(live, "Economia", "Farm"), /espaço/);
 });
 
 test("Backup rejeita divergência do perfil ativo, aceita chaves reordenadas e omite revisão local", () => {
@@ -742,4 +744,38 @@ test("troca de classe aguarda o término do perfil temporário", () => {
   ctx.RiftClassProfile.evaluate();
   assert.equal(state.profilePending, false);
   assert.equal(state.temporary.key, "local");
+});
+
+test("cópia confirmada isola a origem, preserva o UUID e bloqueia destino protegido", () => {
+  const live = legacyFarm();
+  live.book.items.push({
+    name: "Manual",
+    cls: "",
+    settings: V2.snapshot({ advanced: { reserve: 990 } }).settings
+  });
+  const saved = V2.identify(live);
+  const next = V2.applyModel(saved, "Manual", "Farm");
+  assert.equal(next.book.items[0].id, saved.book.items[0].id);
+  assert.equal(next.book.items[0].cls, "warrior");
+  assert.equal(next.book.items[2].settings.advanced.reserve, 620);
+  next.settings.advanced.reserve = 500;
+  assert.equal(next.book.items[1].settings.advanced.reserve, 990);
+  assert.equal(saved.settings.advanced.reserve, 620);
+  saved.book.items[0].locked = true;
+  assert.throws(() => V2.applyModel(saved, "Manual", "Farm"), /protegido/);
+});
+test("backup legado 5.1.0 migra e reabre em V2 com limites e proteções inalterados", () => {
+  const old = V2.pack(legacyFarm());
+  old.version = "5.1.0";
+  const imported = V2.unpack(JSON.parse(JSON.stringify(old)));
+  const patch = V2.migration(imported, null);
+  const upgraded = V2.snapshot({ ...imported.settings, ...patch });
+  const recovered = V2.unpack(JSON.parse(JSON.stringify(V2.exportV2(upgraded))));
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(recovered.settings)),
+    JSON.parse(JSON.stringify(imported.settings))
+  );
+  assert.equal(recovered.book.items[0].id, patch.riftProfiles.items[0].id);
+  assert.equal(recovered.book.base.advanced.reserve, 100);
+  assert.equal(V2.migration(upgraded, patch.riftMigrationBackup), null);
 });

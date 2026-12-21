@@ -1,12 +1,14 @@
 {
   "name": "riftstream-watcher",
   "private": true,
-  "version": "5.2.0-beta.18",
+  "version": "5.2.0-beta.19",
   "description": "Ferramentas auxiliares para a plataforma RiftStream",
   "scripts": {
     "test": "node scripts/build.cjs && node --test tests/*.test.cjs",
     "test:integration": "node scripts/build.cjs && node --test tests/contexts.test.cjs",
     "test:visual": "node scripts/build.cjs && node tests/visual.cjs",
+    "test:a11y": "node scripts/build.cjs && node tests/accessibility.cjs",
+    "test:profiles": "node scripts/build.cjs && node --test tests/profiles.test.cjs tests/contexts.test.cjs",
     "test:coverage": "node scripts/build.cjs && node scripts/coverage.cjs",
     "validate:manifest": "npm run build",
     "check": "node scripts/check-js.cjs && npm run check:types",
@@ -21,6 +23,7 @@
     "node": "24.x"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.25.12",
     "eslint": "10.17.0",
     "fake-indexeddb": "6.2.9",

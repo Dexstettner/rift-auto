@@ -1,3 +1,4 @@
+import { verifySignature } from "./signature.js";
 import { U, limit, decoder } from "./archive.js";
 /** @param {Uint8Array} bytes Conteúdo integral. @returns {Promise<string>} SHA-256 hexadecimal. */
 async function hash(bytes) {
@@ -44,8 +45,8 @@ async function download(url, max, binary = true) {
   return bytes;
 }
 /** @param {string} version Versão selecionada. @param {boolean} beta Canal configurado.
- * @param {Function} report Atualiza o progresso. @returns {Promise<Uint8Array>} ZIP verificado. */
-async function fetchRelease(version, beta, report) {
+ * @param {Function} report Atualiza o progresso. @param {string[]} keys Chaves públicas locais. @returns {Promise<Uint8Array>} ZIP verificado. */
+async function fetchRelease(version, beta, report, keys) {
   const { name, download: url } = U.links(version);
   report(10, "Confirmando a release no GitHub…");
   const release = JSON.parse(
@@ -88,6 +89,10 @@ async function fetchRelease(version, beta, report) {
   report(35, "Conferindo SHA-256…");
   if (bytes.length !== zip.size || (await hash(bytes)) !== expected)
     throw Error("SHA-256 ou tamanho divergente. A pasta não foi alterada.");
+  const signature = asset(".sig");
+  if (!signature || signature.size !== 64) throw Error("Assinatura da release ausente ou inválida.");
+  report(39, "Verificando assinatura Ed25519…");
+  await verifySignature(bytes, await download(base + signature.id, 64), keys);
   return bytes;
 }
 export { hash, fetchRelease };

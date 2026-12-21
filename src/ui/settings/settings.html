@@ -59,34 +59,36 @@
           </button>
           <div id="settingResults" hidden></div>
         </div>
-        <div class="navGroup" role="group" id="navFavorites" aria-label="Favoritos" hidden>
-          <span aria-hidden="true">Favoritos</span>
-        </div>
-        <div id="menuGroups">
-          <div class="navGroup" role="group" aria-label="Início">
-            <span aria-hidden="true">Início</span><a href="#visao">Visão geral</a>
+        <div class="navScroll">
+          <div class="navGroup" role="group" id="navFavorites" aria-label="Favoritos" hidden>
+            <span aria-hidden="true">Favoritos</span>
           </div>
-          <div class="navGroup" role="group" aria-label="Personagem">
-            <span aria-hidden="true">Personagem</span><a href="#atributos">Atributos</a
-            ><a href="#duelos">Duelos</a>
-          </div>
-          <div class="navGroup" role="group" aria-label="Equipamentos">
-            <span aria-hidden="true">Equipamentos</span><a href="#aprimoramento">Aprimoramento</a
-            ><a href="#forja">Forja</a><a href="#gemas">Gemas</a
-            ><a href="#inventario">Inventário e alquimia</a>
-          </div>
-          <div class="navGroup" role="group" aria-label="Estratégia e dados">
-            <span aria-hidden="true">Estratégia e dados</span
-            ><a href="#estrategias">Orçamento e estratégias</a><a href="#monitor">Monitor e finanças</a
-            ><a href="#estatisticas">Estatísticas</a>
-          </div>
-          <div class="navGroup" role="group" aria-label="Sistema">
-            <span aria-hidden="true">Sistema</span><a href="#energia">Execução e energia</a
-            ><a href="#perfis">Perfis e backup</a
-            ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
-          </div>
-          <div class="navGroup" role="group" aria-label="Ferramentas">
-            <span aria-hidden="true">Ferramentas</span><a href="#debug">Debug e diagnóstico</a>
+          <div id="menuGroups">
+            <div class="navGroup" role="group" aria-label="Início">
+              <span aria-hidden="true">Início</span><a href="#visao">Visão geral</a>
+            </div>
+            <div class="navGroup" role="group" aria-label="Personagem">
+              <span aria-hidden="true">Personagem</span><a href="#atributos">Atributos</a
+              ><a href="#duelos">Duelos</a>
+            </div>
+            <div class="navGroup" role="group" aria-label="Equipamentos">
+              <span aria-hidden="true">Equipamentos</span><a href="#aprimoramento">Aprimoramento</a
+              ><a href="#forja">Forja</a><a href="#gemas">Gemas</a
+              ><a href="#inventario">Inventário e alquimia</a>
+            </div>
+            <div class="navGroup" role="group" aria-label="Estratégia e dados">
+              <span aria-hidden="true">Estratégia e dados</span
+              ><a href="#estrategias">Orçamento e estratégias</a><a href="#monitor">Monitor e finanças</a
+              ><a href="#estatisticas">Estatísticas</a>
+            </div>
+            <div class="navGroup" role="group" aria-label="Sistema">
+              <span aria-hidden="true">Sistema</span><a href="#energia">Execução e energia</a
+              ><a href="#perfis">Perfis e backup</a
+              ><a href="#atualizacoes">Sobre e atualizações <span id="newVersion" hidden>NEW</span></a>
+            </div>
+            <div class="navGroup" role="group" aria-label="Ferramentas">
+              <span aria-hidden="true">Ferramentas</span><a href="#debug">Debug e diagnóstico</a>
+            </div>
           </div>
         </div>
       </nav>
@@ -262,7 +264,10 @@
             <h3>Salvar configuração atual</h3>
             <p>
               Crie um modelo para farm, progressão, alquimia, forja superior ou economia. O vínculo é opcional
-              e vale para todas as contas da mesma classe neste navegador.
+              e vale para todas as contas da mesma classe neste navegador. Para experimentar um modelo sem
+              alterar o vínculo, use <b>Usar na sessão</b> quando disponível.
+              <b>Copiar sobre ativo</b> substitui as opções do perfil ativo após a confirmação e preserva uma
+              cópia manual.
             </p>
             <div class="profileFields">
               <label
@@ -1658,7 +1663,7 @@
               >
             </div>
             <p id="stockCount" role="status"></p>
-            <div class="stockScroll">
+            <div class="stockScroll" role="region" tabindex="0" aria-label="Equipamentos do inventário">
               <table>
                 <thead>
                   <tr>
@@ -1701,7 +1706,7 @@
               </div>
               <p id="planSummary" role="status"></p>
               <p id="oddsStatus" role="status"></p>
-              <div class="stockScroll">
+              <div class="stockScroll" role="region" tabindex="0" aria-label="Etapas da forja">
                 <table>
                   <thead>
                     <tr>
@@ -2759,7 +2764,7 @@
               Volume por rota nas duas metades do período. A contagem de consultas evitadas cobre o período
               inteiro.
             </p>
-            <div class="metricScroll">
+            <div class="metricScroll" role="region" tabindex="0" aria-label="Volume por rota">
               <table>
                 <thead>
                   <tr>
@@ -2846,7 +2851,7 @@
             </div>
             <p>Todos os registros do período, inclusive os que ficaram fora da amostra. Horários locais.</p>
             <div class="choices" role="group" aria-label="Resultado" id="eventFilters"></div>
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Histórico de chamadas">
               <table>
                 <thead>
                   <tr>

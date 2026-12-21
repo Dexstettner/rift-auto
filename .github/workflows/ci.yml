@@ -34,6 +34,8 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - name: Conferir painel e popup
         run: npm run test:visual
+      - name: Auditar acessibilidade do painel e popup
+        run: npm run test:a11y
       - name: Guardar evidências visuais
         if: always()
         uses: actions/upload-artifact@v4

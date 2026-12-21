@@ -29,7 +29,7 @@ import { setupLayout } from "./modules/layout.js";
     for (const link of document.querySelectorAll("nav a")) {
       if (link.hash === "#" + active.id) {
         link.setAttribute("aria-current", "page");
-        const nav = link.closest("nav");
+        const nav = link.closest(".navScroll") || link.closest("nav");
         if (link.getClientRects().length && nav.scrollHeight > nav.clientHeight) {
           const edge = link.getBoundingClientRect(),
             top = el("settingFinder").getBoundingClientRect().bottom;

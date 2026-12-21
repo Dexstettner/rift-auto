@@ -1,3 +1,13 @@
+# Rift Auto 5.2.0-beta.19
+
+Onda 3 · Acessibilidade, perfis, assinatura e documentação
+
+- Menu lateral com rolagem separada e tabelas acessíveis por teclado. A pipeline executa o axe-core no painel e no popup.
+- A ação **Copiar sobre ativo** exige confirmação do destino e preserva uma cópia. Para experimentar, use **Usar na sessão**.
+- Esta versão inicia a transição para ZIPs assinados com Ed25519. A beta.18 ainda usa o fluxo anterior. A beta.19 exige assinatura válida nas próximas instalações assistidas, além da verificação SHA-256.
+- A publicação inclui os anexos .zip, .zip.sha256 e .zip.sig. Para instalação manual, confira docs/RELEASE.md antes de extrair.
+- README simplificado e novos guias de arquitetura, contratos, armazenamento, instalação, compatibilidade, testes, diagnóstico e publicação.
+
 # Rift Auto 5.2.0-beta.18
 
 Onda 3 · Testes visuais

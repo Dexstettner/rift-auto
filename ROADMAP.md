@@ -909,13 +909,13 @@ Adicionar cobertura mínima progressiva, comparação visual, migração de back
 
 ## 18. Roadmap em ondas
 
-**Progresso na beta.18** · 58 de 85 itens consolidados concluídos (68,2%). Faltam 13 objetivos e 14 critérios de aceite.
+**Progresso na beta.19** · 65 de 85 itens consolidados concluídos (76,5%). Faltam 6 objetivos e 14 critérios de aceite.
 
 | Onda | Objetivos | Aceite | Total |
 |---|---:|---:|---:|
-| 1 · Estabilidade e compatibilidade | 20/25 | 3/6 | 23/31 |
+| 1 · Estabilidade e compatibilidade | 21/25 | 3/6 | 24/31 |
 | 2 · Perfis e resiliência | 24/24 | 0/7 | 24/31 |
-| 3 · Interface, desempenho e entrega | 11/19 | 0/4 | 11/23 |
+| 3 · Interface, desempenho e entrega | 17/19 | 0/4 | 17/23 |
 
 Cada caixa das seções consolidadas da seção 18 vale um ponto. As subseções por beta registram evidências e ensaios específicos e ficam fora da soma para evitar contagem dupla. O percentual mede itens concluídos, sem estimar horas restantes. Manter os aceites abertos até obter as evidências correspondentes.
 
@@ -989,7 +989,7 @@ A prévia de consumo calcula saldo e orçamento acumulados, reaproveita o cálcu
 - [x] Centralizar gravações de preferências.
 - [x] Evitar sobrescrita concorrente de `advanced` com alterações parciais.
 - [x] Implementar revisão e resolução de conflitos.
-- [ ] Corrigir aplicação de modelo manual sobre perfil ativo.
+- [x] Corrigir aplicação de modelo manual sobre perfil ativo.
 - [x] Validar consistência interna de backups do schema 1.
 - [x] Corrigir escopo e redefinição da sequência de perdas.
 - [x] Cancelar reservas financeiras comprovadamente não enviadas.
@@ -1172,7 +1172,26 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Integrar Playwright à CI e à publicação com evidências em PNG e JSON.
 - [ ] Repetir a matriz com a extensão instalada, incluindo Firefox, Opera GX e DPI nativo do Windows.
 
-**Próxima etapa** · Beta.19 com testes automatizados de acessibilidade.
+#### 5.2.0-beta.19 · Acessibilidade, perfis, assinatura e documentação
+
+Consolida as antigas propostas 19, 20, 23 e 24. A contagem registra entregas técnicas. Os ensaios de campo e a publicação assinada de produção seguem pendentes.
+
+- [x] Executar axe-core em 29 cenários. Corrigir tabelas sem acesso por teclado e sobreposição no menu.
+- [x] Separar cópia explícita para o perfil ativo e uso temporário. Cobrir migração e preservação de limites.
+- [x] Assinar e verificar ZIPs de teste com Ed25519. Documentar preparação, rotação e recuperação das chaves.
+- [x] Separar a documentação de uso e manutenção, com inventário de rotas verificado por teste.
+- [ ] Configurar RIFT_RELEASE_KEY, confirmar a chave pública no repositório e validar a primeira publicação.
+- [ ] Revisar manualmente os itens incompletos do axe-core, teclado e leitor de tela.
+
+**Próximas etapas de alta complexidade**
+
+| Versão prevista | Escopo |
+|---|---|
+| Beta.20 | Atualização entre versões, recuperação e matriz de compatibilidade, incluindo Edge, Brave e Vivaldi |
+| Beta.21 | Desempenho, memória, reconciliação, energia e testes prolongados |
+| Beta.22 | Candidata final, regressões e fechamento dos aceites das três ondas |
+
+Publicar a 5.2.0 estável somente após os aceites. Se houver regressões, reservar betas adicionais.
 
 #### Experiência do usuário
 
@@ -1190,14 +1209,14 @@ A validação em uso prolongado segue pendente durante a onda 3.
 - [x] Ampliar contratos tipados e cobertura mensurável.
 - [x] Testar integração entre contextos.
 - [x] Automatizar testes visuais com Playwright.
-- [ ] Incorporar testes de acessibilidade.
-- [ ] Validar migrações de perfis na pipeline.
+- [x] Incorporar testes de acessibilidade.
+- [x] Validar migrações de perfis na pipeline.
 - [ ] Testar atualização entre versões e manifesto universal.
 - [ ] Medir performance e uso prolongado de memória.
-- [ ] Assinar releases e documentar gestão de chaves.
-- [ ] Documentar arquitetura, compatibilidade e instalação.
-- [ ] Criar guia de diagnóstico de farm prolongado.
-- [ ] Manter inventário de contratos da API.
+- [x] Assinar releases e documentar gestão de chaves.
+- [x] Documentar arquitetura, compatibilidade e instalação.
+- [x] Criar guia de diagnóstico de farm prolongado.
+- [x] Manter inventário de contratos da API.
 
 #### Aceite proposto para a onda 3
 

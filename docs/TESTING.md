@@ -1,0 +1,47 @@
+# Testes
+
+Antes de publicar, rode `npm run lint`, `npm run validate:manifest`, `npm run check` e `npm run test:coverage`.
+
+### Testes visuais
+
+Com Node 24 e as dependências instaladas, execute no CMD:
+
+```cmd
+npx playwright install --only-shell chromium && npm run test:visual
+```
+
+O Playwright abre os arquivos compilados no Chromium com APIs da extensão simuladas e bloqueia tráfego HTTP. Use a variável opcional `RIFT_CHROMIUM_PATH` para apontar para um executável Chromium local compatível. Os testes funcionais continuam independentes da instalação do navegador.
+
+A matriz cobre 14 seções em dez configurações e o popup. Verifica escalas internas de 90%, 100%, 110%, 125% e 130%, janelas estreitas e duas simulações de DPI. A tolerância de alinhamento é de um pixel CSS. Em 110%, compara a imagem da marca e do estado de salvamento entre abas na mesma execução. Também verifica a restauração da escala após falha de gravação.
+
+Consulte `dist/visual/resultados.json` e os PNGs. Os workflows de CI e publicação retêm essas evidências por sete dias. O teste não substitui comparação visual com versões anteriores, DPI nativo do Windows ou validação com a extensão instalada.
+
+### Integração entre contextos
+
+Use `npm run test:integration` para compilar e executar apenas os testes de comunicação. Os comandos `npm test` e `npm run test:coverage` também os executam.
+
+A suíte carrega os scripts distribuídos em contextos Node separados. Dois painéis compartilham armazenamento com o background e a aba simulada. A página recebe cópias das mensagens do conteúdo. Os testes usam IndexedDB em memória e respostas HTTP locais, sem login ou chamadas ao jogo. A simulação cobre callbacks do Chrome na leitura de preferências e Promises. O ciclo de vida do navegador e a interface ainda exigem validação em navegador real.
+
+### Cobertura dos contratos
+
+Use a versão atual do Node 24 com suporte a `--test-coverage-include-all`. O comando `npm run test:coverage` compila a extensão e roda a suíte completa. A cobertura é agregada apenas para os arquivos explícitos de `include` em `tsconfig.check.json`, inclusive fontes nunca carregadas. O mínimo é 95% para linhas e funções e 85% para ramificações. A pipeline falha ao ficar abaixo de qualquer limite.
+
+Ao incluir um módulo, verifique seus tipos com `npm run check:types` e teste a fonte diretamente. Testes executados sobre o pacote em `dist` continuam na suíte, mas o Node pode atribuir a execução apenas ao pacote. Para rodar a suíte sem instrumentação, use `npm test`.
+
+### Testes no Windows
+
+Na raiz do projeto, use o CMD com Node.js 24.
+
+```cmd
+npm ci --ignore-scripts && npm test
+```
+
+O build, os testes do instalador e a geração da release usam as dependências do projeto. A criação e a conferência dos arquivos ZIP dispensam instalar zip.exe ou unzip.exe. Em **Debug**, confira as APIs disponíveis antes de testar a instalação assistida.
+
+### Acessibilidade e migrações
+
+Execute `npm run test:a11y` com o Chromium do Playwright instalado. O axe-core verifica as 14 seções com detalhes expandidos em 1440 e 360 px, escala interna de 110%, e o popup. Violações interrompem a pipeline. Os itens `incomplete` em `dist/visual/acessibilidade.json` exigem inspeção humana. Use também teclado e leitor de tela com dados reais e estados de erro.
+
+Execute `npm run test:profiles` para isolar perfis e integração entre contextos. Esses mesmos arquivos entram em `test:coverage` no Linux e no Windows. A suíte cobre migração de documentos sintéticos, falha de escrita, edição concorrente, restauração e sessão temporária. Verifique separadamente a atualização de uma instalação real.
+
+A assinatura usa chaves descartáveis nos testes. Nunca disponibilize o segredo de publicação a jobs de pull requests.
