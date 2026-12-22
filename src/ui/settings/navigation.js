@@ -117,6 +117,16 @@ import { setupLayout } from "./modules/layout.js";
     location.replace("#visao");
   navigate();
   window.addEventListener("hashchange", navigate);
+  // O salto nativo para o fragmento inicial pode ocorrer depois de navigate().
+  // Preserve o foco do usuário se ele já começou a interagir durante a carga.
+  window.addEventListener(
+    "load",
+    () =>
+      window.requestAnimationFrame(() => {
+        if (document.activeElement === document.body && window.scrollY > 0) window.scrollTo(0, 0);
+      }),
+    { once: true }
+  );
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.masterEnabled) showStatus(changes.masterEnabled.newValue);

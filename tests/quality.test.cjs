@@ -148,7 +148,12 @@ async function page(hash, previous = "#estatisticas") {
         getElementById: (id) => (ui[id] ??= { classList: { toggle() {} } }),
         querySelectorAll: (q) => (q === "main section" ? sections : [])
       },
-      window: { scrollTo() {}, addEventListener: (_type, fn) => (f.navigate = fn) }
+      window: {
+        scrollTo() {},
+        addEventListener: (type, fn) => {
+          if (type === "hashchange") f.navigate = fn;
+        }
+      }
     },
     "updates",
     "storage",

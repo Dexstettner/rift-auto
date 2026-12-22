@@ -20,6 +20,7 @@ const matrix = [
   [1366, 768, 100, 1.25],
   [768, 900, 110],
   [360, 800, 100],
+  [360, 900, 110],
   [360, 800, 130]
 ];
 /** @param {object} config Preferências em memória. Nenhuma conexão externa. */
@@ -133,6 +134,26 @@ async function check(browser, [width, height, scale, dpi = 1], report) {
       (value) => globalThis.document.querySelector("#settingsScaleValue").textContent === value + "%",
       scale
     );
+    if (viewport.width === 360) {
+      await page.evaluate(() => globalThis.document.fonts.ready);
+      await page.waitForLoadState("load");
+      await page.evaluate(
+        () =>
+          new Promise((done) => {
+            globalThis.requestAnimationFrame(() => done(true));
+          })
+      );
+      assert.equal(await page.evaluate(() => globalThis.scrollY), 0, "Salto inicial da navegação");
+      const debugStar = page.getByRole("button", { name: "Favorito · Debug e diagnóstico", exact: true });
+      await debugStar.evaluate((node) => node.scrollIntoView({ block: "start" }));
+      const visible = await debugStar.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const header = globalThis.document.querySelector("header").getBoundingClientRect();
+        return Math.min(rect.bottom, globalThis.innerHeight) - Math.max(header.bottom, rect.top);
+      });
+      assert.ok(visible >= 24, "Área de clique da estrela de Debug coberta pelo cabeçalho: " + visible);
+      await page.evaluate(() => globalThis.scrollTo(0, 0));
+    }
     const ids = await page.locator("#menuGroups a").evaluateAll((links) => links.map((a) => a.hash.slice(1)));
     const sections = await page.locator("main section").evaluateAll((list) => list.map((s) => s.id));
     assert.equal(ids.length, 14);

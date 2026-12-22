@@ -513,8 +513,14 @@ hr {
   #settingFinder {
     grid-column: 1/-1;
   }
+  nav :is(a, button, input) {
+    scroll-margin-top: 66px;
+  }
+  .layout .navGroup {
+    row-gap: 1px;
+  }
   nav a {
-    padding: 6px 9px;
+    padding: 5px 9px;
     font-size: 13px;
   }
   .card {
