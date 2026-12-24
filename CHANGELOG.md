@@ -1,3 +1,9 @@
+# Rift Auto 5.3.0-beta.4
+
+- O diagnóstico da forja informa quantos lotes completos são bloqueados pelos limites individuais.
+- A tela de Forja mostra os tipos com teto inferior ao geral e dá acesso direto aos controles em Orçamento e estratégias.
+- Perfis e limites de consumo permanecem intactos.
+
 # Rift Auto 5.3.0-beta.3
 
 - Corrige o salto inicial da página de configurações e mantém os favoritos acessíveis abaixo do cabeçalho em telas estreitas.

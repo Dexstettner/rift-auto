@@ -62,12 +62,12 @@
       ? "Não foi possível confirmar o limite. Pause o bot e confira a configuração."
       : !allowed.length
         ? "Forja de itens pausada."
-        : "Produz até " +
+        : "Teto geral · Produz até " +
           names[limit] +
           " · Consome até " +
           names[allowed.at(-1)] +
           (limit >= 4 ? " (Evento conta como Épico)." : ".") +
-          " Aprimoramento e reciclagem têm limites próprios.";
+          " Prevalece o menor limite entre o geral e o do equipamento.";
   }
   const fields = {
     autoFuse: "autoFuseToggle",
@@ -99,7 +99,7 @@
     ...[...LUCK_SCROLL_CONFIGS].sort((a, b) => a.tier - b.tier),
     { key: "none", label: "Não usar pergaminho" }
   ];
-  const defaults = { ...DEFAULT_SETTINGS, settingsScale: DEFAULT_SETTINGS_SCALE };
+  const defaults = { ...DEFAULT_SETTINGS, advanced: {}, settingsScale: DEFAULT_SETTINGS_SCALE };
   const renderers = new Map([["settingsScale", applySettingsScale]]);
   const pending = new Map();
   const confirmed = { ...defaults };
@@ -114,11 +114,55 @@
     const normalized = normalizeSettings(patch);
     for (const key of Object.keys(patch)) {
       if (!pending.has(key) && Object.hasOwn(defaults, key)) {
-        confirmed[key] = key === "settingsScale" ? patch[key] : normalized[key];
+        confirmed[key] = key === "settingsScale" || key === "advanced" ? patch[key] : normalized[key];
         renderers.get(key)?.(confirmed[key]);
       }
     }
+    displayOverrides();
   }
+  /** Identifica tetos individuais mais restritivos sem alterar a preferência do perfil. */
+  function displayOverrides() {
+    const box = document.getElementById("forgeOverrides");
+    if (!box || !window.RiftProfiles?.slots) return;
+    const { advanced, maxFuseRarity: globalLimit, fuseSlotsEnabled } = confirmed;
+    const groups = new Map();
+    for (const [slot, label] of Object.entries(window.RiftProfiles.slots)) {
+      if (!(slot === "cosmetic" ? advanced.auras : fuseSlotsEnabled[slot])) continue;
+      const limit = advanced["maxFuseRarity_" + slot];
+      if (!Number.isInteger(limit) || limit < 0 || limit >= globalLimit) continue;
+      if (!groups.has(limit)) groups.set(limit, []);
+      groups.get(limit).push(label);
+    }
+    box.hidden = !groups.size;
+    if (box.hidden) return;
+    document.getElementById("forgeOverrideText").textContent =
+      Array.from(
+        groups,
+        ([limit, labels]) =>
+          labels.join(", ") +
+          " · " +
+          (limit ? "até " + window.RiftStreamConstants.RARITY_LABELS[limit] : "forja pausada")
+      ).join(". ") + ". Para seguir o teto geral, escolha Global nesses tipos.";
+  }
+  const editLimits = document.getElementById("editForgeLimits");
+  if (editLimits)
+    editLimits.onclick = (event) => {
+      event.preventDefault();
+      const details = document.getElementById("gearLimits");
+      details.open = true;
+      window.addEventListener(
+        "hashchange",
+        () =>
+          window.requestAnimationFrame(() => {
+            if (location.hash === "#estrategias") {
+              details.querySelector("summary").focus({ preventScroll: true });
+              details.scrollIntoView({ block: "start" });
+            }
+          }),
+        { once: true }
+      );
+      location.hash = "#estrategias";
+    };
   storage.onChanged((changes) => {
     const patch = {};
     if (changes.riftProfiles) active = changes.riftProfiles.newValue?.active || "";

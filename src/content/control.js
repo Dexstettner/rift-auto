@@ -141,7 +141,7 @@ import { timing, block } from "../shared/modules/policy.js";
       }
       row.free++;
       if (window.RiftDecisions?.reserved(s, i, "autoFuse")) continue;
-      const r = H.forgeBucket(i, window.RiftDecisions?.limit(s, "maxFuseRarity", i.slot) ?? s.maxFuseRarity);
+      const r = H.forgeBucket(i, s.maxFuseRarity);
       if (
         r == null ||
         window.RiftDiagnostics?.blocked("TRIGGER_FUSE", { slot: i.slot, rarity: r }) ||
@@ -151,7 +151,10 @@ import { timing, block } from "../shared/modules/policy.js";
       const key = i.slot + "-" + r,
         n = H.getRequiredCountByFusionBucket(r);
       groups.set(key, (groups.get(key) || 0) + 1);
-      if (groups.get(key) % n === 0) row.eligible += n;
+      if (groups.get(key) % n !== 0) continue;
+      const limit = window.RiftDecisions?.limit(s, "maxFuseRarity", i.slot) ?? s.maxFuseRarity;
+      if (H.withinForgeLimit(r, i.slot, limit)) row.eligible += n;
+      else row.limitedBatches = (row.limitedBatches ?? 0) + 1;
     }
     return rows;
   }
@@ -233,6 +236,11 @@ import { timing, block } from "../shared/modules/policy.js";
         window.RiftPlan.canSpend(s, cost),
         "Saldo ou reserva insuficiente"
       );
+    const limited = Object.values(rows).reduce((n, row) => n + (row.limitedBatches ?? 0), 0);
+    const missing = limited
+      ? (limited === 1 ? "1 lote bloqueado" : limited + " lotes bloqueados") +
+        " pelo teto individual. Confira Orçamento e estratégias → Limites por equipamento."
+      : "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity];
     check(
       "forge",
       "Forja",
@@ -258,7 +266,7 @@ import { timing, block } from "../shared/modules/policy.js";
           t,
           "Peças em lotes completos",
           Object.values(rows).reduce((n, r) => n + r.eligible, 0),
-          "Sem lote completo para produzir até " + C.RARITY_LABELS[s.maxFuseRarity]
+          missing
         )
     );
     check("enhance", "Aprimoramento", s.autoEnhance, (t) => {

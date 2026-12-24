@@ -905,6 +905,11 @@
             <p class="note">
               <span id="forgeLimitNote" role="status">Carregando limite salvo…</span>
             </p>
+            <aside id="forgeOverrides" hidden>
+              <strong>Limites por equipamento</strong>
+              <p id="forgeOverrideText" role="status"></p>
+              <a href="#estrategias" id="editForgeLimits">Revisar limites por equipamento</a>
+            </aside>
             <div class="sub-block">
               <div class="sub-label-row">
                 <span id="groupTitle9" class="sub-label">Equipamentos para forja</span>
@@ -1265,7 +1270,7 @@
             </p>
             <div id="ranks"></div>
             <div id="policy"></div>
-            <details>
+            <details id="gearLimits">
               <summary>Limites por equipamento</summary>
               <p>O menor teto e a maior chance mínima prevalecem. Zero na chance mantém o mínimo geral.</p>
               <div id="gearRules"></div>

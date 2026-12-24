@@ -2203,6 +2203,27 @@ html {
   padding-top: 12px;
   align-items: center;
 }
+#forgeOverrides {
+  margin-block: 14px;
+  padding: 12px 14px;
+  background: var(--card-hover);
+  border-inline-start: 3px solid #ffcb83;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+#forgeOverrides p {
+  margin: 4px 0;
+}
+#forgeOverrides a {
+  display: inline-block;
+  color: #acd1ff;
+  min-height: 28px;
+  padding-block: 4px;
+}
+#gearLimits {
+  scroll-margin-top: 70px;
+}
+
 #profileWarnings a {
   display: block;
   color: #f8cb77;

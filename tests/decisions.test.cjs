@@ -239,3 +239,44 @@ test("perdas sem ID usam classe e perfil sem atingir outra classe ou um personag
   s.lastCharacterSnapshot.cls = "warrior";
   assert.equal(d.forgePaused(s), false);
 });
+test("44 Imortais formam 11 lotes para Arcano somente após liberar os tetos individuais", () => {
+  const { c, s, ctx } = fixture();
+  s.masterEnabled = true;
+  s.maxFuseRarity = 7;
+  s.lastCharacterSnapshot.items = [];
+  c.RiftWorkshop.ready = () => true;
+  ctx.markItemsInflight = () => {};
+  for (const slot of ["weapon", "helmet", "armor", "ring"]) {
+    s.fuseSlotsEnabled[slot] = true;
+    s.options["maxFuseRarity_" + slot] = 6;
+    for (let n = 0; n < (slot === "weapon" ? 8 : 12); n++)
+      s.lastCharacterSnapshot.items.push({ id: slot + n, slot, rarity: 6, itemLevel: 170 });
+  }
+  const reason = () => c.RiftControl.diagnose(s, ctx, c.RiftControl.inventory(s, ctx)).Forja;
+  const batches = () => {
+    let items = s.lastCharacterSnapshot.items;
+    const result = [];
+    while (items.length) {
+      const [batch] = c.RiftStreamFusion.buildFusionBatches({ items }, ctx, 1);
+      if (!batch) break;
+      const next = items.filter((i) => !batch.itemIds.includes(i.id));
+      assert.equal(items.length - next.length, 4);
+      items = next;
+      result.push(batch);
+    }
+    return result;
+  };
+  assert.match(reason(), /11 lotes bloqueados pelo teto individual/);
+  assert.equal(batches().length, 0);
+  s.lastCharacterSnapshot.items[0].favorite = true;
+  assert.match(reason(), /10 lotes bloqueados/);
+  s.lastCharacterSnapshot.items[0].favorite = false;
+  s.options.maxFuseRarity_weapon = -1;
+  assert.equal(batches().length, 2);
+  assert.match(reason(), /Pronta/);
+  for (const slot of Object.keys(s.fuseSlotsEnabled)) s.options["maxFuseRarity_" + slot] = -1;
+  assert.equal(batches().length, 11);
+  s.maxFuseRarity = 6;
+  assert.equal(batches().length, 0);
+  assert.match(reason(), /Sem lote completo/);
+});
